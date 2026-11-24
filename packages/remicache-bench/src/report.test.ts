@@ -1,0 +1,89 @@
+import { describe, expect, it } from 'vitest';
+import { computeMetrics } from './metrics.js';
+import { categoryBarsSvg, curveSvg, latestRuns, renderMarkdown } from './report.js';
+import type { ResultFile } from './results.js';
+import type { PairOutcome } from './runner.js';
+
+const o = (
+  id: string,
+  label: 'reuse' | 'reject',
+  category: PairOutcome['category'],
+  hit: boolean,
+): PairOutcome => ({
+  id,
+  label,
+  category,
+  domain: 'general',
+  origin: 'template',
+  hit,
+  latency_a_ms: 1,
+  latency_b_ms: 2,
+});
+function result(threshold: number, created: string, hits: boolean[]): ResultFile {
+  const outcomes = [
+    o('a', 'reuse', 'paraphrase', hits[0] ?? false),
+    o('b', 'reject', 'number', hits[1] ?? false),
+    o('c', 'reject', 'negation', hits[2] ?? false),
+  ];
+  return {
+    schema: 'remicache-bench/result@1',
+    run_id: `${created}-reference-t${threshold.toFixed(2)}-dev`,
+    created_at: created,
+    system: {
+      name: 'reference',
+      label: `reference-t${threshold.toFixed(2)}`,
+      config: { threshold },
+    },
+    mode: 'isolated',
+    stream: false,
+    dataset: {
+      version: 'v0.1',
+      split: 'dev',
+      file_sha256: 'x',
+      pairs_total: 3,
+      pairs_run: 3,
+      subset: 'all',
+      pending_review: 2,
+    },
+    environment: {
+      git_commit: 'abc',
+      git_dirty: false,
+      node: 'v24',
+      platform: 'darwin',
+      arch: 'arm64',
+      packages: {},
+    },
+    metrics: computeMetrics(outcomes, { iterations: 50, seed: 1 }),
+    outcomes,
+  };
+}
+
+describe('report', () => {
+  const runs = latestRuns([
+    result(0.8, '2026-01-01T00:00:00Z', [true, true, true]),
+    result(0.8, '2026-01-02T00:00:00Z', [true, true, false]), // newer run of the same config wins
+    result(0.9, '2026-01-01T00:00:00Z', [true, false, false]),
+  ]);
+
+  it('keeps the latest run per configuration', () => {
+    expect(runs.map((r) => r.created_at)).toEqual(['2026-01-02T00:00:00Z', '2026-01-01T00:00:00Z']);
+  });
+
+  it('renders summary, category mix, per-category and origin tables, and the draft warning', () => {
+    const md = renderMarkdown(runs, { curve: 'charts/c.svg', categories: 'charts/b.svg' });
+    expect(md).toMatch(/\| reference-t0\.80 \| 100\.0% /);
+    expect(md).toMatch(/2 freeform pairs are still pending review/);
+    expect(md).toMatch(/\| number \| 100% \[100–100\] n=1 \| 0% \[0–0\] n=1 \|/);
+    expect(md).toMatch(/## Templated vs freeform pairs/);
+    expect(md).toMatch(/!\[True hit rate vs false hit rate\]\(charts\/c\.svg\)/);
+  });
+
+  it('renders well-formed SVG with one point per run and one bar per category', () => {
+    const curve = curveSvg(runs, 'Sweep');
+    expect(curve.match(/<circle/g)).toHaveLength(2);
+    expect(curve).toMatch(/^<svg[^>]*role="img"/);
+    const bars = categoryBarsSvg(runs[0] as ResultFile, 'Bars');
+    expect(bars.match(/<title>/g)).toHaveLength(2);
+    expect(bars).toMatch(/number: 100\.0% of 1 reject pairs/);
+  });
+});

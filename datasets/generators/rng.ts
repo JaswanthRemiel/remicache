@@ -1,19 +1,14 @@
 import { createHash } from 'node:crypto';
+import { mulberry32 } from 'remicache-bench';
 
 export const sha256 = (s: string): string => createHash('sha256').update(s).digest('hex');
 
 /** Build-wide seed. Changing it reshuffles splits and A/B orientation. */
 export const BUILD_SEED = 'remicache-v0.1';
 
-/** Deterministic PRNG (mulberry32) keyed by a string, so adding one seed doesn't reshuffle others. */
+/** Deterministic PRNG keyed by a string, so adding one seed doesn't reshuffle others. */
 export function rngFor(key: string): () => number {
-  let a = parseInt(sha256(`${BUILD_SEED}:${key}`).slice(0, 8), 16);
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
+  return mulberry32(parseInt(sha256(`${BUILD_SEED}:${key}`).slice(0, 8), 16));
 }
 
 /** Fisher-Yates shuffle into a new array. */

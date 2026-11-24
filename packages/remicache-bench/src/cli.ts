@@ -1,0 +1,184 @@
+#!/usr/bin/env node
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
+import { loadSplit } from './dataset/load.js';
+import { createTransformersEmbedder } from './embedder.js';
+import { computeMetrics } from './metrics.js';
+import { startMockUpstream } from './mock-upstream.js';
+import { categoryBarsSvg, curveSvg, latestRuns, renderMarkdown } from './report.js';
+import { buildResult, environment, readResults, writeResult } from './results.js';
+import { runIsolated } from './runner.js';
+import { createReferenceCache } from './systems/reference.js';
+
+const USAGE = `remicache-bench <command> [options]
+
+Commands:
+  run            Run systems on a dataset split and write results/<run>.json
+    --split dev|test        (default dev; test also needs --final)
+    --final                 confirm a final evaluation run on test (log it in docs/DECISIONS.md)
+    --systems reference     comma-separated (default reference)
+    --thresholds 0.85,...   similarity thresholds for the reference cache (default 0.80,0.85,0.90,0.95)
+    --mode isolated         (only isolated so far)
+    --stream                send streaming requests
+    --limit N               run an evenly spaced subset of N pairs (smoke tests)
+    --dataset DIR           built dataset dir (default datasets/build/v0.1)
+    --out DIR               results dir (default results)
+    --model-cache DIR       embedding model cache (default .cache/models)
+  report         Write a Markdown report and SVG charts from result files
+    --in DIR                (default results)  --out FILE (default results/report.md)
+    --split dev|test        only runs on this split (default dev)
+    --focus LABEL           run used for the per-category chart (default the 0.85 run, else the first)
+  mock-upstream  Start the fake OpenAI-compatible server
+    --port N                (default 8787)
+`;
+
+async function run(argv: string[]): Promise<void> {
+  const { values } = parseArgs({
+    args: argv,
+    options: {
+      split: { type: 'string', default: 'dev' },
+      final: { type: 'boolean', default: false },
+      systems: { type: 'string', default: 'reference' },
+      thresholds: { type: 'string', default: '0.80,0.85,0.90,0.95' },
+      mode: { type: 'string', default: 'isolated' },
+      stream: { type: 'boolean', default: false },
+      limit: { type: 'string' },
+      dataset: { type: 'string', default: 'datasets/build/v0.1' },
+      out: { type: 'string', default: 'results' },
+      'model-cache': { type: 'string', default: '.cache/models' },
+    },
+  });
+  const split = values.split;
+  if (split !== 'dev' && split !== 'test') throw new Error('--split must be dev or test');
+  if (split === 'test' && !values.final)
+    throw new Error(
+      'The test split is for the final evaluation only. Pass --final, and log the run in docs/DECISIONS.md.',
+    );
+  if (values.mode !== 'isolated') throw new Error('only --mode isolated is implemented');
+  const systems = values.systems.split(',').map((s) => s.trim());
+  for (const s of systems)
+    if (s !== 'reference') throw new Error(`unknown system "${s}" (available: reference)`);
+  const thresholds = values.thresholds.split(',').map(Number);
+  if (thresholds.some((t) => !(t > 0 && t <= 1)))
+    throw new Error('--thresholds must be numbers in (0, 1]');
+
+  environment(); // record git state before writing any results
+  const data = loadSplit(resolve(values.dataset), split);
+  let pairs = data.pairs;
+  let subset = 'all';
+  if (values.limit !== undefined) {
+    const n = Number(values.limit);
+    if (!(n > 0)) throw new Error('--limit must be a positive number');
+    const step = pairs.length / Math.min(n, pairs.length);
+    pairs = Array.from(
+      { length: Math.min(n, pairs.length) },
+      (_, i) => pairs[Math.floor(i * step)],
+    ).filter((p) => p !== undefined);
+    subset = `every ${step.toFixed(2)}th pair (${String(pairs.length)})`;
+  }
+
+  const upstream = await startMockUpstream();
+  try {
+    console.log(`Loading embedding model...`);
+    const embedder = await createTransformersEmbedder({ cacheDir: resolve(values['model-cache']) });
+    await embedder.embed(['warm-up']); // keep model load out of the latency numbers
+    for (const threshold of thresholds) {
+      const system = createReferenceCache({ threshold, embedder, upstreamUrl: upstream.url });
+      const t0 = Date.now();
+      const outcomes = await runIsolated(system, pairs, {
+        stream: values.stream,
+        onProgress: (d) => {
+          if (d % 100 === 0)
+            process.stdout.write(`  ${system.label}: ${String(d)}/${String(pairs.length)}\r`);
+        },
+      });
+      const metrics = computeMetrics(outcomes);
+      const result = buildResult({
+        system: { name: system.name, label: system.label, config: system.config },
+        stream: values.stream,
+        data,
+        pairsRun: pairs.length,
+        subset,
+        metrics,
+        outcomes,
+      });
+      const file = writeResult(resolve(values.out), result);
+      const f = (r: number | null) => (r === null ? '–' : `${(100 * r).toFixed(1)}%`);
+      console.log(
+        `${system.label}: true hit ${f(metrics.true_hit_rate.rate)}, false hit ${f(metrics.false_hit_rate.rate)}, ` +
+          `errors ${String(metrics.errors)}, ${String(Math.round((Date.now() - t0) / 1000))}s -> ${relative(process.cwd(), file)}`,
+      );
+    }
+  } finally {
+    await upstream.close();
+  }
+}
+
+function report(argv: string[]): void {
+  const { values } = parseArgs({
+    args: argv,
+    options: {
+      in: { type: 'string', default: 'results' },
+      out: { type: 'string', default: 'results/report.md' },
+      split: { type: 'string', default: 'dev' },
+      focus: { type: 'string' },
+    },
+  });
+  const runs = latestRuns(readResults(resolve(values.in))).filter(
+    (r) => r.dataset.split === values.split,
+  );
+  if (runs.length === 0) throw new Error(`no ${values.split} results in ${values.in}`);
+  const outFile = resolve(values.out);
+  const chartDir = join(outFile, '..', 'charts');
+  mkdirSync(chartDir, { recursive: true });
+  const curve = join(chartDir, `threshold-curve-${values.split}.svg`);
+  writeFileSync(
+    curve,
+    curveSvg(
+      runs.filter((r) => r.system.name === 'reference'),
+      `Reference cache, ${values.split} split: threshold sweep`,
+    ),
+  );
+  const focus =
+    runs.find((r) => r.system.label === values.focus) ??
+    runs.find((r) => r.system.label.endsWith('t0.85')) ??
+    runs[0];
+  const charts: { curve: string; categories?: string } = {
+    curve: relative(join(outFile, '..'), curve),
+  };
+  if (focus) {
+    const bars = join(chartDir, `false-hits-by-category-${values.split}.svg`);
+    writeFileSync(
+      bars,
+      categoryBarsSvg(focus, `False hit rate by category: ${focus.system.label}, ${values.split}`),
+    );
+    charts.categories = relative(join(outFile, '..'), bars);
+  }
+  writeFileSync(outFile, renderMarkdown(runs, charts));
+  console.log(
+    `Wrote ${relative(process.cwd(), outFile)} (${String(runs.length)} runs) and charts in ${relative(process.cwd(), chartDir)}`,
+  );
+}
+
+async function main(): Promise<void> {
+  const [cmd, ...rest] = process.argv.slice(2);
+  if (cmd === 'run') await run(rest);
+  else if (cmd === 'report') report(rest);
+  else if (cmd === 'mock-upstream') {
+    const { values } = parseArgs({
+      args: rest,
+      options: { port: { type: 'string', default: '8787' } },
+    });
+    const m = await startMockUpstream(Number(values.port));
+    console.log(`mock upstream listening on ${m.url}`);
+  } else {
+    console.log(USAGE);
+    if (cmd !== undefined && cmd !== 'help' && cmd !== '--help') process.exitCode = 1;
+  }
+}
+
+main().catch((err: unknown) => {
+  console.error(err instanceof Error ? err.message : err);
+  process.exit(1);
+});
