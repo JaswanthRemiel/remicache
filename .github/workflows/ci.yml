@@ -25,3 +25,8 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+      - name: Dataset rebuild is reproducible
+        run: |
+          pnpm dataset:build
+          git diff --exit-code datasets/build
+      - run: pnpm dataset:validate

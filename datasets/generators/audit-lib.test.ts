@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest';
+import type { Pair } from 'remicache-bench';
+import {
+  computeAgreement,
+  latestAnswers,
+  renderReport,
+  sampleForAudit,
+  wilson,
+} from './audit-lib.js';
+
+const req = (t: string) => ({ messages: [{ role: 'user' as const, content: t }] });
+const mk = (i: number, category: Pair['category'], label: Pair['label']): Pair => ({
+  id: `${category}-${label}-${i.toString(16).padStart(10, '0')}`,
+  dataset_version: 'v0.1',
+  split: 'dev',
+  label,
+  category,
+  domain: 'general',
+  origin: 'template',
+  source: 'generated:rule',
+  seed_id: `s${String(i)}`,
+  a: req(`a${String(i)}`),
+  b: req(`b${String(i)}`),
+});
+
+// 100 number/reject, 5 unit/reuse, 2 negation/reject
+const pairs = [
+  ...Array.from({ length: 100 }, (_, i) => mk(i, 'number', 'reject')),
+  ...Array.from({ length: 5 }, (_, i) => mk(200 + i, 'unit', 'reuse')),
+  ...Array.from({ length: 2 }, (_, i) => mk(300 + i, 'negation', 'reject')),
+];
+
+describe('sampleForAudit', () => {
+  it('is deterministic, unique, sized, and includes every small stratum in full', () => {
+    const s = sampleForAudit(pairs, 30);
+    expect(s.map((p) => p.id)).toEqual(sampleForAudit([...pairs].reverse(), 30).map((p) => p.id));
+    expect(new Set(s.map((p) => p.id)).size).toBe(30);
+    expect(s.filter((p) => p.category === 'unit')).toHaveLength(5);
+    expect(s.filter((p) => p.category === 'negation')).toHaveLength(2);
+  });
+
+  it('returns everything when n exceeds the pool', () => {
+    expect(sampleForAudit(pairs, 1000)).toHaveLength(pairs.length);
+  });
+});
+
+describe('computeAgreement', () => {
+  it('excludes skips from agreement and counts them separately; last answer wins', () => {
+    const answers = latestAnswers([
+      { pair_id: pairs[0]?.id ?? '', answer: 'reuse' }, // corrected below
+      { pair_id: pairs[0]?.id ?? '', answer: 'reject' }, // agrees
+      { pair_id: pairs[1]?.id ?? '', answer: 'reuse' }, // disagrees
+      { pair_id: pairs[100]?.id ?? '', answer: 'skip' },
+      { pair_id: 'gone-reject-0000000000', answer: 'reject' },
+    ]);
+    const a = computeAgreement(pairs, answers);
+    expect([a.answered, a.agreed, a.skipped]).toEqual([2, 1, 1]);
+    expect(a.unknownIds).toEqual(['gone-reject-0000000000']);
+    expect(a.disagreements.map((d) => d.pair.id)).toEqual([pairs[1]?.id]);
+    expect(a.groups.get('category: unit')).toEqual({ answered: 0, agreed: 0, skipped: 1 });
+    expect(renderReport('v0.1', 30, a)).toMatch(/1\/2 = 50\.0%/);
+  });
+});
+
+describe('wilson', () => {
+  it('matches known values', () => {
+    const [lo, hi] = wilson(90, 100);
+    expect(lo).toBeCloseTo(0.8256, 3);
+    expect(hi).toBeCloseTo(0.9448, 3);
+    expect(wilson(0, 0)).toEqual([0, 1]);
+  });
+});

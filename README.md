@@ -14,8 +14,8 @@ This repo has two parts:
 - **RemiCache Bench** (`packages/remicache-bench`, npm: `remicache-bench`): a reproducible
   benchmark that measures false hits and true hits of semantic caches.
 
-> Status: early development (milestone M0, scaffold). No results yet. Every number this README
-> will ever show comes from a saved, reproducible run.
+> Status: early development (milestone M1, dataset v0.1 draft). No results yet. Every number this
+> README will ever show comes from a saved, reproducible run.
 
 ## Development
 
@@ -25,6 +25,17 @@ Requires Node 22+ and pnpm (via `corepack`).
 corepack enable   # or prefix commands with `corepack pnpm`
 pnpm install
 pnpm lint && pnpm typecheck && pnpm test
+```
+
+## Dataset
+
+`datasets/` holds the benchmark pairs: a cached request A, a new request B, and a label saying
+whether reusing A's answer for B is correct. See [datasets/DATASHEET.md](datasets/DATASHEET.md).
+
+```sh
+pnpm dataset:build      # rebuild datasets/build/v0.1 from the seeds (byte-identical every time)
+pnpm dataset:validate   # schema, duplicates, split leakage, manifest hashes, counts
+pnpm dataset:audit      # blind manual audit; --report computes agreement
 ```
 
 ## License

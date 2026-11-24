@@ -1,0 +1,99 @@
+import { describe, expect, it } from 'vitest';
+import { validatePairs } from 'remicache-bench';
+import { buildDataset } from './generate.js';
+import { loadInputs, type Inputs } from './inputs.js';
+
+const inputs = loadInputs();
+
+describe('buildDataset (real seeds)', () => {
+  const { pairs } = buildDataset(inputs, 'v0.1');
+
+  it('is deterministic', () => {
+    expect(JSON.stringify(buildDataset(loadInputs(), 'v0.1').pairs)).toBe(JSON.stringify(pairs));
+  });
+
+  it('passes the validator (schema, unique ids, no duplicates, no seed in both splits)', () => {
+    const r = validatePairs(
+      pairs.map((p) => ({ split: p.split, row: p })),
+      'v0.1',
+    );
+    expect(r.errors).toEqual([]);
+  });
+
+  it('puts most freeform pairs in test', () => {
+    const ff = pairs.filter((p) => p.origin === 'freeform');
+    expect(ff.length).toBeGreaterThan(0);
+    expect(ff.filter((p) => p.split === 'test').length / ff.length).toBeGreaterThanOrEqual(0.7);
+  });
+
+  it('covers every category with reject pairs and both splits', () => {
+    const cats = new Set(pairs.filter((p) => p.label === 'reject').map((p) => p.category));
+    expect([...cats].sort()).toEqual([
+      'comparative',
+      'context',
+      'direction',
+      'entity',
+      'negation',
+      'number',
+      'params',
+      'quantifier',
+      'target_format',
+      'temporal',
+      'unit',
+    ]);
+    expect(new Set(pairs.map((p) => p.split))).toEqual(new Set(['dev', 'test']));
+  });
+});
+
+describe('buildDataset (small inputs)', () => {
+  const small: Inputs = {
+    templates: [
+      {
+        id: 'fx',
+        domain: 'finance',
+        text: 'Convert [[number:5|50|=five]] USD to INR',
+        variants: [{ text: 'Convert 5 INR to USD', category: 'direction', label: 'reject' }],
+      },
+    ],
+    contexts: [
+      {
+        id: 'ctx',
+        domain: 'general',
+        final: 'And the second one?',
+        histories: [
+          { messages: [{ role: 'user', content: 'Two cities?' }] },
+          { messages: [{ role: 'user', content: 'Two frameworks?' }] },
+          { messages: [{ role: 'user', content: 'two cities' }], same_as: 0 },
+        ],
+        variants: [],
+      },
+    ],
+    freeform: [],
+  };
+
+  it('labels slot alternatives reject, synonyms reuse, and context by history equivalence', () => {
+    const { pairs } = buildDataset(small, 'v0.1');
+    const summary = pairs
+      .filter((p) => p.category !== 'params')
+      .map((p) => `${p.category}/${p.label}`)
+      .sort();
+    expect(summary).toEqual([
+      'context/reject', // h0 vs h1
+      'context/reject', // h1 vs h2 (h2 is equivalent to h0)
+      'context/reuse', // h0 vs h2
+      'direction/reject',
+      'number/reject',
+      'number/reuse',
+    ]);
+    const num = pairs.find((p) => p.category === 'number' && p.label === 'reject');
+    const texts = [num?.a.messages[0]?.content, num?.b.messages[0]?.content].sort();
+    expect(texts).toEqual(['Convert 5 USD to INR', 'Convert 50 USD to INR']);
+  });
+
+  it('rejects a same_as that points forward', () => {
+    const bad = structuredClone(small);
+    const h = bad.contexts[0]?.histories[0];
+    if (h) h.same_as = 2;
+    expect(() => buildDataset(bad, 'v0.1')).toThrow(/same_as/);
+  });
+});

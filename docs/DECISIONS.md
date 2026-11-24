@@ -19,3 +19,21 @@ One or two lines of reasoning per non-obvious choice. Newest at the bottom.
 - **No paid LLM judge in v0.1.** Labels are correct by construction (typed slots in seed templates) plus a blind manual audit (`pnpm dataset:audit`). Revisit in v0.2 for LLM-generated pairs.
 - **OmniRoute canonical repo is `cheaper-inference/OmniRoute`.** The GitHub API redirects `diegosouzapw/OmniRoute` there; candidate pin `v3.8.54`, MIT.
 - **GPTCache pin (for M3): release `0.1.44` from PyPI is the primary version**, because that is what users install. The latest repo commit may be tested as a separate run, labeled clearly as an unreleased commit.
+
+## 2026-11-25 (M1)
+
+- **Schema and validator live in `remicache-bench`** (`src/dataset/`), since the runner needs them and it is published. Generators, seeds, the build and the audit tool live in a private workspace package at `datasets/`. The checker package can't see either (isolation test).
+- **zod 4** for the pair schema and for seed-file validation. One definition gives both types and runtime checks at the file boundary.
+- **Perturbations are declared explicitly in seed markup** (`[[category:base|alt|=synonym]]` plus whole-sentence `variants`), not produced by vocabulary tables. Each label is decided once by whoever writes the seed, so labels are correct by construction and there is no table code to get wrong. The cost is authoring time.
+- **One slot changes per templated pair.** Keeps the category label unambiguous. Mixed changes are covered by freeform pairs.
+- **A/B orientation is randomized** with a fixed seed, so the base text isn't always the cached side.
+- **Per-key PRNG** (mulberry32 seeded from sha256 of `remicache-v0.1:<key>`): adding a seed doesn't reshuffle unrelated pairs. Splits are by seed and stratified by domain: 50/50 for templated and context seeds, 25/75 dev/test for freeform.
+- **Pair IDs are `<category>-<label>-<sha256(a,b)[:10]>`.** Stable across rebuilds as long as the content is unchanged. The blind audit tool never shows IDs.
+- **`params` labels:** a different system prompt, model, temperature or tool set is `reject` (the answer may change, and serving another configuration's answer isn't a safe reuse). A trailing newline in the system prompt, or an explicit `top_p: 1` (the OpenAI default), is `reuse`. Model names are neutral placeholders (`model-a`, `model-b`).
+- **Context labels follow meaning, not exact history.** An earlier conversation that differs only by casing, typos, a closing pleasantry or a swapped list order is `reuse` (`same_as`).
+- **Neutral defaults on every request:** system `You are a helpful assistant.`, model `model-a`, `temperature: 0`. Caches that ignore these fields see only the message change.
+- **Build output is committed and checked in CI** (rebuild, then `git diff --exit-code datasets/build`) along with a sha256 manifest. No timestamps in outputs, so rebuilds are byte-identical.
+- **Freeform drafts are marked `source: generated:llm`, `review: pending`** because an AI assistant wrote them. They stay in the build so they can be reviewed in context, and the validator warns until each one is approved.
+- **Blind audit:** a 300-pair sample stratified round-robin over category × label, shuffled. The tool shows every request field for both sides (never only the changed one) and never shows the label, category or ID. Skips are recorded separately and excluded from agreement. The last answer per pair wins.
+- **Test-set access log.** M1: while building v0.1, all generated pairs (dev and test) were read to fix broken templates and wrong synonyms. This was before any checker code existed, and no system outcomes on test exist yet.
+- **`tsBuildInfoFile` lives inside `dist/`** so deleting `dist/` always forces a rebuild (found when a clean rebuild silently skipped emitting).
