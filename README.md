@@ -14,8 +14,9 @@ This repo has two parts:
 - **RemiCache Bench** (`packages/remicache-bench`, npm: `remicache-bench`): a reproducible
   benchmark that measures false hits and true hits of semantic caches.
 
-> Status: early development (milestone M1, dataset v0.1 draft). No results yet. Every number this
-> README will ever show comes from a saved, reproducible run.
+> Status: early development (milestone M2). Dataset v0.1 is still a draft (audit pending), so there
+> are no headline results yet. Every number this README will ever show comes from a saved,
+> reproducible run in `results/`.
 
 ## Development
 
@@ -37,6 +38,16 @@ pnpm dataset:build      # rebuild datasets/build/v0.1 from the seeds (byte-ident
 pnpm dataset:validate   # schema, duplicates, split leakage, manifest hashes, counts
 pnpm dataset:audit      # blind manual audit; --report computes agreement
 ```
+
+## Benchmark
+
+```sh
+pnpm bench run --split dev --thresholds 0.80,0.85,0.90   # reference cache vs the mock upstream
+pnpm bench report                                       # results/report.md + charts
+```
+
+The first run downloads the embedding model (about 90 MB) to `.cache/models`. See
+[docs/METHODOLOGY.md](docs/METHODOLOGY.md) for the protocol and metrics.
 
 ## License
 

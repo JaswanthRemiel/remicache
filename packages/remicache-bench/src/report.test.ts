@@ -72,7 +72,7 @@ describe('report', () => {
   it('renders summary, category mix, per-category and origin tables, and the draft warning', () => {
     const md = renderMarkdown(runs, { curve: 'charts/c.svg', categories: 'charts/b.svg' });
     expect(md).toMatch(/\| reference-t0\.80 \| 100\.0% /);
-    expect(md).toMatch(/2 freeform pairs are still pending review/);
+    expect(md).toMatch(/2 freeform pairs in this split are still pending review/);
     expect(md).toMatch(/\| number \| 100% \[100–100\] n=1 \| 0% \[0–0\] n=1 \|/);
     expect(md).toMatch(/## Templated vs freeform pairs/);
     expect(md).toMatch(/!\[True hit rate vs false hit rate\]\(charts\/c\.svg\)/);

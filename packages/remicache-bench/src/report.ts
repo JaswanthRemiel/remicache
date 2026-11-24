@@ -40,13 +40,14 @@ export function renderMarkdown(
   lines.push(`- Dataset: ${versions.join('; ')}`);
   if (first.dataset.pending_review > 0)
     lines.push(
-      `- **Draft dataset:** ${String(first.dataset.pending_review)} freeform pairs are still pending review; numbers may change.`,
+      `- **Draft dataset:** ${String(first.dataset.pending_review)} freeform pairs in this split are still pending review; numbers may change.`,
     );
   lines.push(`- Mode: ${first.mode}; streaming: ${first.stream ? 'yes' : 'no'}`);
   lines.push(
     `- Rates: 95% percentile bootstrap intervals (${String(first.metrics.bootstrap.iterations)} resamples, seed ${String(first.metrics.bootstrap.seed)}).`,
   );
   lines.push(
+    '- Percentile bootstrap intervals collapse to a point when a group is all hits or all misses (shown as [100–100] or [0–0]); with small n the real uncertainty is wider.',
     '- True hit rate = share of `reuse` pairs answered from cache. False hit rate = share of `reject` pairs answered from cache. Precision = share of cache hits that were correct.',
     '',
   );
@@ -190,16 +191,18 @@ export function curveSvg(runs: ResultFile[], title: string): string {
     out.push(
       `<polyline class="line" points="${pts.map((p) => `${x(p.fx).toFixed(1)},${y(p.ty).toFixed(1)}`).join(' ')}"/>`,
     );
-  for (const p of pts) {
+  pts.forEach((p, i) => {
     const cx = x(p.fx).toFixed(1),
       cy = y(p.ty).toFixed(1);
+    // Alternate labels below/above the line so neighbouring points don't collide.
+    const dy = i % 2 === 0 ? 20 : -12;
     out.push(
       `<g><title>${esc(p.r.system.label)}: true hit ${pct(p.ty)}, false hit ${pct(p.fx)}</title><circle class="s1 ring" cx="${cx}" cy="${cy}" r="5"/></g>`,
     );
     out.push(
-      `<text class="t2" x="${(x(p.fx) + 8).toFixed(1)}" y="${(y(p.ty) + 14).toFixed(1)}">t=${Number.isFinite(p.th) ? p.th.toFixed(2) : p.r.system.label}</text>`,
+      `<text class="t2" x="${cx}" y="${(y(p.ty) + dy).toFixed(1)}" text-anchor="middle">t=${Number.isFinite(p.th) ? p.th.toFixed(2) : p.r.system.label}</text>`,
     );
-  }
+  });
   out.push('</svg>');
   return out.join('\n') + '\n';
 }

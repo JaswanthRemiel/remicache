@@ -43,3 +43,18 @@ One or two lines of reasoning per non-obvious choice. Newest at the bottom.
 - **More reuse pairs for direction, comparative and temporal** (now 17, 17 and 19), mostly synonyms and reorderings such as "cheapest"/"lowest-priced", "next week"/"in the coming week", and "Chennai → Delhi". One new seed (`shop-jio-plan`), which reshuffled the shopping-domain split. This happened before the audit sample was drawn.
 - **Freeform splits are grouped by source as well as domain**, so adding handwritten pairs never moves drafted pairs between dev and test.
 - **Audit sample frozen** in `datasets/audit/v0.1-sample.json` (key `audit`, build seed `remicache-v0.1`, sha256 of the build files it was drawn from, and 300 IDs). Handwritten pairs are excluded from it. `--draw` refuses to overwrite. `dataset:validate` warns if sampled IDs disappear (expected if drafts are edited after the audit).
+
+## 2026-11-25 (M2)
+
+- **Transformers.js 4.3.2** for local embeddings. Its install scripts (onnxruntime-node, protobufjs) are disabled via `allowBuilds: false`: the npm package already ships prebuilt CPU binaries for darwin, linux and win32, and the scripts only fetch optional GPU builds. Install is about 455 MB unpacked (ONNX runtimes for all platforms); the model is about 90 MB, cached in `.cache/models` (gitignored, cached in CI).
+- **Reference embedding model: `Xenova/all-MiniLM-L6-v2` at revision `751bff3…`, fp32.** Small, fast, Apache-2.0, and a common default for sentence embeddings. It was trained partly on QQP, which this dataset doesn't use. The model is pluggable (`Embedder` interface).
+- **The reference cache keys on the last user message only** and ignores system prompt, model, params, tools and history. This represents a naive cache; the checker (M4) is what's supposed to catch these cases.
+- **Hit detection is black-box** (does B's answer carry A's `[resp:]` id?), the same protocol M3 uses for external gateways. Similarity is recorded for analysis only.
+- **The in-process reference cache still calls the mock over real HTTP**, so its latency includes the same local round trip external systems will have.
+- **No embedding memoization across runs:** every threshold run embeds its texts again, so its latency numbers stand alone. The model is warmed up once before timing.
+- **Percentile bootstrap, 2,000 resamples, fixed seed.** Required by the spec. Known weakness: degenerate intervals at 0% and 100%. The report says so instead of switching methods.
+- **Git state is captured once per process**, before results are written, so a multi-threshold run doesn't mark itself dirty.
+- **`--split test` requires `--final`** as a guard against accidentally looking at test results.
+- **Thresholds 0.70–0.95 in 0.05 steps** for the dev sweep. These are not tuned; the point is to show the trade-off curve.
+- **CI smoke test**: 40 evenly spaced dev pairs at threshold 0.85 on Node 24, model cached by revision. Results go to a temp dir and are not committed.
+- **Test-set access log (M2):** no test-split runs. The CLI guard was exercised once without `--final` (it refused, nothing was read).
