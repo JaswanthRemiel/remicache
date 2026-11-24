@@ -37,3 +37,9 @@ One or two lines of reasoning per non-obvious choice. Newest at the bottom.
 - **Blind audit:** a 300-pair sample stratified round-robin over category × label, shuffled. The tool shows every request field for both sides (never only the changed one) and never shows the label, category or ID. Skips are recorded separately and excluded from agreement. The last answer per pair wins.
 - **Test-set access log.** M1: while building v0.1, all generated pairs (dev and test) were read to fix broken templates and wrong synonyms. This was before any checker code existed, and no system outcomes on test exist yet.
 - **`tsBuildInfoFile` lives inside `dist/`** so deleting `dist/` always forces a rebuild (found when a clean rebuild silently skipped emitting).
+
+## 2026-11-25 (pre-audit dataset changes)
+
+- **More reuse pairs for direction, comparative and temporal** (now 17, 17 and 19), mostly synonyms and reorderings such as "cheapest"/"lowest-priced", "next week"/"in the coming week", and "Chennai → Delhi". One new seed (`shop-jio-plan`), which reshuffled the shopping-domain split. This happened before the audit sample was drawn.
+- **Freeform splits are grouped by source as well as domain**, so adding handwritten pairs never moves drafted pairs between dev and test.
+- **Audit sample frozen** in `datasets/audit/v0.1-sample.json` (key `audit`, build seed `remicache-v0.1`, sha256 of the build files it was drawn from, and 300 IDs). Handwritten pairs are excluded from it. `--draw` refuses to overwrite. `dataset:validate` warns if sampled IDs disappear (expected if drafts are edited after the audit).

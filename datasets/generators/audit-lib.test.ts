@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Pair } from 'remicache-bench';
 import {
   computeAgreement,
+  drawAuditSample,
   latestAnswers,
   renderReport,
   sampleForAudit,
@@ -41,6 +42,20 @@ describe('sampleForAudit', () => {
 
   it('returns everything when n exceeds the pool', () => {
     expect(sampleForAudit(pairs, 1000)).toHaveLength(pairs.length);
+  });
+});
+
+describe('drawAuditSample', () => {
+  it('excludes handwritten pairs, and adding them never changes the sample', () => {
+    const hand = (i: number): Pair => ({
+      ...mk(900 + i, 'number', 'reject'),
+      origin: 'freeform',
+      source: 'handwritten',
+    });
+    const before = drawAuditSample(pairs, 30).map((p) => p.id);
+    const after = drawAuditSample([...pairs, hand(1), hand(2), hand(3)], 30).map((p) => p.id);
+    expect(after).toEqual(before);
+    expect(drawAuditSample([hand(1)], 30)).toEqual([]);
   });
 });
 

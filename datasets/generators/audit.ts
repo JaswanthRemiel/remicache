@@ -1,5 +1,6 @@
 // Blind audit: shows pair A and B without the label, records reuse/reject/skip answers, and
 // with --report computes agreement against the generated labels.
+//   pnpm dataset:audit --draw     draw and freeze the sample (once; refuses to overwrite)
 //   pnpm dataset:audit            answer pairs (resumes where you left off; q to quit)
 //   pnpm dataset:audit --report   write datasets/audit/<version>-report.md
 //   --answers <file>              use another answers file (the report is written next to it)
@@ -13,10 +14,14 @@ import {
   computeAgreement,
   formatRequest,
   latestAnswers,
+  AUDIT_EXCLUDED_SOURCES,
+  AUDIT_SAMPLE_KEY,
+  drawAuditSample,
+  type FrozenSample,
   renderReport,
-  sampleForAudit,
 } from './audit-lib.js';
 import { DATASET_VERSION, DATASETS_DIR } from './inputs.js';
+import { BUILD_SEED, sha256 } from './rng.js';
 
 const SAMPLE_SIZE = 300;
 const auditDir = join(DATASETS_DIR, 'audit');
@@ -28,7 +33,7 @@ const answersFile =
 
 function loadPairs(): Pair[] {
   return (['dev', 'test'] as const).flatMap((split) =>
-    readFileSync(join(DATASETS_DIR, 'build', DATASET_VERSION, `${split}.jsonl`), 'utf8')
+    readFileSync(buildFile(split), 'utf8')
       .split('\n')
       .filter((l) => l.trim() !== '')
       .map((l) => PairSchema.parse(JSON.parse(l))),
@@ -43,8 +48,54 @@ function loadRecords(): AuditRecord[] {
     .map((l) => JSON.parse(l) as AuditRecord);
 }
 
+const buildFile = (split: 'dev' | 'test') =>
+  join(DATASETS_DIR, 'build', DATASET_VERSION, `${split}.jsonl`);
+const sampleFile = join(auditDir, `${DATASET_VERSION}-sample.json`);
 const pairs = loadPairs();
-const sample = sampleForAudit(pairs, SAMPLE_SIZE);
+
+if (process.argv.includes('--draw')) {
+  if (existsSync(sampleFile)) {
+    console.error(
+      `${sampleFile} already exists. The sample is frozen; delete the file deliberately to redraw.`,
+    );
+    process.exit(1);
+  }
+  const drawn = drawAuditSample(pairs, SAMPLE_SIZE);
+  const frozen: FrozenSample = {
+    dataset_version: DATASET_VERSION,
+    sample_key: AUDIT_SAMPLE_KEY,
+    build_seed: BUILD_SEED,
+    size: drawn.length,
+    stratified_by: 'category x label (round-robin), then shuffled',
+    excluded_sources: AUDIT_EXCLUDED_SOURCES,
+    drawn_from: Object.fromEntries(
+      (['dev', 'test'] as const).map((s) => [
+        `${s}.jsonl`,
+        sha256(readFileSync(buildFile(s), 'utf8')),
+      ]),
+    ),
+    pair_ids: drawn.map((p) => p.id),
+  };
+  mkdirSync(auditDir, { recursive: true });
+  writeFileSync(sampleFile, JSON.stringify(frozen, null, 2) + '\n');
+  console.log(`Froze ${String(drawn.length)} pair ids in ${sampleFile}`);
+  process.exit(0);
+}
+
+if (!existsSync(sampleFile)) {
+  console.error(`No frozen sample at ${sampleFile}. Run with --draw first.`);
+  process.exit(1);
+}
+const frozen = JSON.parse(readFileSync(sampleFile, 'utf8')) as FrozenSample;
+const byId = new Map(pairs.map((p) => [p.id, p]));
+const missing = frozen.pair_ids.filter((id) => !byId.has(id));
+if (missing.length > 0 && !process.argv.includes('--report')) {
+  console.error(
+    `${String(missing.length)} sampled pairs are no longer in the dataset (it changed after the draw):\n${missing.join('\n')}`,
+  );
+  process.exit(1);
+}
+const sample = frozen.pair_ids.flatMap((id) => byId.get(id) ?? []);
 mkdirSync(dirname(answersFile), { recursive: true });
 
 if (process.argv.includes('--report')) {

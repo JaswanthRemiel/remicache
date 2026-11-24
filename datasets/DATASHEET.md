@@ -11,25 +11,25 @@ true hits of semantic caches, and of the RemiCache checker.
 
 ## Composition
 
-Counts from `pnpm dataset:validate` on the committed build (588 pairs). The category rows include
+Counts from `pnpm dataset:validate` on the committed build (623 pairs). The category rows include
 freeform pairs; the "freeform (all)" row breaks them out.
 
 | category       | dev reuse | dev reject | test reuse | test reject |
 | -------------- | --------: | ---------: | ---------: | ----------: |
-| paraphrase     |        20 |          0 |         14 |           0 |
-| number         |        34 |         33 |         29 |          32 |
+| paraphrase     |        18 |          0 |         16 |           0 |
+| number         |        35 |         34 |         29 |          32 |
 | unit           |         7 |          8 |         12 |          19 |
-| negation       |         9 |         13 |          4 |          13 |
-| entity         |         6 |         26 |          8 |          35 |
-| direction      |         2 |         15 |          6 |          10 |
-| comparative    |         3 |         16 |          4 |          12 |
-| temporal       |         2 |         12 |          4 |          20 |
+| negation       |         8 |         14 |          5 |          12 |
+| entity         |         7 |         26 |          7 |          35 |
+| direction      |         8 |         15 |          9 |          10 |
+| comparative    |         5 |         13 |         12 |          16 |
+| temporal       |        10 |         12 |          9 |          20 |
 | quantifier     |         6 |         12 |         10 |          13 |
 | target_format  |        10 |         19 |          4 |          10 |
 | context        |         5 |         10 |          6 |          12 |
 | params         |         5 |         13 |          7 |          18 |
 | freeform (all) |         5 |          6 |         10 |          19 |
-| **total**      |       109 |        177 |        108 |         194 |
+| **total**      |       124 |        176 |        126 |         197 |
 
 - Domains: general, coding, finance, health_info, travel, support, shopping.
 - English only, with Indian English usage (lakh/crore, ₹, Indian place names) by design.
@@ -84,17 +84,21 @@ the blind audit below. No paid LLM API was used.
   - the files match the sha256 hashes in `manifest.json`.
 - **Reproducibility.** `pnpm dataset:build` rebuilds byte-identical files from the committed
   seeds. CI rebuilds the dataset and fails on any diff.
-- **Blind audit** (`pnpm dataset:audit`). A stratified sample of 300 pairs (by category × label) is
-  shown without its label. The auditor answers reuse, reject or skip (unsure). Answers are saved
+- **Blind audit** (`pnpm dataset:audit`). A sample of 300 pairs, stratified by category × label,
+  is shown without labels. The auditor answers reuse, reject or skip (unsure). Answers are saved
   to `audit/v0.1.jsonl`. `pnpm dataset:audit --report` writes `audit/v0.1-report.md` with the
   agreement rate (95% Wilson CI), per-group rates, skips and every disagreement.
+- **Frozen sample.** `audit/v0.1-sample.json` records the sample key, build seed, the sha256 of
+  the build files it was drawn from, and the 300 pair IDs in presentation order. `--draw` refuses
+  to overwrite it. The sample excludes `source: handwritten` pairs (the maintainer wrote those
+  labels), and adding handwritten pairs changes neither the sample nor the splits of other pairs.
 - **Agreement rate:** _not yet measured. The audit hasn't been run._
 
 ## Known limitations
 
 - Small: per-category counts are too small for per-category claims. No per-category claims until v0.2.
-- Thin reuse coverage for some categories (direction, comparative, temporal have under 10 reuse
-  pairs each), so over-strict guards in those categories are only weakly tested.
+- Reuse coverage is still uneven: direction, comparative and temporal now have 17–19 reuse pairs
+  each, but unit, entity, negation and quantifier reuse pairs are concentrated in fewer seeds.
 - Mostly single-turn. Multi-turn coverage is limited to the `context` category.
 - Templated pairs change one slot at a time. Mixed changes appear only in freeform pairs.
 - Seeds were drafted by an AI assistant and may share its phrasing habits. The freeform pairs and

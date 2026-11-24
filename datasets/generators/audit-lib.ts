@@ -29,6 +29,30 @@ export function sampleForAudit(pairs: Pair[], n: number, key = 'audit'): Pair[] 
   return shuffle(picked, rngFor(`${key}:order`));
 }
 
+export const AUDIT_SAMPLE_KEY = 'audit';
+/** Maintainer-written pairs are excluded: the audit checks labels written by someone else. */
+export const AUDIT_EXCLUDED_SOURCES: readonly Pair['source'][] = ['handwritten'];
+
+/** The audit pool: pairs whose labels need checking. Pairs added to excluded sources never change it. */
+export function drawAuditSample(pairs: Pair[], n: number): Pair[] {
+  return sampleForAudit(
+    pairs.filter((p) => !AUDIT_EXCLUDED_SOURCES.includes(p.source)),
+    n,
+    AUDIT_SAMPLE_KEY,
+  );
+}
+
+export interface FrozenSample {
+  dataset_version: string;
+  sample_key: string;
+  build_seed: string;
+  size: number;
+  stratified_by: string;
+  excluded_sources: readonly string[];
+  drawn_from: Record<string, string>; // build file -> sha256 at draw time
+  pair_ids: string[]; // in presentation order
+}
+
 /** Last answer per pair wins, so re-answering a pair corrects it. */
 export function latestAnswers(records: AuditRecord[]): Map<string, AuditAnswer> {
   return new Map(records.map((r) => [r.pair_id, r.answer]));

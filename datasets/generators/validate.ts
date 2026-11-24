@@ -40,6 +40,14 @@ for (const split of ['dev', 'test'] as const) {
 const result = validatePairs(rows, version);
 errors.push(...result.errors);
 
+// The frozen audit sample must still point at existing pairs (warning: drafts may be edited after the audit).
+const samplePath = join(DATASETS_DIR, 'audit', `${version}-sample.json`);
+const sampleMissing = existsSync(samplePath)
+  ? (JSON.parse(readFileSync(samplePath, 'utf8')) as { pair_ids: string[] }).pair_ids.filter(
+      (id) => !result.pairs.some((p) => p.id === id),
+    )
+  : [];
+
 // Counts table: category x label, per split, plus templated vs freeform.
 const count = (f: (p: Pair) => boolean) => result.pairs.filter(f).length;
 const cols = ['dev reuse', 'dev reject', 'test reuse', 'test reject'];
@@ -60,6 +68,10 @@ for (const c of [...CATEGORIES, 'freeform (all)', 'TOTAL']) {
 }
 if (result.warnings.length > 0)
   console.log(`\nWarning: ${String(result.warnings.length)} freeform pairs are pending review.`);
+if (sampleMissing.length > 0)
+  console.log(
+    `Warning: ${String(sampleMissing.length)} frozen audit-sample ids are not in the dataset.`,
+  );
 if (errors.length > 0) {
   console.error(`\n${String(errors.length)} errors:\n${errors.join('\n')}`);
   process.exit(1);

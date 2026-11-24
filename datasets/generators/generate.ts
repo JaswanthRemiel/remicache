@@ -207,11 +207,13 @@ export function freeformPairs(inputs: Inputs): Draft[] {
 
 const FREEFORM_DEV_SHARE = 0.25; // freeform pairs go mostly to test
 
-/** Splits by seed, stratified by domain: templated/context seeds ~50/50, freeform ~25/75. */
+/** Splits by seed, stratified by domain (and source, for freeform): templated ~50/50, freeform ~25/75. */
 export function assignSplits(drafts: Draft[]): Map<string, 'dev' | 'test'> {
   const groups = new Map<string, string[]>();
   for (const d of drafts) {
-    const g = `${d.origin}:${d.domain}`;
+    // Freeform groups are per source, so adding handwritten pairs never moves drafted pairs.
+    const g =
+      d.origin === 'freeform' ? `freeform:${d.source}:${d.domain}` : `${d.origin}:${d.domain}`;
     const ids = groups.get(g) ?? [];
     if (!ids.includes(d.seed_id)) ids.push(d.seed_id);
     groups.set(g, ids);
