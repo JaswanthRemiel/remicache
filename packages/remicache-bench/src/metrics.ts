@@ -105,8 +105,8 @@ export function computeMetrics(
 ): Metrics {
   const ok = outcomes.filter((o) => o.error === undefined);
   const { iterations, seed } = opts;
-  const lat = (f: (o: PairOutcome) => number) => {
-    const v = ok.map(f);
+  const lat = (f: (o: PairOutcome) => number[]) => {
+    const v = ok.flatMap(f);
     return { p50: percentile(v, 0.5), p95: percentile(v, 0.95), p99: percentile(v, 0.99) };
   };
   return {
@@ -120,7 +120,7 @@ export function computeMetrics(
     ),
     by_category: groupBy(ok, (o) => o.category, seed + 1000, iterations),
     by_origin: groupBy(ok, (o) => o.origin, seed + 2000, iterations),
-    latency_ms: { a: lat((o) => o.latency_a_ms), b: lat((o) => o.latency_b_ms) },
+    latency_ms: { a: lat((o) => o.latency_samples_ms.a), b: lat((o) => o.latency_samples_ms.b) },
     bootstrap: { iterations, seed },
   };
 }

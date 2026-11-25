@@ -58,3 +58,11 @@ One or two lines of reasoning per non-obvious choice. Newest at the bottom.
 - **Thresholds 0.70–0.95 in 0.05 steps** for the dev sweep. These are not tuned; the point is to show the trade-off curve.
 - **CI smoke test**: 40 evenly spaced dev pairs at threshold 0.85 on Node 24, model cached by revision. Results go to a temp dir and are not committed.
 - **Test-set access log (M2):** no test-split runs. The CLI guard was exercised once without `--final` (it refused, nothing was read).
+
+## 2026-11-25 (post-M2 reporting changes)
+
+- **Operating points are the cross-system comparison**, not raw thresholds: false hit rate at a true hit rate of 80/85/90%, linearly interpolated between adjacent sweep points, both over all categories and over wording categories only. No CI for interpolated values.
+- **Wording vs context/params rates are reported separately.** Context/params pairs test whether a cache looks past the final message at all. A last-message cache fails them by design, which would otherwise dominate the overall rate.
+- **Every report states that these are adversarial pairs**, not representative traffic (realistic mode is M6).
+- **Latency protocol: 20 warmup pairs, then 3 timed repeats** of the full pass. Percentiles are over all samples, and hit decisions must agree across repeats. The M2 p99 of 8.5 ms at threshold 0.95 vs 3.2 ms at 0.85 came from single samples (p99 of 300 values is about the 3rd largest) with no warmup per system. The result schema is now `result@2`; the M2 `result@1` files are replaced by re-runs (still in git history).
+- **Note for M4: the `remicache` package must stay lightweight.** Guards have zero heavy dependencies (no ML runtime, no native modules). The verifier and Transformers.js are an optional peer dependency or a separate package (for example `remicache-verifier`). Only `remicache-bench` depends on Transformers.js.

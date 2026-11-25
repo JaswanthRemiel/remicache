@@ -1,5 +1,6 @@
+import { canonicalJson } from './dataset/canonical.js';
 import { CATEGORIES } from './dataset/schema.js';
-import type { Rate } from './metrics.js';
+import { computeMetrics, type Metrics, type Rate } from './metrics.js';
 import type { ResultFile } from './results.js';
 
 const pct = (x: number | null) => (x === null ? '–' : `${(100 * x).toFixed(1)}%`);
@@ -10,6 +11,46 @@ const short = (r: Rate) =>
     ? '–'
     : `${(100 * r.rate).toFixed(0)}% [${(100 * (r.ci?.[0] ?? 0)).toFixed(0)}–${(100 * (r.ci?.[1] ?? 0)).toFixed(0)}] n=${String(r.n)}`;
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/** Categories where only the wording of the final message changes (no context/params change). */
+export const WORDING_CATEGORIES: readonly string[] = CATEGORIES.filter(
+  (c) => c !== 'context' && c !== 'params',
+);
+export const OPERATING_POINTS = [0.8, 0.85, 0.9] as const;
+
+/** A system family is one system + config, minus the threshold being swept. */
+export function familyOf(r: ResultFile): { key: string; label: string } {
+  const rest = Object.fromEntries(
+    Object.entries(r.system.config).filter(([k]) => k !== 'threshold'),
+  );
+  return {
+    key: `${r.system.name}|${canonicalJson(rest)}`,
+    label: r.system.label.replace(/-t\d+(\.\d+)?$/, ''),
+  };
+}
+
+/**
+ * False hit rate at a target true hit rate, linearly interpolated between adjacent points of a
+ * threshold sweep (sorted by true hit rate). Null when the sweep never reaches the target.
+ */
+export function falseHitAt(points: { th: number; fh: number }[], target: number): number | null {
+  const s = [...points].sort((a, b) => a.th - b.th || a.fh - b.fh);
+  for (const [i, p] of s.entries()) {
+    if (p.th === target) return p.fh;
+    const q = s[i + 1];
+    if (q && p.th < target && target < q.th)
+      return p.fh + ((q.fh - p.fh) * (target - p.th)) / (q.th - p.th);
+  }
+  return null;
+}
+
+/** Rates over a subset of categories, recomputed from per-pair outcomes. */
+export function subsetMetrics(r: ResultFile, categories: readonly string[]): Metrics {
+  return computeMetrics(
+    r.outcomes.filter((o) => categories.includes(o.category)),
+    r.metrics.bootstrap,
+  );
+}
 
 /** Latest result per (system label, split, stream), sorted by label. */
 export function latestRuns(results: ResultFile[]): ResultFile[] {
@@ -42,7 +83,12 @@ export function renderMarkdown(
     lines.push(
       `- **Draft dataset:** ${String(first.dataset.pending_review)} freeform pairs in this split are still pending review; numbers may change.`,
     );
-  lines.push(`- Mode: ${first.mode}; streaming: ${first.stream ? 'yes' : 'no'}`);
+  lines.push(
+    '- **These rates are measured on adversarial near-duplicate pairs, not representative traffic.** They show how a cache behaves on hard cases, not how often those cases occur in production. Realistic-mode results come in M6.',
+  );
+  lines.push(
+    `- Mode: ${first.mode}; streaming: ${first.stream ? 'yes' : 'no'}; warmup ${String(first.protocol.warmup_pairs)} pairs; ${String(first.protocol.repeats)} timed repeats (latency percentiles over all repeats)`,
+  );
   lines.push(
     `- Rates: 95% percentile bootstrap intervals (${String(first.metrics.bootstrap.iterations)} resamples, seed ${String(first.metrics.bootstrap.seed)}).`,
   );
@@ -65,6 +111,73 @@ export function renderMarkdown(
   }
   lines.push('');
   if (charts.curve) lines.push(`![True hit rate vs false hit rate](${charts.curve})`, '');
+
+  // Operating points: thresholds mean different things across embedding models, so systems are
+  // compared at a fixed true hit rate instead.
+  const subsets = new Map(
+    runs.map((r) => [
+      r,
+      {
+        wording: subsetMetrics(r, WORDING_CATEGORIES),
+        cp: subsetMetrics(r, ['context', 'params']),
+      },
+    ]),
+  );
+  const families = new Map<string, { label: string; runs: ResultFile[] }>();
+  for (const r of runs) {
+    const f = familyOf(r);
+    const entry = families.get(f.key) ?? { label: f.label, runs: [] };
+    entry.runs.push(r);
+    families.set(f.key, entry);
+  }
+  lines.push('## Operating points', '');
+  lines.push(
+    'False hit rate at a fixed true hit rate, linearly interpolated between adjacent points of each system\'s threshold sweep. Compare systems here, not at equal raw thresholds: a threshold means different things for different embedding models and similarity functions. No confidence intervals (interpolated); "not reached" means no swept threshold reaches that true hit rate.',
+    '',
+  );
+  const opCols = OPERATING_POINTS.map((t) => `${String(t * 100)}%`);
+  lines.push(
+    `| system | sweep points | ${opCols.map((c) => `FH @ TH ${c}`).join(' | ')} | ${opCols.map((c) => `wording FH @ TH ${c}`).join(' | ')} |`,
+  );
+  lines.push(
+    `| --- | ---: | ${opCols.map(() => '---:').join(' | ')} | ${opCols.map(() => '---:').join(' | ')} |`,
+  );
+  for (const f of families.values()) {
+    const all = f.runs.flatMap((r) =>
+      r.metrics.true_hit_rate.rate !== null && r.metrics.false_hit_rate.rate !== null
+        ? [{ th: r.metrics.true_hit_rate.rate, fh: r.metrics.false_hit_rate.rate }]
+        : [],
+    );
+    const wording = f.runs.flatMap((r) => {
+      const m = subsets.get(r)?.wording;
+      return m && m.true_hit_rate.rate !== null && m.false_hit_rate.rate !== null
+        ? [{ th: m.true_hit_rate.rate, fh: m.false_hit_rate.rate }]
+        : [];
+    });
+    const cell = (v: number | null) => (v === null ? 'not reached' : pct(v));
+    lines.push(
+      `| ${f.label} | ${String(f.runs.length)} | ${OPERATING_POINTS.map((t) => cell(falseHitAt(all, t))).join(' | ')} | ${OPERATING_POINTS.map((t) => cell(falseHitAt(wording, t))).join(' | ')} |`,
+    );
+  }
+  lines.push('');
+
+  lines.push('## Wording changes vs context/params changes', '');
+  lines.push(
+    `Wording categories (${WORDING_CATEGORIES.join(', ')}) change only the final message. Context and params pairs keep the final message identical and change earlier turns, system prompt, model, sampling params or tools. The reference cache embeds only the last user message by design, so it can't distinguish context/params pairs: its result there is expected, not a tuning problem.`,
+    '',
+  );
+  lines.push(
+    '| system | wording: true hit | wording: false hit | context+params: true hit | context+params: false hit |',
+  );
+  lines.push('| --- | --- | --- | --- | --- |');
+  for (const r of runs) {
+    const sm = subsets.get(r);
+    if (sm)
+      lines.push(
+        `| ${r.system.label} | ${rateCell(sm.wording.true_hit_rate)} | ${rateCell(sm.wording.false_hit_rate)} | ${rateCell(sm.cp.true_hit_rate)} | ${rateCell(sm.cp.false_hit_rate)} |`,
+      );
+  }
+  lines.push('');
 
   lines.push(
     '## Category mix',
@@ -130,36 +243,47 @@ export function renderMarkdown(
 // Charts: static SVG for the README. Colors from the dataviz reference palette (series 1 blue),
 // with a dark-mode variant; <title> elements give native hover tooltips.
 const STYLE = `<style>
-  .bg{fill:#fcfcfb}.t1{fill:#0b0b0b}.t2{fill:#52514e}.grid{stroke:#e4e3df}.axis{stroke:#8a8984}
-  .s1{fill:#2a78d6;stroke:#2a78d6}.line{fill:none;stroke:#2a78d6;stroke-width:2}.ring{stroke:#fcfcfb;stroke-width:2}
-  .ci{stroke:#52514e;stroke-width:1.5}
+  .bg{fill:#fcfcfb}.t1{fill:#0b0b0b}.t2{fill:#52514e}.grid{stroke:#e4e3df}.guide{stroke:#b5b4ae;stroke-dasharray:4 4}
+  .s1{fill:#2a78d6;stroke:#2a78d6}.s2{fill:#eb6834;stroke:#eb6834}.s3{fill:#1baf7a;stroke:#1baf7a}.s4{fill:#eda100;stroke:#eda100}
+  .line{fill:none;stroke-width:2}.ring{stroke:#fcfcfb;stroke-width:2}.ci{stroke:#52514e;stroke-width:1.5}
   @media (prefers-color-scheme: dark){
-    .bg{fill:#1a1a19}.t1{fill:#f0efec}.t2{fill:#c3c2b7}.grid{stroke:#33332f}.axis{stroke:#6b6a64}
-    .s1{fill:#3987e5;stroke:#3987e5}.line{stroke:#3987e5}.ring{stroke:#1a1a19}.ci{stroke:#c3c2b7}
+    .bg{fill:#1a1a19}.t1{fill:#f0efec}.t2{fill:#c3c2b7}.grid{stroke:#33332f}.guide{stroke:#5c5b56}
+    .s1{fill:#3987e5;stroke:#3987e5}.s2{fill:#d95926;stroke:#d95926}.s3{fill:#199e70;stroke:#199e70}.s4{fill:#c98500;stroke:#c98500}
+    .ring{stroke:#1a1a19}.ci{stroke:#c3c2b7}
   }
   text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:12px}
 </style>`;
+const MAX_SERIES = 4; // validated adjacent-pair palette slots (dataviz reference palette)
 
-/** True hit rate (y) vs false hit rate (x), one point per run, connected in threshold order. */
+/**
+ * True hit rate (y) vs false hit rate (x): one series per system family, one point per swept
+ * threshold, with dashed guides at the operating-point true hit rates.
+ */
 export function curveSvg(runs: ResultFile[], title: string): string {
-  const W = 560,
-    H = 380,
+  const W = 640,
+    H = 400,
     L = 56,
-    R = 24,
+    R = 150,
     T = 40,
     B = 48;
   const x = (v: number) => L + v * (W - L - R);
   const y = (v: number) => H - B - v * (H - T - B);
-  const pts = runs
-    .map((r) => ({
-      r,
-      fx: r.metrics.false_hit_rate.rate,
-      ty: r.metrics.true_hit_rate.rate,
-      th: Number(r.system.config.threshold),
-    }))
-    .filter((p): p is typeof p & { fx: number; ty: number } => p.fx !== null && p.ty !== null)
-    .sort((a, b) => a.th - b.th);
-  const ticks = [0, 0.25, 0.5, 0.75, 1];
+  const families = new Map<
+    string,
+    { label: string; pts: { r: ResultFile; fx: number; ty: number; th: number }[] }
+  >();
+  for (const r of runs) {
+    const fx = r.metrics.false_hit_rate.rate;
+    const ty = r.metrics.true_hit_rate.rate;
+    if (fx === null || ty === null) continue;
+    const f = familyOf(r);
+    const e = families.get(f.key) ?? { label: f.label, pts: [] };
+    e.pts.push({ r, fx, ty, th: Number(r.system.config.threshold) });
+    families.set(f.key, e);
+  }
+  // shortcut: series past the 4th are dropped from the chart (still in the tables); facet if M3+ needs more.
+  const series = [...families.values()].slice(0, MAX_SERIES);
+  const single = series.length === 1;
   const out: string[] = [];
   out.push(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${String(W)} ${String(H)}" width="${String(W)}" height="${String(H)}" role="img" aria-label="${esc(title)}">`,
@@ -167,7 +291,7 @@ export function curveSvg(runs: ResultFile[], title: string): string {
   );
   out.push(`<rect class="bg" width="${String(W)}" height="${String(H)}" rx="8"/>`);
   out.push(`<text class="t1" x="${String(L)}" y="22" font-weight="600">${esc(title)}</text>`);
-  for (const t of ticks) {
+  for (const t of [0, 0.25, 0.5, 0.75, 1]) {
     out.push(
       `<line class="grid" x1="${String(L)}" x2="${String(W - R)}" y1="${String(y(t))}" y2="${String(y(t))}"/>`,
     );
@@ -181,28 +305,56 @@ export function curveSvg(runs: ResultFile[], title: string): string {
       `<text class="t2" x="${String(x(t))}" y="${String(H - B + 18)}" text-anchor="middle">${String(t * 100)}%</text>`,
     );
   }
+  for (const t of OPERATING_POINTS) {
+    out.push(
+      `<line class="guide" x1="${String(L)}" x2="${String(W - R)}" y1="${y(t).toFixed(1)}" y2="${y(t).toFixed(1)}"/>`,
+    );
+    out.push(
+      `<text class="t2" x="${String(W - R + 6)}" y="${(y(t) + 4).toFixed(1)}">TH ${String(t * 100)}%</text>`,
+    );
+  }
   out.push(
     `<text class="t2" x="${String((L + W - R) / 2)}" y="${String(H - 10)}" text-anchor="middle">False hit rate (reject pairs served from cache) — lower is better</text>`,
   );
   out.push(
     `<text class="t2" transform="translate(16 ${String((T + H - B) / 2)}) rotate(-90)" text-anchor="middle">True hit rate (reuse pairs served) — higher is better</text>`,
   );
-  if (pts.length > 1)
-    out.push(
-      `<polyline class="line" points="${pts.map((p) => `${x(p.fx).toFixed(1)},${y(p.ty).toFixed(1)}`).join(' ')}"/>`,
-    );
-  pts.forEach((p, i) => {
-    const cx = x(p.fx).toFixed(1),
-      cy = y(p.ty).toFixed(1);
-    // Alternate labels below/above the line so neighbouring points don't collide.
-    const dy = i % 2 === 0 ? 20 : -12;
-    out.push(
-      `<g><title>${esc(p.r.system.label)}: true hit ${pct(p.ty)}, false hit ${pct(p.fx)}</title><circle class="s1 ring" cx="${cx}" cy="${cy}" r="5"/></g>`,
-    );
-    out.push(
-      `<text class="t2" x="${cx}" y="${(y(p.ty) + dy).toFixed(1)}" text-anchor="middle">t=${Number.isFinite(p.th) ? p.th.toFixed(2) : p.r.system.label}</text>`,
-    );
+  series.forEach((f, si) => {
+    const cls = `s${String(si + 1)}`;
+    const pts = [...f.pts].sort((a, b) => a.th - b.th);
+    if (pts.length > 1)
+      out.push(
+        `<polyline class="line ${cls}" fill="none" points="${pts.map((p) => `${x(p.fx).toFixed(1)},${y(p.ty).toFixed(1)}`).join(' ')}"/>`,
+      );
+    pts.forEach((p, i) => {
+      const cx = x(p.fx).toFixed(1),
+        cy = y(p.ty).toFixed(1);
+      out.push(
+        `<g><title>${esc(p.r.system.label)}: true hit ${pct(p.ty)}, false hit ${pct(p.fx)}</title><circle class="${cls} ring" cx="${cx}" cy="${cy}" r="5"/></g>`,
+      );
+      // One series: label every threshold, alternating below/above so neighbours don't collide.
+      if (single && Number.isFinite(p.th))
+        out.push(
+          `<text class="t2" x="${cx}" y="${(y(p.ty) + (i % 2 === 0 ? 20 : -12)).toFixed(1)}" text-anchor="middle">t=${p.th.toFixed(2)}</text>`,
+        );
+    });
+    // Several series: direct-label each at its lowest-threshold end, plus a legend row.
+    const end = pts[0];
+    if (!single && end)
+      out.push(
+        `<text class="t1" x="${(x(end.fx) + 8).toFixed(1)}" y="${(y(end.ty) - 8).toFixed(1)}">${esc(f.label)}</text>`,
+      );
   });
+  if (!single)
+    series.forEach((f, si) => {
+      const ly = T + 70 + si * 18;
+      out.push(
+        `<rect class="s${String(si + 1)}" x="${String(W - R + 6)}" y="${String(ly - 9)}" width="10" height="10" rx="2"/>`,
+      );
+      out.push(
+        `<text class="t1" x="${String(W - R + 22)}" y="${String(ly)}">${esc(f.label)}</text>`,
+      );
+    });
   out.push('</svg>');
   return out.join('\n') + '\n';
 }

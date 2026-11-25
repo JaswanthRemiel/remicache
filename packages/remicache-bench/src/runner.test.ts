@@ -61,6 +61,46 @@ describe('runIsolated with the reference cache over the mock upstream', () => {
     expect(out.find((o) => o.category === 'number')?.hit).toBe(true);
   });
 
+  it('repeats passes, keeps every latency sample, and discards warmup pairs', async () => {
+    const system = createReferenceCache({
+      threshold: 0.9,
+      embedder: wordEmbedder(),
+      upstreamUrl: mock.url,
+    });
+    const before = mock.requests();
+    const out = await runIsolated(system, pairs, { stream: false, warmup: 2, repeats: 3 });
+    // 2 warmup pairs + 3 passes over 4 pairs; each pair sends A, and B only on a miss
+    const missesPerPass = out.filter((o) => !o.hit).length;
+    expect(mock.requests() - before).toBe(2 * 2 - 1 + 3 * (4 + missesPerPass));
+    expect(out.every((o) => o.latency_samples_ms.b.length === 3 && o.error === undefined)).toBe(
+      true,
+    );
+  });
+
+  it('flags a hit decision that changes between repeats', async () => {
+    // Fake system: serves B from cache on the first pass only.
+    let pass = 0;
+    let counter = 0;
+    let last = '';
+    const flaky: SystemUnderTest = {
+      label: 'flaky',
+      name: 'flaky',
+      config: {},
+      reset: () => {
+        pass++;
+        last = '';
+        return Promise.resolve();
+      },
+      send: () => {
+        if (last && pass === 1) return Promise.resolve({ content: last });
+        last = `[resp:${(++counter).toString(16).padStart(16, '0')}] x`;
+        return Promise.resolve({ content: last });
+      },
+    };
+    const out = await runIsolated(flaky, pairs.slice(0, 1), { stream: false, repeats: 2 });
+    expect(out[0]?.error).toBe('hit decision differed between repeats');
+  });
+
   it('records an error when the cache is not cleared between pairs', async () => {
     const real = createReferenceCache({
       threshold: 0.9,

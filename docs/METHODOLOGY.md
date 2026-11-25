@@ -55,10 +55,27 @@ the SSE deltas.
   replacement, 2,000 times, with a fixed seed. When a group is all hits or all misses the interval
   collapses to a point, which understates the uncertainty for small groups.
 - **Latency**: p50/p95/p99 per request for A and B, including the local HTTP round trip to the mock.
+  Each system run first does a warmup of 20 pairs (discarded), then repeats the whole pass 3 times;
+  percentiles are computed over all repeats. Hit decisions must agree across repeats, otherwise the
+  pair is recorded as an error.
 - **Pairs with errors** are excluded from the rates and counted separately.
 
+**What these rates are and aren't.** They are measured on adversarial near-duplicate pairs, chosen
+to be hard. They show how a cache behaves on difficult cases, not how often such cases occur in real
+traffic. Realistic-mode results, with many competing entries and distractors, come in M6.
+
 Headline numbers are always reported **per threshold and with the category mix**: the overall
-false hit rate depends on which categories the split contains.
+false hit rate depends on which categories the split contains. The report also gives:
+
+- **Operating points**: each system's false hit rate at a fixed true hit rate (80%, 85%, 90%),
+  linearly interpolated between adjacent points of its threshold sweep. Raw thresholds aren't
+  comparable across systems (different embedding models, similarity functions and score scales),
+  so cross-system comparisons use operating points. Interpolated values have no confidence
+  interval, and a target the sweep never reaches is shown as "not reached".
+- **Wording vs context/params**: rates over the wording categories (number, unit, negation,
+  entity, direction, comparative, temporal, quantifier, target_format, paraphrase) separately from
+  context and params pairs, which keep the final message identical. A cache that embeds only the
+  last user message can't tell context/params pairs apart, by design.
 
 ## Results files and reproducibility
 

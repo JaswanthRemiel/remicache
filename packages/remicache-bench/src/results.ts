@@ -5,7 +5,7 @@ import type { LoadedSplit } from './dataset/load.js';
 import type { Metrics } from './metrics.js';
 import type { PairOutcome } from './runner.js';
 
-export const RESULT_SCHEMA = 'remicache-bench/result@1';
+export const RESULT_SCHEMA = 'remicache-bench/result@2';
 
 export interface ResultFile {
   schema: typeof RESULT_SCHEMA;
@@ -14,6 +14,7 @@ export interface ResultFile {
   system: { name: string; label: string; config: Record<string, unknown> };
   mode: 'isolated';
   stream: boolean;
+  protocol: { warmup_pairs: number; repeats: number };
   dataset: {
     version: string;
     split: 'dev' | 'test';
@@ -73,6 +74,7 @@ function captureEnvironment(): ResultFile['environment'] {
 export function buildResult(args: {
   system: { name: string; label: string; config: Record<string, unknown> };
   stream: boolean;
+  protocol: { warmup_pairs: number; repeats: number };
   data: LoadedSplit;
   pairsRun: number;
   subset: string;
@@ -89,6 +91,7 @@ export function buildResult(args: {
     system: args.system,
     mode: 'isolated',
     stream: args.stream,
+    protocol: args.protocol,
     dataset: {
       version: args.data.version,
       split: args.data.split,

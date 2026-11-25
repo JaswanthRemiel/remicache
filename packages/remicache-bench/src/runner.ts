@@ -11,23 +11,76 @@ export interface PairOutcome {
   /** B was answered with A's response (black-box: same [resp:] id). */
   hit: boolean;
   similarity?: number;
+  /** Median over repeats. */
   latency_a_ms: number;
   latency_b_ms: number;
+  /** Every timed sample (one per repeat); latency percentiles are computed over these. */
+  latency_samples_ms: { a: number[]; b: number[] };
   error?: string;
 }
 
+interface PairRun {
+  idA: string;
+  idB: string;
+  sim: number | undefined;
+  latA: number;
+  latB: number;
+}
+
+async function runPair(system: SystemUnderTest, p: Pair, stream: boolean): Promise<PairRun> {
+  await system.reset();
+  let t = performance.now();
+  const ra = await system.send(p.a, { stream });
+  const latA = performance.now() - t;
+  t = performance.now();
+  const rb = await system.send(p.b, { stream });
+  const latB = performance.now() - t;
+  const idA = responseId(ra.content);
+  const idB = responseId(rb.content);
+  if (idA === undefined || idB === undefined) throw new Error('response without a [resp:] id');
+  return { idA, idB, sim: rb.debug?.similarity, latA, latB };
+}
+
+const median = (v: number[]) => {
+  const s = [...v].sort((x, y) => x - y);
+  const m = Math.floor(s.length / 2);
+  return s.length % 2 ? (s[m] ?? 0) : ((s[m - 1] ?? 0) + (s[m] ?? 0)) / 2;
+};
+
 /**
  * Isolated mode: for each pair, clear the cache, send A (cached), send B, and call it a hit if
- * B's response carries A's response id.
+ * B's response carries A's response id. `warmup` pairs are run first and discarded; the whole
+ * pass is then repeated `repeats` times for stable latency percentiles, and hit decisions must
+ * agree across repeats.
  */
 export async function runIsolated(
   system: SystemUnderTest,
   pairs: Pair[],
-  opts: { stream: boolean; onProgress?: (done: number) => void },
+  opts: { stream: boolean; warmup?: number; repeats?: number; onProgress?: (done: number) => void },
 ): Promise<PairOutcome[]> {
+  const repeats = Math.max(1, opts.repeats ?? 1);
+  for (const p of pairs.slice(0, opts.warmup ?? 0))
+    await runPair(system, p, opts.stream).catch(() => undefined);
   const seen = new Set<string>();
-  const out: PairOutcome[] = [];
-  for (const p of pairs) {
+  const runs: (PairRun | Error)[][] = pairs.map(() => []);
+  for (let r = 0; r < repeats; r++)
+    for (const [i, p] of pairs.entries()) {
+      let res: PairRun | Error;
+      try {
+        res = await runPair(system, p, opts.stream);
+        // A must be fresh: the cache was just cleared.
+        if (seen.has(res.idA))
+          throw new Error('A was answered from an earlier pair; cache not cleared');
+        seen.add(res.idA);
+        seen.add(res.idB);
+      } catch (err) {
+        res = err instanceof Error ? err : new Error(String(err));
+      }
+      runs[i]?.push(res);
+      opts.onProgress?.(r * pairs.length + i + 1);
+    }
+
+  return pairs.map((p, i) => {
     const base = {
       id: p.id,
       label: p.label,
@@ -35,41 +88,26 @@ export async function runIsolated(
       domain: p.domain,
       origin: p.origin,
     };
-    let latA = 0;
-    let latB = 0;
-    try {
-      await system.reset();
-      let t = performance.now();
-      const ra = await system.send(p.a, opts);
-      latA = performance.now() - t;
-      t = performance.now();
-      const rb = await system.send(p.b, opts);
-      latB = performance.now() - t;
-      const idA = responseId(ra.content);
-      const idB = responseId(rb.content);
-      if (idA === undefined || idB === undefined) throw new Error('response without a [resp:] id');
-      // A must be fresh: the cache was just cleared.
-      if (seen.has(idA)) throw new Error('A was answered from an earlier pair; cache not cleared');
-      seen.add(idA);
-      seen.add(idB);
-      const sim = rb.debug?.similarity;
-      out.push({
-        ...base,
-        hit: idB === idA,
-        ...(sim !== undefined ? { similarity: sim } : {}),
-        latency_a_ms: latA,
-        latency_b_ms: latB,
-      });
-    } catch (err) {
-      out.push({
-        ...base,
-        hit: false,
-        latency_a_ms: latA,
-        latency_b_ms: latB,
-        error: err instanceof Error ? err.message : String(err),
-      });
-    }
-    opts.onProgress?.(out.length);
-  }
-  return out;
+    const rs = runs[i] ?? [];
+    const ok = rs.filter((x): x is PairRun => !(x instanceof Error));
+    const failed = rs.find((x): x is Error => x instanceof Error);
+    const samples = { a: ok.map((x) => x.latA), b: ok.map((x) => x.latB) };
+    const lat = {
+      latency_a_ms: median(samples.a),
+      latency_b_ms: median(samples.b),
+      latency_samples_ms: samples,
+    };
+    const hits = new Set(ok.map((x) => x.idA === x.idB));
+    const error =
+      failed?.message ?? (hits.size > 1 ? 'hit decision differed between repeats' : undefined);
+    if (error !== undefined || !ok[0])
+      return { ...base, hit: false, ...lat, error: error ?? 'no runs' };
+    const sim = ok[0].sim;
+    return {
+      ...base,
+      hit: ok[0].idA === ok[0].idB,
+      ...(sim !== undefined ? { similarity: sim } : {}),
+      ...lat,
+    };
+  });
 }

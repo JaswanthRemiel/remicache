@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { computeMetrics } from './metrics.js';
-import { categoryBarsSvg, curveSvg, latestRuns, renderMarkdown } from './report.js';
+import { categoryBarsSvg, curveSvg, falseHitAt, latestRuns, renderMarkdown } from './report.js';
 import type { ResultFile } from './results.js';
 import type { PairOutcome } from './runner.js';
 
@@ -18,6 +18,7 @@ const o = (
   hit,
   latency_a_ms: 1,
   latency_b_ms: 2,
+  latency_samples_ms: { a: [1], b: [2] },
 });
 function result(threshold: number, created: string, hits: boolean[]): ResultFile {
   const outcomes = [
@@ -26,7 +27,7 @@ function result(threshold: number, created: string, hits: boolean[]): ResultFile
     o('c', 'reject', 'negation', hits[2] ?? false),
   ];
   return {
-    schema: 'remicache-bench/result@1',
+    schema: 'remicache-bench/result@2',
     run_id: `${created}-reference-t${threshold.toFixed(2)}-dev`,
     created_at: created,
     system: {
@@ -36,6 +37,7 @@ function result(threshold: number, created: string, hits: boolean[]): ResultFile
     },
     mode: 'isolated',
     stream: false,
+    protocol: { warmup_pairs: 0, repeats: 1 },
     dataset: {
       version: 'v0.1',
       split: 'dev',
@@ -58,6 +60,24 @@ function result(threshold: number, created: string, hits: boolean[]): ResultFile
   };
 }
 
+describe('falseHitAt', () => {
+  const sweep = [
+    { th: 0.95, fh: 0.9 },
+    { th: 0.85, fh: 0.7 },
+    { th: 0.6, fh: 0.4 },
+  ];
+  it('interpolates between adjacent sweep points and returns exact matches', () => {
+    expect(falseHitAt(sweep, 0.9)).toBeCloseTo(0.8, 10);
+    expect(falseHitAt(sweep, 0.85)).toBe(0.7);
+    expect(falseHitAt(sweep, 0.7)).toBeCloseTo(0.52, 10);
+  });
+  it('returns null outside the swept range', () => {
+    expect(falseHitAt(sweep, 0.99)).toBeNull();
+    expect(falseHitAt(sweep, 0.5)).toBeNull();
+    expect(falseHitAt([], 0.8)).toBeNull();
+  });
+});
+
 describe('report', () => {
   const runs = latestRuns([
     result(0.8, '2026-01-01T00:00:00Z', [true, true, true]),
@@ -75,6 +95,10 @@ describe('report', () => {
     expect(md).toMatch(/2 freeform pairs in this split are still pending review/);
     expect(md).toMatch(/\| number \| 100% \[100–100\] n=1 \| 0% \[0–0\] n=1 \|/);
     expect(md).toMatch(/## Templated vs freeform pairs/);
+    expect(md).toMatch(/adversarial near-duplicate pairs, not representative traffic/);
+    // one family (reference), two sweep points; TH is 100% at both, so 80% is not reached
+    expect(md).toMatch(/\| reference \| 2 \| not reached \|/);
+    expect(md).toMatch(/## Wording changes vs context\/params changes/);
     expect(md).toMatch(/!\[True hit rate vs false hit rate\]\(charts\/c\.svg\)/);
   });
 

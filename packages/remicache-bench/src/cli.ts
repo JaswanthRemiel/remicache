@@ -25,6 +25,8 @@ Commands:
     --dataset DIR           built dataset dir (default datasets/build/v0.1)
     --out DIR               results dir (default results)
     --model-cache DIR       embedding model cache (default .cache/models)
+    --warmup N              pairs run and discarded before timing, per system (default 20)
+    --repeats N             timed passes over all pairs, for stable latency percentiles (default 3)
   report         Write a Markdown report and SVG charts from result files
     --in DIR                (default results)  --out FILE (default results/report.md)
     --split dev|test        only runs on this split (default dev)
@@ -47,6 +49,8 @@ async function run(argv: string[]): Promise<void> {
       dataset: { type: 'string', default: 'datasets/build/v0.1' },
       out: { type: 'string', default: 'results' },
       'model-cache': { type: 'string', default: '.cache/models' },
+      warmup: { type: 'string', default: '20' },
+      repeats: { type: 'string', default: '3' },
     },
   });
   const split = values.split;
@@ -64,6 +68,9 @@ async function run(argv: string[]): Promise<void> {
     throw new Error('--thresholds must be numbers in (0, 1]');
 
   environment(); // record git state before writing any results
+  const protocol = { warmup_pairs: Number(values.warmup), repeats: Number(values.repeats) };
+  if (!(protocol.warmup_pairs >= 0) || !(protocol.repeats >= 1))
+    throw new Error('--warmup must be >= 0 and --repeats >= 1');
   const data = loadSplit(resolve(values.dataset), split);
   let pairs = data.pairs;
   let subset = 'all';
@@ -88,15 +95,20 @@ async function run(argv: string[]): Promise<void> {
       const t0 = Date.now();
       const outcomes = await runIsolated(system, pairs, {
         stream: values.stream,
+        warmup: protocol.warmup_pairs,
+        repeats: protocol.repeats,
         onProgress: (d) => {
           if (d % 100 === 0)
-            process.stdout.write(`  ${system.label}: ${String(d)}/${String(pairs.length)}\r`);
+            process.stdout.write(
+              `  ${system.label}: ${String(d)}/${String(pairs.length * protocol.repeats)}\r`,
+            );
         },
       });
       const metrics = computeMetrics(outcomes);
       const result = buildResult({
         system: { name: system.name, label: system.label, config: system.config },
         stream: values.stream,
+        protocol,
         data,
         pairsRun: pairs.length,
         subset,
@@ -133,13 +145,7 @@ function report(argv: string[]): void {
   const chartDir = join(outFile, '..', 'charts');
   mkdirSync(chartDir, { recursive: true });
   const curve = join(chartDir, `threshold-curve-${values.split}.svg`);
-  writeFileSync(
-    curve,
-    curveSvg(
-      runs.filter((r) => r.system.name === 'reference'),
-      `Reference cache, ${values.split} split: threshold sweep`,
-    ),
-  );
+  writeFileSync(curve, curveSvg(runs, `Threshold sweeps, ${values.split} split`));
   const focus =
     runs.find((r) => r.system.label === values.focus) ??
     runs.find((r) => r.system.label.endsWith('t0.85')) ??
