@@ -32,6 +32,7 @@ async function runPair(system: SystemUnderTest, p: Pair, stream: boolean): Promi
   let t = performance.now();
   const ra = await system.send(p.a, { stream });
   const latA = performance.now() - t;
+  if (system.settleMs) await new Promise((r) => setTimeout(r, system.settleMs));
   t = performance.now();
   const rb = await system.send(p.b, { stream });
   const latB = performance.now() - t;

@@ -12,6 +12,11 @@ export interface SystemUnderTest {
   label: string;
   name: string;
   config: Record<string, unknown>;
+  /**
+   * Untimed pause between sending A and B, for systems that write the cache asynchronously after
+   * responding (in real traffic, requests are seconds apart). Recorded in the result config.
+   */
+  settleMs?: number;
   /** Clears the cache (isolated mode calls this before every pair). */
   reset(): Promise<void>;
   send(req: RequestShape, opts: { stream: boolean }): Promise<SystemResponse>;

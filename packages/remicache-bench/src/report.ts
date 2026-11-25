@@ -59,6 +59,18 @@ export function subsetMetrics(r: ResultFile, categories: readonly string[]): Met
   );
 }
 
+/** Neutral notes on each system's version and setup, shown in the report. */
+export const SYSTEM_NOTES: Record<string, string> = {
+  reference:
+    'Reference naive cache (this repo): embeds the last user message with `Xenova/all-MiniLM-L6-v2` (pinned revision), cosine similarity, nearest neighbour, threshold.',
+  gptcache:
+    'GPTCache 0.1.44, the latest PyPI release, published 2024-08-01. Config follows the README example "OpenAI API + GPTCache, similar search cache" (README.md:136-161 at tag 0.1.44): `Onnx()` embedding (`GPTCache/paraphrase-albert-onnx`), sqlite + faiss, `SearchDistanceEvaluation()`, via the openai adapter, which embeds the last message by default. Threshold scale: a hit means cosine ≥ 2t − 1 (0.80 is cosine ≥ 0.60), so compare it at operating points.',
+  litellm:
+    "LiteLLM 1.110.3 semantic cache (`qdrant-semantic`). Embeddings come from the bench's local MiniLM endpoint, which is not LiteLLM's documented default (`text-embedding-ada-002`, a paid API). LiteLLM embeds all messages, system prompt included, and only matches entries with the same model and request params.",
+  omniroute:
+    "OmniRoute 3.8.54. Its vector (semantic) cache is off by default. When enabled, by design it applies only to requests with explicit `temperature: 0`, at most 3 messages and no output-shaping params. Requests it doesn't cache count as misses. Embeddings come from the bench's local MiniLM endpoint.",
+};
+
 /** Latest result per (system label, split, stream), sorted by label. */
 export function latestRuns(results: ResultFile[]): ResultFile[] {
   const byKey = new Map<string, ResultFile>();
@@ -105,6 +117,11 @@ export function renderMarkdown(
     '- True hit rate = share of `reuse` pairs answered from cache. False hit rate = share of `reject` pairs answered from cache. Precision = share of cache hits that were correct.',
     '',
   );
+
+  const names = [...new Set(runs.map((r) => r.system.name))].sort();
+  lines.push('## Systems', '');
+  for (const n of names) lines.push(`- **${n}**: ${SYSTEM_NOTES[n] ?? 'no notes'}`);
+  lines.push('');
 
   lines.push('## Summary', '');
   lines.push(

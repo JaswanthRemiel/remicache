@@ -1,6 +1,7 @@
 """OpenAI-compatible sidecar around GPTCache 0.1.44's documented semantic cache.
 
-Setup follows the GPTCache README "semantic cache" example: Onnx embedding, sqlite + faiss
+Setup follows the GPTCache README example "OpenAI API + GPTCache, similar search cache"
+(README.md:136-161 at tag 0.1.44): Onnx embedding, sqlite + faiss
 data manager, SearchDistanceEvaluation, and the openai adapter (which embeds the last message's
 content by default). Upstream is the benchmark's mock server.
 

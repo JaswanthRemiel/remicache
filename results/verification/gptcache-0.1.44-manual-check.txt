@@ -1,0 +1,30 @@
+# GPTCache 0.1.44 manual check: plain GPTCache (README setup, stub LLM, no sidecar) vs benchmark adapter results
+# command: adapters/gptcache/.venv/bin/python adapters/gptcache/verify.py datasets/build/v0.1/dev.jsonl <result.json> 10
+# repo commit: a3884fb (+ uncommitted verify.py citation edit)
+
+## result file: results/20261125T144232Z-gptcache-t0.80-dev.json
+comparative   reject plain=hit  adapter=hit  cos=0.9204 faiss_d=0.1591 2-2cos=0.1591 predicted=hit  OK
+context       reject plain=hit  adapter=hit  cos=1.0000 faiss_d=0.0000 2-2cos=-0.0000 predicted=hit  OK
+direction     reject plain=hit  adapter=hit  cos=0.9237 faiss_d=0.1527 2-2cos=0.1527 predicted=hit  OK
+entity        reject plain=hit  adapter=hit  cos=0.8125 faiss_d=0.3750 2-2cos=0.3750 predicted=hit  OK
+negation      reject plain=hit  adapter=hit  cos=0.9918 faiss_d=0.0165 2-2cos=0.0165 predicted=hit  OK
+number        reject plain=hit  adapter=hit  cos=0.9194 faiss_d=0.1611 2-2cos=0.1611 predicted=hit  OK
+params        reject plain=hit  adapter=hit  cos=1.0000 faiss_d=0.0000 2-2cos=-0.0000 predicted=hit  OK
+paraphrase    reuse  plain=hit  adapter=hit  cos=0.8931 faiss_d=0.2138 2-2cos=0.2138 predicted=hit  OK
+quantifier    reject plain=hit  adapter=hit  cos=0.9955 faiss_d=0.0089 2-2cos=0.0089 predicted=hit  OK
+target_format reject plain=hit  adapter=hit  cos=0.8405 faiss_d=0.3191 2-2cos=0.3191 predicted=hit  OK
+10/10 decisions match the adapter and the cos >= 2t - 1 prediction (threshold 0.8, hit iff cos >= 0.60)
+
+## result file: results/20261125T150317Z-gptcache-t0.95-dev.json
+comparative   reject plain=hit  adapter=hit  cos=0.9204 faiss_d=0.1591 2-2cos=0.1591 predicted=hit  OK
+context       reject plain=hit  adapter=hit  cos=1.0000 faiss_d=0.0000 2-2cos=-0.0000 predicted=hit  OK
+direction     reject plain=hit  adapter=hit  cos=0.9237 faiss_d=0.1527 2-2cos=0.1527 predicted=hit  OK
+entity        reject plain=miss adapter=miss cos=0.8125 faiss_d=0.3750 2-2cos=0.3750 predicted=miss OK
+negation      reject plain=hit  adapter=hit  cos=0.9918 faiss_d=0.0165 2-2cos=0.0165 predicted=hit  OK
+number        reject plain=hit  adapter=hit  cos=0.9194 faiss_d=0.1611 2-2cos=0.1611 predicted=hit  OK
+params        reject plain=hit  adapter=hit  cos=1.0000 faiss_d=0.0000 2-2cos=-0.0000 predicted=hit  OK
+paraphrase    reuse  plain=miss adapter=miss cos=0.8931 faiss_d=0.2138 2-2cos=0.2138 predicted=miss OK
+quantifier    reject plain=hit  adapter=hit  cos=0.9955 faiss_d=0.0089 2-2cos=0.0089 predicted=hit  OK
+target_format reject plain=miss adapter=miss cos=0.8405 faiss_d=0.3191 2-2cos=0.3191 predicted=miss OK
+10/10 decisions match the adapter and the cos >= 2t - 1 prediction (threshold 0.95, hit iff cos >= 0.90)
+

@@ -8,20 +8,24 @@ export function createProxySystem(o: {
   config: Record<string, unknown>;
   baseUrl: string;
   reset: () => Promise<void>;
-  /** Extra per-request body fields (e.g. a cache namespace). */
-  extraBody?: () => Record<string, unknown>;
-  headers?: Record<string, string>;
+  /** Adjusts the OpenAI request body (e.g. a provider-prefixed model name or a cache namespace). */
+  mapBody?: (body: Record<string, unknown>) => Record<string, unknown>;
+  /** Per-request headers (called for every request). */
+  headers?: () => Record<string, string>;
+  settleMs?: number;
 }): SystemUnderTest {
   return {
     name: o.name,
     label: o.label,
     config: o.config,
     reset: o.reset,
+    ...(o.settleMs !== undefined ? { settleMs: o.settleMs } : {}),
     async send(req, { stream }) {
+      const body = toChatBody(req, stream);
       const content = await chatCompletion(
         o.baseUrl,
-        { ...toChatBody(req, stream), ...(o.extraBody?.() ?? {}) },
-        o.headers,
+        o.mapBody ? o.mapBody(body) : body,
+        o.headers?.(),
       );
       return { content };
     },

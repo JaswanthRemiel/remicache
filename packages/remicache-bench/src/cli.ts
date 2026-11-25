@@ -9,7 +9,9 @@ import { startMockUpstream } from './mock-upstream.js';
 import { categoryBarsSvg, curveSvg, latestRuns, renderMarkdown } from './report.js';
 import { buildResult, environment, readResults, writeResult } from './results.js';
 import { runIsolated } from './runner.js';
+import { startEmbeddingServer } from './embedding-server.js';
 import { startGptcache } from './systems/gptcache.js';
+import { startOmniroute } from './systems/omniroute.js';
 import { createReferenceCache } from './systems/reference.js';
 import type { SystemUnderTest } from './systems/types.js';
 
@@ -19,9 +21,10 @@ Commands:
   run            Run systems on a dataset split and write results/<run>.json
     --split dev|test        (default dev; test also needs --final)
     --final                 confirm a final evaluation run on test (log it in docs/DECISIONS.md)
-    --systems reference,gptcache   comma-separated (default reference)
+    --systems reference,gptcache,omniroute   comma-separated (default reference)
     --thresholds 0.85,...   override every system's default threshold sweep
     --adapters DIR          Python adapter dir with venvs (default adapters)
+    --external DIR          separately installed apps, e.g. external/omniroute (default external)
     --mode isolated         (only isolated so far)
     --stream                send streaming requests
     --limit N               run an evenly spaced subset of N pairs (smoke tests)
@@ -40,25 +43,52 @@ Commands:
 
 // Default threshold sweeps. GPTCache's scale is its own (hit when cosine >= 2t - 1), so its sweep
 // differs; systems are compared at operating points, not at equal thresholds.
-const DEFAULT_SWEEPS: Record<string, number[]> = {
+// null = the system's shipped default config (no semantic threshold to sweep).
+const DEFAULT_SWEEPS: Record<string, (number | null)[]> = {
   reference: [0.7, 0.75, 0.8, 0.85, 0.9, 0.95],
   gptcache: [0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 0.99],
+  omniroute: [null, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95],
 };
 
 async function startSystem(
   name: string,
   upstreamUrl: string,
-  values: { 'model-cache': string; adapters: string },
-): Promise<{ system: (threshold: number) => SystemUnderTest; stop: () => Promise<void> }> {
+  values: { 'model-cache': string; adapters: string; external: string },
+): Promise<{ system: (threshold: number | null) => SystemUnderTest; stop: () => Promise<void> }> {
+  const needsThreshold = (f: (t: number) => SystemUnderTest) => (t: number | null) => {
+    if (t === null) throw new Error(`${name} has no default (null) config`);
+    return f(t);
+  };
   if (name === 'gptcache') {
     console.log('Starting GPTCache sidecar...');
-    return startGptcache(upstreamUrl, resolve(values.adapters));
+    const g = await startGptcache(upstreamUrl, resolve(values.adapters));
+    return { system: needsThreshold(g.system), stop: g.stop };
+  }
+  if (name === 'omniroute') {
+    console.log('Starting embeddings endpoint and OmniRoute...');
+    const embedder = await createTransformersEmbedder({ cacheDir: resolve(values['model-cache']) });
+    const emb = await startEmbeddingServer(embedder);
+    try {
+      const o = await startOmniroute(upstreamUrl, emb.url, resolve(values.external));
+      return {
+        system: o.system,
+        stop: async () => {
+          await o.stop();
+          await emb.close();
+        },
+      };
+    } catch (err) {
+      await emb.close();
+      throw err;
+    }
   }
   console.log('Loading embedding model...');
   const embedder = await createTransformersEmbedder({ cacheDir: resolve(values['model-cache']) });
   await embedder.embed(['warm-up']); // keep model load out of the latency numbers
   return {
-    system: (threshold) => createReferenceCache({ threshold, embedder, upstreamUrl }),
+    system: needsThreshold((threshold) =>
+      createReferenceCache({ threshold, embedder, upstreamUrl }),
+    ),
     stop: () => Promise.resolve(),
   };
 }
@@ -78,6 +108,7 @@ async function run(argv: string[]): Promise<void> {
       out: { type: 'string', default: 'results' },
       'model-cache': { type: 'string', default: '.cache/models' },
       adapters: { type: 'string', default: 'adapters' },
+      external: { type: 'string', default: 'external' },
       warmup: { type: 'string', default: '20' },
       repeats: { type: 'string', default: '3' },
     },
