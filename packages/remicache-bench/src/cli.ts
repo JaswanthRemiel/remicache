@@ -11,6 +11,7 @@ import { buildResult, environment, readResults, writeResult } from './results.js
 import { runIsolated } from './runner.js';
 import { startEmbeddingServer } from './embedding-server.js';
 import { startGptcache } from './systems/gptcache.js';
+import { startLitellm } from './systems/litellm.js';
 import { startOmniroute } from './systems/omniroute.js';
 import { createReferenceCache } from './systems/reference.js';
 import type { SystemUnderTest } from './systems/types.js';
@@ -21,10 +22,11 @@ Commands:
   run            Run systems on a dataset split and write results/<run>.json
     --split dev|test        (default dev; test also needs --final)
     --final                 confirm a final evaluation run on test (log it in docs/DECISIONS.md)
-    --systems reference,gptcache,omniroute   comma-separated (default reference)
+    --systems reference,gptcache,litellm,omniroute   comma-separated (default reference)
     --thresholds 0.85,...   override every system's default threshold sweep
     --adapters DIR          Python adapter dir with venvs (default adapters)
     --external DIR          separately installed apps, e.g. external/omniroute (default external)
+    --qdrant URL            Qdrant for LiteLLM's semantic cache (default http://127.0.0.1:6333)
     --mode isolated         (only isolated so far)
     --stream                send streaming requests
     --limit N               run an evenly spaced subset of N pairs (smoke tests)
@@ -48,12 +50,14 @@ const DEFAULT_SWEEPS: Record<string, (number | null)[]> = {
   reference: [0.7, 0.75, 0.8, 0.85, 0.9, 0.95],
   gptcache: [0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 0.99],
   omniroute: [null, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95],
+  // LiteLLM has no default threshold (required parameter); its docs use 0.8.
+  litellm: [0.7, 0.75, 0.8, 0.85, 0.9, 0.95],
 };
 
 async function startSystem(
   name: string,
   upstreamUrl: string,
-  values: { 'model-cache': string; adapters: string; external: string },
+  values: { 'model-cache': string; adapters: string; external: string; qdrant: string },
 ): Promise<{ system: (threshold: number | null) => SystemUnderTest; stop: () => Promise<void> }> {
   const needsThreshold = (f: (t: number) => SystemUnderTest) => (t: number | null) => {
     if (t === null) throw new Error(`${name} has no default (null) config`);
@@ -63,6 +67,24 @@ async function startSystem(
     console.log('Starting GPTCache sidecar...');
     const g = await startGptcache(upstreamUrl, resolve(values.adapters));
     return { system: needsThreshold(g.system), stop: g.stop };
+  }
+  if (name === 'litellm') {
+    console.log('Starting embeddings endpoint and LiteLLM sidecar...');
+    const embedder = await createTransformersEmbedder({ cacheDir: resolve(values['model-cache']) });
+    const emb = await startEmbeddingServer(embedder);
+    try {
+      const l = await startLitellm(upstreamUrl, emb.url, resolve(values.adapters), values.qdrant);
+      return {
+        system: needsThreshold(l.system),
+        stop: async () => {
+          await l.stop();
+          await emb.close();
+        },
+      };
+    } catch (err) {
+      await emb.close();
+      throw err;
+    }
   }
   if (name === 'omniroute') {
     console.log('Starting embeddings endpoint and OmniRoute...');
@@ -109,6 +131,7 @@ async function run(argv: string[]): Promise<void> {
       'model-cache': { type: 'string', default: '.cache/models' },
       adapters: { type: 'string', default: 'adapters' },
       external: { type: 'string', default: 'external' },
+      qdrant: { type: 'string', default: 'http://127.0.0.1:6333' },
       warmup: { type: 'string', default: '20' },
       repeats: { type: 'string', default: '3' },
     },

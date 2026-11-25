@@ -51,6 +51,16 @@ the SSE deltas.
   from cosine (a hit means cosine ≥ 2t − 1), which is one reason systems are compared at operating
   points. The temperature-based random cache skip is seeded on every reset so repeats agree.
 
+- **OmniRoute 3.8.54** (M3): run as a black-box gateway in front of the mock. Two configs: its
+  shipped default (vector cache off) and the vector cache enabled with a threshold sweep,
+  using the bench's MiniLM embeddings endpoint. Requests that its design excludes from caching
+  count as misses.
+- **LiteLLM 1.110.3** (M3, pending): the SDK's `qdrant-semantic` cache with the bench's MiniLM
+  embeddings endpoint instead of its default paid embedding model.
+- **Settle pause**: for systems that write their cache asynchronously after responding (LiteLLM,
+  OmniRoute), the runner waits 300 ms, untimed, between A and B. In real traffic, repeated
+  questions are seconds apart. The pause is recorded in each result's config.
+
 ## Metrics
 
 - **True hit rate**: hits / `reuse` pairs. How much reuse the cache keeps.
