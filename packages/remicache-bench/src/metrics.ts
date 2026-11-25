@@ -105,9 +105,21 @@ export function computeMetrics(
 ): Metrics {
   const ok = outcomes.filter((o) => o.error === undefined);
   const { iterations, seed } = opts;
+  // Percentiles per timed repeat, then the median across repeats: a burst of machine noise in one
+  // pass doesn't move the tail.
   const lat = (f: (o: PairOutcome) => number[]) => {
-    const v = ok.flatMap(f);
-    return { p50: percentile(v, 0.5), p95: percentile(v, 0.95), p99: percentile(v, 0.99) };
+    const repeats = Math.max(0, ...ok.map((o) => f(o).length));
+    const per = (q: number) =>
+      percentile(
+        Array.from({ length: repeats }, (_, r) =>
+          percentile(
+            ok.flatMap((o) => f(o)[r] ?? []),
+            q,
+          ),
+        ),
+        0.5,
+      );
+    return { p50: per(0.5), p95: per(0.95), p99: per(0.99) };
   };
   return {
     ...groupMetrics(ok, seed, iterations),

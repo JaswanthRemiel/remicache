@@ -87,7 +87,7 @@ export function renderMarkdown(
     '- **These rates are measured on adversarial near-duplicate pairs, not representative traffic.** They show how a cache behaves on hard cases, not how often those cases occur in production. Realistic-mode results come in M6.',
   );
   lines.push(
-    `- Mode: ${first.mode}; streaming: ${first.stream ? 'yes' : 'no'}; warmup ${String(first.protocol.warmup_pairs)} pairs; ${String(first.protocol.repeats)} timed repeats (latency percentiles over all repeats)`,
+    `- Mode: ${first.mode}; streaming: ${first.stream ? 'yes' : 'no'}; warmup ${String(first.protocol.warmup_pairs)} pairs; ${String(first.protocol.repeats)} timed repeats (each latency percentile is the median of the per-repeat percentiles)`,
   );
   lines.push(
     `- Rates: 95% percentile bootstrap intervals (${String(first.metrics.bootstrap.iterations)} resamples, seed ${String(first.metrics.bootstrap.seed)}).`,

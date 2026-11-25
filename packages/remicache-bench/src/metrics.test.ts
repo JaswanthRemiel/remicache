@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { bootstrapRate, percentile } from './metrics.js';
+import { bootstrapRate, computeMetrics, percentile } from './metrics.js';
+import type { PairOutcome } from './runner.js';
 
 describe('percentile', () => {
   it('interpolates linearly', () => {
@@ -26,5 +27,25 @@ describe('bootstrapRate', () => {
   it('handles empty and degenerate groups', () => {
     expect(bootstrapRate([], () => true, 1, 10)).toEqual({ k: 0, n: 0, rate: null, ci: null });
     expect(bootstrapRate([true, true], (x) => x, 1, 10).ci).toEqual([1, 1]);
+  });
+});
+
+describe('latency percentiles', () => {
+  it('take the median across repeats, so one noisy repeat does not move p99', () => {
+    const outcomes: PairOutcome[] = Array.from({ length: 100 }, (_, i) => ({
+      id: String(i),
+      label: 'reuse',
+      category: 'number',
+      domain: 'general',
+      origin: 'template',
+      hit: true,
+      latency_a_ms: 1,
+      latency_b_ms: 1,
+      // repeat 1 has a burst of slow samples; repeats 0 and 2 are steady
+      latency_samples_ms: { a: [1, 1, 1], b: [1 + i / 100, i < 20 ? 50 : 1, 1 + i / 100] },
+    }));
+    const m = computeMetrics(outcomes, { iterations: 10, seed: 1 });
+    expect(m.latency_ms.b.p99).toBeLessThan(2);
+    expect(m.latency_ms.b.p50).toBeCloseTo(1.495, 3);
   });
 });

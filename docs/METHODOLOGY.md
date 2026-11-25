@@ -56,7 +56,8 @@ the SSE deltas.
   collapses to a point, which understates the uncertainty for small groups.
 - **Latency**: p50/p95/p99 per request for A and B, including the local HTTP round trip to the mock.
   Each system run first does a warmup of 20 pairs (discarded), then repeats the whole pass 3 times;
-  percentiles are computed over all repeats. Hit decisions must agree across repeats, otherwise the
+  each percentile is computed per repeat and the median across repeats is reported, so a burst of
+  machine noise in one pass doesn't set the tail. Hit decisions must agree across repeats, otherwise the
   pair is recorded as an error.
 - **Pairs with errors** are excluded from the rates and counted separately.
 
