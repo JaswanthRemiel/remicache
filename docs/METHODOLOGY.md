@@ -55,8 +55,9 @@ the SSE deltas.
   shipped default (vector cache off) and the vector cache enabled with a threshold sweep,
   using the bench's MiniLM embeddings endpoint. Requests that its design excludes from caching
   count as misses.
-- **LiteLLM 1.110.3** (M3, pending): the SDK's `qdrant-semantic` cache with the bench's MiniLM
-  embeddings endpoint instead of its default paid embedding model.
+- **LiteLLM 1.110.3** (M3): the SDK's `qdrant-semantic` cache (Qdrant v1.20.0) with the bench's
+  MiniLM embeddings endpoint instead of its default paid embedding model. It embeds all messages
+  and only matches requests with the same model and params, by design.
 - **Settle pause**: for systems that write their cache asynchronously after responding (LiteLLM,
   OmniRoute), the runner waits 300 ms, untimed, between A and B. In real traffic, repeated
   questions are seconds apart. The pause is recorded in each result's config.

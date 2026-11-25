@@ -66,7 +66,7 @@ export const SYSTEM_NOTES: Record<string, string> = {
   gptcache:
     'GPTCache 0.1.44, the latest PyPI release, published 2024-08-01. Config follows the README example "OpenAI API + GPTCache, similar search cache" (README.md:136-161 at tag 0.1.44): `Onnx()` embedding (`GPTCache/paraphrase-albert-onnx`), sqlite + faiss, `SearchDistanceEvaluation()`, via the openai adapter, which embeds the last message by default. Threshold scale: a hit means cosine ≥ 2t − 1 (0.80 is cosine ≥ 0.60), so compare it at operating points.',
   litellm:
-    "LiteLLM 1.110.3 semantic cache (`qdrant-semantic`). Embeddings come from the bench's local MiniLM endpoint, which is not LiteLLM's documented default (`text-embedding-ada-002`, a paid API). LiteLLM embeds all messages, system prompt included, and only matches entries with the same model and request params.",
+    "LiteLLM 1.110.3 semantic cache (`qdrant-semantic`). Embeddings come from the bench's local MiniLM endpoint, which is not LiteLLM's documented default (`text-embedding-ada-002`, a paid API). By design, LiteLLM embeds all messages joined (system prompt included), only matches entries with the same model and request params, and skips requests with more than 4 messages (counted as misses). Pinned extras `fastapi`, `orjson` and `soundfile` are needed for the SDK's cache-hit path in this version; see DECISIONS.md.",
   omniroute:
     "OmniRoute 3.8.54. Its vector (semantic) cache is off by default. When enabled, by design it applies only to requests with explicit `temperature: 0`, at most 3 messages and no output-shaping params. Requests it doesn't cache count as misses. Embeddings come from the bench's local MiniLM endpoint. Its exact-match response cache is on in both configs. Its default provider rate limiter (at least 350 ms between upstream calls, 60 requests per minute) is left on; the benchmark's sequential request rate triggers it, so its miss latency mostly reflects that limiter (waits of about 39 s at each 60-request boundary), not cache overhead. Read its hit column for cache overhead.",
 };
@@ -269,16 +269,18 @@ export function renderMarkdown(
 // with a dark-mode variant; <title> elements give native hover tooltips.
 const STYLE = `<style>
   .bg{fill:#fcfcfb}.t1{fill:#0b0b0b}.t2{fill:#52514e}.grid{stroke:#e4e3df}.guide{stroke:#b5b4ae;stroke-dasharray:4 4}
-  .s1{fill:#2a78d6;stroke:#2a78d6}.s2{fill:#eb6834;stroke:#eb6834}.s3{fill:#1baf7a;stroke:#1baf7a}.s4{fill:#eda100;stroke:#eda100}
+  .s1{fill:#2a78d6;stroke:#2a78d6}.s2{fill:#eb6834;stroke:#eb6834}.s3{fill:#1baf7a;stroke:#1baf7a}.s4{fill:#eda100;stroke:#eda100}.s5{fill:#e87ba4;stroke:#e87ba4}
   .line{fill:none !important;stroke-width:2}.ring{stroke:#fcfcfb;stroke-width:2}.ci{stroke:#52514e;stroke-width:1.5}
   @media (prefers-color-scheme: dark){
     .bg{fill:#1a1a19}.t1{fill:#f0efec}.t2{fill:#c3c2b7}.grid{stroke:#33332f}.guide{stroke:#5c5b56}
-    .s1{fill:#3987e5;stroke:#3987e5}.s2{fill:#d95926;stroke:#d95926}.s3{fill:#199e70;stroke:#199e70}.s4{fill:#c98500;stroke:#c98500}
+    .s1{fill:#3987e5;stroke:#3987e5}.s2{fill:#d95926;stroke:#d95926}.s3{fill:#199e70;stroke:#199e70}.s4{fill:#c98500;stroke:#c98500}.s5{fill:#d55181;stroke:#d55181}
     .ring{stroke:#1a1a19}.ci{stroke:#c3c2b7}
   }
   text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:12px}
 </style>`;
-const MAX_SERIES = 4; // validated adjacent-pair palette slots (dataviz reference palette)
+const MAX_SERIES = 5; // palette slots validated adjacent-pair in both modes (dataviz reference palette)
+// Color follows the system, not its sort position, so adding a system doesn't repaint the others.
+const SLOT_ORDER = ['reference', 'gptcache', 'litellm', 'omniroute', 'omniroute-default'];
 
 /**
  * True hit rate (y) vs false hit rate (x): one series per system family, one point per swept
@@ -306,8 +308,16 @@ export function curveSvg(runs: ResultFile[], title: string): string {
     e.pts.push({ r, fx, ty, th: Number(r.system.config.threshold) });
     families.set(f.key, e);
   }
-  // shortcut: series past the 4th are dropped from the chart (still in the tables); facet if M3+ needs more.
-  const series = [...families.values()].slice(0, MAX_SERIES);
+  // shortcut: series past the 5th are dropped from the chart (still in the tables); facet if more systems are added.
+  const slotOf = (label: string) => {
+    const i = SLOT_ORDER.indexOf(label);
+    return i === -1
+      ? SLOT_ORDER.length + [...families.values()].findIndex((f) => f.label === label)
+      : i;
+  };
+  const series = [...families.values()]
+    .map((f) => ({ ...f, slot: slotOf(f.label) }))
+    .filter((f) => f.slot < MAX_SERIES);
   const single = series.length === 1;
   const out: string[] = [];
   out.push(
@@ -344,8 +354,9 @@ export function curveSvg(runs: ResultFile[], title: string): string {
   out.push(
     `<text class="t2" transform="translate(16 ${String((T + H - B) / 2)}) rotate(-90)" text-anchor="middle">True hit rate (reuse pairs served) — higher is better</text>`,
   );
-  series.forEach((f, si) => {
-    const cls = `s${String(si + 1)}`;
+  const endLabels: { text: string; px: number; py: number }[] = [];
+  series.forEach((f) => {
+    const cls = `s${String(f.slot + 1)}`;
     const pts = [...f.pts].sort((a, b) => a.th - b.th);
     if (pts.length > 1)
       out.push(
@@ -366,16 +377,24 @@ export function curveSvg(runs: ResultFile[], title: string): string {
     // Several series: direct-label each at its highest-threshold end (the ends spread out
     // there; at low thresholds every system converges near 100%/100%), plus a legend.
     const end = pts.at(-1);
-    if (!single && end)
-      out.push(
-        `<text class="t1" x="${(x(end.fx) + 8).toFixed(1)}" y="${(y(end.ty) + 16).toFixed(1)}">${esc(f.label)}</text>`,
-      );
+    if (!single && end) endLabels.push({ text: f.label, px: x(end.fx), py: y(end.ty) + 4 });
+  });
+  // End labels go left of the end point (that side of a curve's low-threshold end is empty),
+  // or right of it near the y-axis; then labels closer than 14px vertically are pushed apart.
+  endLabels.sort((a, b) => a.py - b.py);
+  endLabels.forEach((l, i) => {
+    const prev = endLabels[i - 1];
+    if (prev && l.py - prev.py < 14) l.py = prev.py + 14;
+    const left = l.px - 9 - 7 * l.text.length > L;
+    out.push(
+      `<text class="t1" x="${(left ? l.px - 9 : l.px + 9).toFixed(1)}" y="${l.py.toFixed(1)}"${left ? ' text-anchor="end"' : ''}>${esc(l.text)}</text>`,
+    );
   });
   if (!single)
     series.forEach((f, si) => {
       const ly = y(0.5) + si * 18; // below the operating-point guide labels
       out.push(
-        `<rect class="s${String(si + 1)}" x="${String(W - R + 6)}" y="${String(ly - 9)}" width="10" height="10" rx="2"/>`,
+        `<rect class="s${String(f.slot + 1)}" x="${String(W - R + 6)}" y="${String(ly - 9)}" width="10" height="10" rx="2"/>`,
       );
       out.push(
         `<text class="t1" x="${String(W - R + 22)}" y="${String(ly)}">${esc(f.label)}</text>`,

@@ -91,7 +91,7 @@ One or two lines of reasoning per non-obvious choice. Newest at the bottom.
   - Checked at run time: `adapters/gptcache/verify.py` sent 10 dev pairs (one per category) through plain GPTCache (README setup, stub LLM, no sidecar, no HTTP). Faiss distance equalled 2 − 2·cos to 4 decimals. All decisions matched the adapter's results and the cos ≥ 2t − 1 prediction: 10/10 at t=0.80 (all hits) and 10/10 at t=0.95 (7 hits, 3 misses). Output is in `results/verification/gptcache-0.1.44-manual-check.txt`.
 - **GPTCache config source:** the README example "OpenAI API + GPTCache, similar search cache" (`README.md:136-161` at tag 0.1.44). The report notes that 0.1.44 was published on 2024-08-01. No latest-commit run, per the maintainer.
 - **Downloaded Python/Qdrant archives deleted** unpacked and unrun (`.cache/downloads/` removed). The maintainer installs Python 3.12 with uv and runs Qdrant v1.20.0 via Docker.
-- **LiteLLM adapter prepared, not yet run:**
+- **LiteLLM adapter (run on dev, see below):**
   - Setup: LiteLLM 1.110.3 SDK with `qdrant-semantic` (`adapters/litellm`), with embeddings from the bench's `/v1/embeddings` endpoint serving the same pinned MiniLM. **This is not LiteLLM's default embedding model** (`text-embedding-ada-002`, a paid API).
   - LiteLLM has no default threshold, so the sweep is 0.70–0.95 (its docs use 0.8).
   - Reset deletes all points in the per-threshold Qdrant collection, because `/cache/flushall` doesn't support semantic caches. It then checks that the point count is 0.
@@ -110,3 +110,16 @@ One or two lines of reasoning per non-obvious choice. Newest at the bottom.
   - Kept the limiter at its default, because this is the shipped config. Hit decisions are unaffected; only upstream-bound requests (A, and B misses) wait. The report says the miss latency reflects the limiter under the benchmark's request rate, and points to the hit column for cache overhead. A re-run with the limiter disabled per connection (`rateLimitOverrides`) is possible if wanted (about 2 hours).
 - **OmniRoute default-config hits:** 3 of 124 dev reuse pairs hit in the default config (vector cache off), all `params` pairs where one side adds an explicit `top_p: 1`. The exact-match cache treats that as identical to omitting it, which is correct for these pairs.
 - **Results archive:** the `result@2` reference runs from 2bc72d5, which used pooled latency percentiles, moved to `results/archive/`. The report reads only `results/*.json`.
+
+## 2026-11-25 (M3, LiteLLM run)
+
+- **Environment (set up by the maintainer):** Python 3.12 via uv, and Qdrant v1.20.0 in Docker on port 6333. The venv is `adapters/litellm/.venv` (226 MB, gitignored). Its exact versions are in `adapters/litellm/requirements.lock`.
+- **Extra packages for the cache-hit path:** in 1.110.3, a plain `pip install litellm` fails on the first semantic-cache _hit_ with `ModuleNotFoundError: fastapi`. The hit path (`litellm/caching/caching_handler.py:260`) imports `litellm.llms.anthropic.messages.native.response_cache`, which imports `litellm/proxy/...` modules. A 40-pair smoke test errored on 36 of 40 pairs. Misses worked.
+  - LiteLLM's `litellm[proxy]` extra would fix this, but it pulls in `litellm-enterprise` (separate license), which our license policy excludes. Instead, only the three missing modules were added, pinned to the versions that extra resolves: `fastapi==0.165.0` (MIT), `orjson==3.13.0` (MPL-2.0 AND (Apache-2.0 OR MIT)) and `soundfile==0.14.0` (BSD-3-Clause). Their dependencies are starlette, annotated-doc, opentelemetry-api, cffi and pycparser (BSD, MIT and Apache). None are redistributed.
+  - Found by repeatedly running a scratch probe (two identical completions against a stub server) and adding the missing module each time. The probe then gave a miss followed by a `cache_hit: True`.
+- **Design rules checked in the 1.110.3 source** (described as design choices):
+  - The text embedded is every message's content joined with no separator, system prompt included (`get_semantic_cache_prompt_from_messages`, `litellm_core_utils/prompt_templates/common_utils.py:376`).
+  - Lookups are scoped to the same cache key, which for semantic caches excludes `messages`/`prompt`/`input` but keeps the model and every other param (`caching/caching.py:372-375`), as a Qdrant payload filter. So any change in model, temperature, `top_p`, tools and so on is a guaranteed miss, including an explicit default such as `top_p: 1`.
+  - `max_messages` defaults to 4. Requests with more messages are neither looked up nor stored, so they count as misses.
+  - New collections use binary quantization with rescoring. After each reset the collection holds only pair A's point, so the search is exact.
+- **Smoke test (40 dev pairs, t=0.80, 2 repeats):** 93.8% true hits, 87.5% false hits, 0 errors, repeats agreed. Embeddings came from the bench endpoint: 384-dim vectors, and the dummy API key couldn't reach OpenAI.

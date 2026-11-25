@@ -1,3 +1,10 @@
 # LiteLLM SDK only (semantic caching is documented for SDK use; no proxy extras needed).
 # qdrant-semantic talks to Qdrant's REST API with LiteLLM's own httpx client.
 litellm==1.110.3
+# In 1.110.3 the SDK's semantic-cache *hit* path imports proxy modules
+# (caching_handler.py:260 -> litellm/proxy/...), which need these. Pinned to the versions the
+# `litellm[proxy]` extra resolves; that extra itself isn't used because it pulls in
+# litellm-enterprise (separate license).
+fastapi==0.165.0
+orjson==3.13.0
+soundfile==0.14.0
