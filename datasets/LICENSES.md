@@ -36,12 +36,14 @@ candidates for v0.2.
 | `cross-encoder/stsb-distilroberta-base`  | Apache-2.0                            | Yes, HF card | STS-B                                                         |
 | `cross-encoder/stsb-TinyBERT-L4`         | Apache-2.0                            | Yes, HF card | STS-B                                                         |
 
+| `GPTCache/paraphrase-albert-onnx` (used by GPTCache's `Onnx()` default, M3) | MIT | Yes, HF card tags | ONNX export of `sentence-transformers/paraphrase-albert-small-v2` |
+
 ONNX availability of the cross-encoders is not yet checked (needed in M5).
 
 ## Systems under test
 
-| Tool                                      | License                                              | Verified?                       | Version candidate (to pin in M3)      | Notes                                                                                                                      |
-| ----------------------------------------- | ---------------------------------------------------- | ------------------------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| GPTCache (`zilliztech/GPTCache`)          | MIT                                                  | Yes, repo `LICENSE`             | `0.1.44` (latest release, 2024-08-01) | Repo has commits through 2026 but no newer release; decide in M3 whether to pin the release or a commit.                   |
-| LiteLLM (`BerriAI/litellm`)               | MIT, except `litellm/enterprise/` (separate license) | Yes, repo `LICENSE`             | `v1.110.3` (2026-11-24)               | Use only the MIT-licensed semantic cache, nothing under `enterprise/`.                                                     |
-| OmniRoute (`cheaper-inference/OmniRoute`) | MIT                                                  | Yes, `LICENSE` at tag `v3.8.54` | `v3.8.54` (2026-11-17)                | Canonical repo: `diegosouzapw/OmniRoute` redirects to `cheaper-inference/OmniRoute` via the GitHub API (repo transferred). |
+| Tool                                      | License                                              | Verified?                       | Version candidate (to pin in M3)                       | Notes                                                                                                                           |
+| ----------------------------------------- | ---------------------------------------------------- | ------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| GPTCache (`zilliztech/GPTCache`)          | MIT                                                  | Yes, repo `LICENSE`             | **Pinned: PyPI `0.1.44`** (latest release, 2024-08-01) | The PyPI release is the primary version because that's what users install. A latest-commit run, if done, is labeled separately. |
+| LiteLLM (`BerriAI/litellm`)               | MIT, except `litellm/enterprise/` (separate license) | Yes, repo `LICENSE`             | `v1.110.3` (2026-11-24)                                | Use only the MIT-licensed semantic cache, nothing under `enterprise/`.                                                          |
+| OmniRoute (`cheaper-inference/OmniRoute`) | MIT                                                  | Yes, `LICENSE` at tag `v3.8.54` | `v3.8.54` (2026-11-17)                                 | Canonical repo: `diegosouzapw/OmniRoute` redirects to `cheaper-inference/OmniRoute` via the GitHub API (repo transferred).      |

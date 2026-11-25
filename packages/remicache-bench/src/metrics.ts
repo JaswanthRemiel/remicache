@@ -99,28 +99,35 @@ function groupBy(
   );
 }
 
+/**
+ * Latency percentiles per timed repeat, then the median across repeats, so a burst of machine
+ * noise in one pass doesn't move the tail.
+ */
+export function latencyStats(
+  outcomes: PairOutcome[],
+  f: (o: PairOutcome) => number[],
+): { p50: number; p95: number; p99: number } {
+  const repeats = Math.max(0, ...outcomes.map((o) => f(o).length));
+  const per = (q: number) =>
+    percentile(
+      Array.from({ length: repeats }, (_, r) =>
+        percentile(
+          outcomes.flatMap((o) => f(o)[r] ?? []),
+          q,
+        ),
+      ),
+      0.5,
+    );
+  return { p50: per(0.5), p95: per(0.95), p99: per(0.99) };
+}
+
 export function computeMetrics(
   outcomes: PairOutcome[],
   opts: { iterations: number; seed: number } = BOOTSTRAP,
 ): Metrics {
   const ok = outcomes.filter((o) => o.error === undefined);
   const { iterations, seed } = opts;
-  // Percentiles per timed repeat, then the median across repeats: a burst of machine noise in one
-  // pass doesn't move the tail.
-  const lat = (f: (o: PairOutcome) => number[]) => {
-    const repeats = Math.max(0, ...ok.map((o) => f(o).length));
-    const per = (q: number) =>
-      percentile(
-        Array.from({ length: repeats }, (_, r) =>
-          percentile(
-            ok.flatMap((o) => f(o)[r] ?? []),
-            q,
-          ),
-        ),
-        0.5,
-      );
-    return { p50: per(0.5), p95: per(0.95), p99: per(0.99) };
-  };
+  const lat = (f: (o: PairOutcome) => number[]) => latencyStats(ok, f);
   return {
     ...groupMetrics(ok, seed, iterations),
     errors: outcomes.length - ok.length,

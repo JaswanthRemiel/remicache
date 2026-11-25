@@ -45,6 +45,12 @@ the SSE deltas.
   Apache-2.0) at a pinned revision, fp32, mean pooling, L2-normalized, run locally with
   Transformers.js. Its training data includes QQP, which is not part of this dataset.
 
+- **GPTCache 0.1.44** (M3): the README semantic-cache setup (Onnx `paraphrase-albert-onnx`
+  embedding, sqlite + faiss, `SearchDistanceEvaluation`) behind its OpenAI adapter, run in a
+  Python sidecar. It also embeds only the last message's content. Its threshold scale differs
+  from cosine (a hit means cosine ≥ 2t − 1), which is one reason systems are compared at operating
+  points. The temperature-based random cache skip is seeded on every reset so repeats agree.
+
 ## Metrics
 
 - **True hit rate**: hits / `reuse` pairs. How much reuse the cache keeps.

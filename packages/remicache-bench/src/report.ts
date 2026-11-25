@@ -1,6 +1,6 @@
 import { canonicalJson } from './dataset/canonical.js';
 import { CATEGORIES } from './dataset/schema.js';
-import { computeMetrics, type Metrics, type Rate } from './metrics.js';
+import { computeMetrics, latencyStats, type Metrics, type Rate } from './metrics.js';
 import type { ResultFile } from './results.js';
 
 const pct = (x: number | null) => (x === null ? '–' : `${(100 * x).toFixed(1)}%`);
@@ -10,6 +10,13 @@ const short = (r: Rate) =>
   r.rate === null
     ? '–'
     : `${(100 * r.rate).toFixed(0)}% [${(100 * (r.ci?.[0] ?? 0)).toFixed(0)}–${(100 * (r.ci?.[1] ?? 0)).toFixed(0)}] n=${String(r.n)}`;
+/** B latency for hits or misses only: a miss also waits for the upstream call. */
+const latCell = (r: ResultFile, hit: boolean) => {
+  const sel = r.outcomes.filter((o) => o.error === undefined && o.hit === hit);
+  if (sel.length === 0) return '–';
+  const l = latencyStats(sel, (o) => o.latency_samples_ms.b);
+  return `${l.p50.toFixed(1)} / ${l.p99.toFixed(1)} ms (n=${String(sel.length)})`;
+};
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /** Categories where only the wording of the final message changes (no context/params change). */
@@ -21,7 +28,7 @@ export const OPERATING_POINTS = [0.8, 0.85, 0.9] as const;
 /** A system family is one system + config, minus the threshold being swept. */
 export function familyOf(r: ResultFile): { key: string; label: string } {
   const rest = Object.fromEntries(
-    Object.entries(r.system.config).filter(([k]) => k !== 'threshold'),
+    Object.entries(r.system.config).filter(([k]) => k !== 'threshold' && k !== 'default_threshold'),
   );
   return {
     key: `${r.system.name}|${canonicalJson(rest)}`,
@@ -94,19 +101,20 @@ export function renderMarkdown(
   );
   lines.push(
     '- Percentile bootstrap intervals collapse to a point when a group is all hits or all misses (shown as [100–100] or [0–0]); with small n the real uncertainty is wider.',
+    '- Latency is split into hits and misses: a miss also waits for the upstream (here the local mock), so the overall tail grows with the miss share. Cache overhead is best read from the hit column.',
     '- True hit rate = share of `reuse` pairs answered from cache. False hit rate = share of `reject` pairs answered from cache. Precision = share of cache hits that were correct.',
     '',
   );
 
   lines.push('## Summary', '');
   lines.push(
-    '| system | true hit rate | false hit rate | precision | errors | B latency p50 / p99 |',
+    '| system | true hit rate | false hit rate | precision | errors | B latency p50 / p99: hits | misses |',
   );
-  lines.push('| --- | --- | --- | --- | ---: | --- |');
+  lines.push('| --- | --- | --- | --- | ---: | --- | --- |');
   for (const r of runs) {
     const m = r.metrics;
     lines.push(
-      `| ${r.system.label} | ${rateCell(m.true_hit_rate)} | ${rateCell(m.false_hit_rate)} | ${rateCell(m.precision)} | ${String(m.errors)} | ${m.latency_ms.b.p50.toFixed(1)} / ${m.latency_ms.b.p99.toFixed(1)} ms |`,
+      `| ${r.system.label} | ${rateCell(m.true_hit_rate)} | ${rateCell(m.false_hit_rate)} | ${rateCell(m.precision)} | ${String(m.errors)} | ${latCell(r, true)} | ${latCell(r, false)} |`,
     );
   }
   lines.push('');
@@ -245,7 +253,7 @@ export function renderMarkdown(
 const STYLE = `<style>
   .bg{fill:#fcfcfb}.t1{fill:#0b0b0b}.t2{fill:#52514e}.grid{stroke:#e4e3df}.guide{stroke:#b5b4ae;stroke-dasharray:4 4}
   .s1{fill:#2a78d6;stroke:#2a78d6}.s2{fill:#eb6834;stroke:#eb6834}.s3{fill:#1baf7a;stroke:#1baf7a}.s4{fill:#eda100;stroke:#eda100}
-  .line{fill:none;stroke-width:2}.ring{stroke:#fcfcfb;stroke-width:2}.ci{stroke:#52514e;stroke-width:1.5}
+  .line{fill:none !important;stroke-width:2}.ring{stroke:#fcfcfb;stroke-width:2}.ci{stroke:#52514e;stroke-width:1.5}
   @media (prefers-color-scheme: dark){
     .bg{fill:#1a1a19}.t1{fill:#f0efec}.t2{fill:#c3c2b7}.grid{stroke:#33332f}.guide{stroke:#5c5b56}
     .s1{fill:#3987e5;stroke:#3987e5}.s2{fill:#d95926;stroke:#d95926}.s3{fill:#199e70;stroke:#199e70}.s4{fill:#c98500;stroke:#c98500}
@@ -338,16 +346,17 @@ export function curveSvg(runs: ResultFile[], title: string): string {
           `<text class="t2" x="${cx}" y="${(y(p.ty) + (i % 2 === 0 ? 20 : -12)).toFixed(1)}" text-anchor="middle">t=${p.th.toFixed(2)}</text>`,
         );
     });
-    // Several series: direct-label each at its lowest-threshold end, plus a legend row.
-    const end = pts[0];
+    // Several series: direct-label each at its highest-threshold end (the ends spread out
+    // there; at low thresholds every system converges near 100%/100%), plus a legend.
+    const end = pts.at(-1);
     if (!single && end)
       out.push(
-        `<text class="t1" x="${(x(end.fx) + 8).toFixed(1)}" y="${(y(end.ty) - 8).toFixed(1)}">${esc(f.label)}</text>`,
+        `<text class="t1" x="${(x(end.fx) + 8).toFixed(1)}" y="${(y(end.ty) + 16).toFixed(1)}">${esc(f.label)}</text>`,
       );
   });
   if (!single)
     series.forEach((f, si) => {
-      const ly = T + 70 + si * 18;
+      const ly = y(0.5) + si * 18; // below the operating-point guide labels
       out.push(
         `<rect class="s${String(si + 1)}" x="${String(W - R + 6)}" y="${String(ly - 9)}" width="10" height="10" rx="2"/>`,
       );

@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { computeMetrics } from './metrics.js';
-import { categoryBarsSvg, curveSvg, falseHitAt, latestRuns, renderMarkdown } from './report.js';
+import {
+  categoryBarsSvg,
+  curveSvg,
+  falseHitAt,
+  familyOf,
+  latestRuns,
+  renderMarkdown,
+} from './report.js';
 import type { ResultFile } from './results.js';
 import type { PairOutcome } from './runner.js';
 
@@ -78,6 +85,17 @@ describe('falseHitAt', () => {
   });
 });
 
+describe('familyOf', () => {
+  it('groups a sweep by system config, ignoring threshold and the default-threshold flag', () => {
+    const a = result(0.8, '2026-01-01T00:00:00Z', []);
+    const b = result(0.9, '2026-01-01T00:00:00Z', []);
+    a.system.config = { threshold: 0.8, default_threshold: true, model: 'x' };
+    b.system.config = { threshold: 0.9, default_threshold: false, model: 'x' };
+    expect(familyOf(a)).toEqual(familyOf(b));
+    expect(familyOf(a).label).toBe('reference');
+  });
+});
+
 describe('report', () => {
   const runs = latestRuns([
     result(0.8, '2026-01-01T00:00:00Z', [true, true, true]),
@@ -99,6 +117,7 @@ describe('report', () => {
     // one family (reference), two sweep points; TH is 100% at both, so 80% is not reached
     expect(md).toMatch(/\| reference \| 2 \| not reached \|/);
     expect(md).toMatch(/## Wording changes vs context\/params changes/);
+    expect(md).toMatch(/\| 2\.0 \/ 2\.0 ms \(n=\d\) \|/); // hit latency column
     expect(md).toMatch(/!\[True hit rate vs false hit rate\]\(charts\/c\.svg\)/);
   });
 
