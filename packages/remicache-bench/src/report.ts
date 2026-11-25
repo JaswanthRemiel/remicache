@@ -66,9 +66,14 @@ export const SYSTEM_NOTES: Record<string, string> = {
   gptcache:
     'GPTCache 0.1.44, the latest PyPI release, published 2024-08-01. Config follows the README example "OpenAI API + GPTCache, similar search cache" (README.md:136-161 at tag 0.1.44): `Onnx()` embedding (`GPTCache/paraphrase-albert-onnx`), sqlite + faiss, `SearchDistanceEvaluation()`, via the openai adapter, which embeds the last message by default. Threshold scale: a hit means cosine ≥ 2t − 1 (0.80 is cosine ≥ 0.60), so compare it at operating points.',
   litellm:
-    "LiteLLM 1.110.3 semantic cache (`qdrant-semantic`). Embeddings come from the bench's local MiniLM endpoint, which is not LiteLLM's documented default (`text-embedding-ada-002`, a paid API). By design, LiteLLM embeds all messages joined (system prompt included), only matches entries with the same model and request params, and skips requests with more than 4 messages (counted as misses). Pinned extras `fastapi`, `orjson` and `soundfile` are needed for the SDK's cache-hit path in this version; see DECISIONS.md.",
+    "LiteLLM 1.110.3 semantic cache (`qdrant-semantic`). Embeddings come from the bench's local MiniLM endpoint, which is not LiteLLM's documented default (`text-embedding-ada-002`, a paid API). By design, LiteLLM embeds all messages joined (system prompt included), only matches entries with the same model and request params, and skips requests with more than 4 messages (counted as misses). Our setup adds three packages beyond a plain `pip install litellm==1.110.3`: `fastapi`, `orjson` and `soundfile`. In this version any SDK cache hit imports proxy-only modules and fails with `ModuleNotFoundError: fastapi` without them (fixed upstream in BerriAI/litellm#52339, so far only in the 1.112.0-rc.1 pre-release). `litellm[proxy]` would also work but pulls in `litellm-enterprise`; see DECISIONS.md.",
   omniroute:
-    "OmniRoute 3.8.54. Its vector (semantic) cache is off by default. When enabled, by design it applies only to requests with explicit `temperature: 0`, at most 3 messages and no output-shaping params. Requests it doesn't cache count as misses. Embeddings come from the bench's local MiniLM endpoint. Its exact-match response cache is on in both configs. Its default provider rate limiter (at least 350 ms between upstream calls, 60 requests per minute) is left on; the benchmark's sequential request rate triggers it, so its miss latency mostly reflects that limiter (waits of about 39 s at each 60-request boundary), not cache overhead. Read its hit column for cache overhead.",
+    "OmniRoute 3.8.54. Its vector (semantic) cache is off by default. When enabled, by design it applies only to requests with explicit `temperature: 0`, at most 3 messages and no output-shaping params. Requests it doesn't cache count as misses. Embeddings come from the bench's local MiniLM endpoint, but it embeds different text from the reference: role-prefixed lines including the system prompt (`system: …\nuser: …`), not the last user message alone. The shared prefix raises similarity on every pair, so its wording-only false hit rate differs from the reference's despite the same model. Its exact-match response cache is on in both configs. Its default provider rate limiter (at least 350 ms between upstream calls, 60 requests per minute) is left on; the benchmark's sequential request rate triggers it, so its miss latency mostly reflects that limiter (waits of about 39 s at each 60-request boundary), not cache overhead. Read its hit column for cache overhead.",
+};
+
+/** Known limitations per system, listed in the report when that system has runs. */
+export const SYSTEM_LIMITATIONS: Record<string, string> = {
+  litellm: 'LiteLLM tested non-streaming only.',
 };
 
 /** Latest result per (system label, split, stream), sorted by label. */
@@ -254,6 +259,12 @@ export function renderMarkdown(
     lines.push(`| ${r.system.label} | ${cells.join(' | ')} |`);
   }
   lines.push('');
+
+  const limits = [...new Set(runs.map((r) => r.system.name))].flatMap((n) => {
+    const l = SYSTEM_LIMITATIONS[n];
+    return l ? [`- ${l}`] : [];
+  });
+  if (limits.length > 0) lines.push('## Limitations', '', ...limits, '');
 
   lines.push('## Runs', '');
   lines.push('| run id | git commit | dirty | node | config |', '| --- | --- | --- | --- | --- |');

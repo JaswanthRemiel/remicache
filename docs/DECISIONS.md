@@ -123,3 +123,21 @@ One or two lines of reasoning per non-obvious choice. Newest at the bottom.
   - `max_messages` defaults to 4. Requests with more messages are neither looked up nor stored, so they count as misses.
   - New collections use binary quantization with rescoring. After each reset the collection holds only pair A's point, so the search is exact.
 - **Smoke test (40 dev pairs, t=0.80, 2 repeats):** 93.8% true hits, 87.5% false hits, 0 errors, repeats agreed. Embeddings came from the bench endpoint: 384-dim vectors, and the dummy API key couldn't reach OpenAI.
+
+## 2026-11-26 (M3 close-out, maintainer decisions applied)
+
+- **OmniRoute rate limit: not overridden (maintainer decision).** No re-run with the limiter disabled. Hit latency is the fair comparison for cache overhead. Revisit only if M6 needs end-to-end latency.
+- **Why OmniRoute's wording-only false hit rate differs from the reference's, with the same MiniLM.** It embeds different text:
+  - `normalizeConversationForEmbedding` (`open-sse/services/cache/embeddingClient.ts:59-100`, v3.8.54) keeps the system prompt unless `excludeSystemPrompt` is set (default `false`, `open-sse/config/semanticCacheConfig.ts:74`). It takes the last `conversationHistoryDepth` messages (default 3, `:72`) and joins them as `role: text` lines.
+  - Normalization is only `.trim()` on each message's text (`embeddingClient.ts:29`) and on the joined string (`:99`). There is no lowercasing or other text normalization. Vectors are compared by dot product as L2-normalized cosine (`memoryVectorStore.ts:152`).
+  - So for our pairs it embeds `system: You are a helpful assistant.\nuser: <question>`, while the reference cache embeds `<question>`. The shared prefix pulls every pair closer: on dev wording reject pairs, mean MiniLM cosine is 0.932 for the OmniRoute text vs 0.895 for the last user message alone.
+  - Check: re-embedding the 267 dev wording pairs with the OmniRoute-style text and thresholding at 0.85 reproduces all 267 of `omniroute-t0.85`'s hit decisions. The last-user-message text reproduces all 267 of `reference-t0.85`'s. Scratch script; the cosines come from the pinned bench embedder.
+  - The report's OmniRoute note now says this in one line.
+- **LiteLLM `fastapi` issue, reproduced and traced upstream (nothing filed):**
+  - Repro: fresh venv, plain `uv pip install litellm==1.110.3` (`fastapi` not installed), stub chat/embeddings server, `qdrant-semantic` cache. Call 1 (miss) works; call 2 (hit) raises `ModuleNotFoundError: No module named 'fastapi'`. The same happens with `Cache(type="local")`, so it affects every SDK cache hit, not just semantic caches. Script and output are in `results/verification/litellm-1.110.3-cache-hit-repro.{py,txt}`.
+  - Already reported as BerriAI/litellm#42195 (opened 2026-09-21 against 1.102.0, same import chain). It was closed 2026-11-18 as fixed on main by #52339 ("keep proxy-only imports off Messages streaming and cache-hit paths", merged 2026-11-17). Also related: #45379 (top-level `import soundfile` in a pass-through handler).
+  - The fix isn't in any stable release yet. The merge commit isn't an ancestor of v1.108.16–v1.111.0 (they're on release branches). At v1.110.3, v1.110.4 and v1.111.0 (the latest on PyPI), `anthropic_passthrough_logging_handler.py` still has the top-level `from litellm.proxy.auth.auth_utils import …`. At v1.112.0-rc.1 (pre-release) it's gone. Checked 2026-11-26.
+  - Docs: https://docs.litellm.ai/docs/caching/all_caches gives no install line for in-memory or Qdrant caching and doesn't mention `fastapi`, `litellm[proxy]` or this error. The only caching extra it names is `litellm[caching]`, for the disk cache.
+  - The report now says our LiteLLM setup adds three packages beyond a plain install, and why.
+- **Streaming:** LiteLLM was tested non-streaming only. This is listed under the report's Limitations. No streaming runs for now.
+- **M3 closed on dev.**
