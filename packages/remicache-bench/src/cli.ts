@@ -9,7 +9,9 @@ import { startMockUpstream } from './mock-upstream.js';
 import { categoryBarsSvg, curveSvg, latestRuns, renderMarkdown } from './report.js';
 import { buildResult, environment, readResults, writeResult } from './results.js';
 import { runIsolated } from './runner.js';
+import { startGptcache } from './systems/gptcache.js';
 import { createReferenceCache } from './systems/reference.js';
+import type { SystemUnderTest } from './systems/types.js';
 
 const USAGE = `remicache-bench <command> [options]
 
@@ -17,8 +19,9 @@ Commands:
   run            Run systems on a dataset split and write results/<run>.json
     --split dev|test        (default dev; test also needs --final)
     --final                 confirm a final evaluation run on test (log it in docs/DECISIONS.md)
-    --systems reference     comma-separated (default reference)
-    --thresholds 0.85,...   similarity thresholds for the reference cache (default 0.80,0.85,0.90,0.95)
+    --systems reference,gptcache   comma-separated (default reference)
+    --thresholds 0.85,...   override every system's default threshold sweep
+    --adapters DIR          Python adapter dir with venvs (default adapters)
     --mode isolated         (only isolated so far)
     --stream                send streaming requests
     --limit N               run an evenly spaced subset of N pairs (smoke tests)
@@ -35,6 +38,31 @@ Commands:
     --port N                (default 8787)
 `;
 
+// Default threshold sweeps. GPTCache's scale is its own (hit when cosine >= 2t - 1), so its sweep
+// differs; systems are compared at operating points, not at equal thresholds.
+const DEFAULT_SWEEPS: Record<string, number[]> = {
+  reference: [0.7, 0.75, 0.8, 0.85, 0.9, 0.95],
+  gptcache: [0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 0.99],
+};
+
+async function startSystem(
+  name: string,
+  upstreamUrl: string,
+  values: { 'model-cache': string; adapters: string },
+): Promise<{ system: (threshold: number) => SystemUnderTest; stop: () => Promise<void> }> {
+  if (name === 'gptcache') {
+    console.log('Starting GPTCache sidecar...');
+    return startGptcache(upstreamUrl, resolve(values.adapters));
+  }
+  console.log('Loading embedding model...');
+  const embedder = await createTransformersEmbedder({ cacheDir: resolve(values['model-cache']) });
+  await embedder.embed(['warm-up']); // keep model load out of the latency numbers
+  return {
+    system: (threshold) => createReferenceCache({ threshold, embedder, upstreamUrl }),
+    stop: () => Promise.resolve(),
+  };
+}
+
 async function run(argv: string[]): Promise<void> {
   const { values } = parseArgs({
     args: argv,
@@ -42,13 +70,14 @@ async function run(argv: string[]): Promise<void> {
       split: { type: 'string', default: 'dev' },
       final: { type: 'boolean', default: false },
       systems: { type: 'string', default: 'reference' },
-      thresholds: { type: 'string', default: '0.80,0.85,0.90,0.95' },
+      thresholds: { type: 'string' },
       mode: { type: 'string', default: 'isolated' },
       stream: { type: 'boolean', default: false },
       limit: { type: 'string' },
       dataset: { type: 'string', default: 'datasets/build/v0.1' },
       out: { type: 'string', default: 'results' },
       'model-cache': { type: 'string', default: '.cache/models' },
+      adapters: { type: 'string', default: 'adapters' },
       warmup: { type: 'string', default: '20' },
       repeats: { type: 'string', default: '3' },
     },
@@ -62,9 +91,12 @@ async function run(argv: string[]): Promise<void> {
   if (values.mode !== 'isolated') throw new Error('only --mode isolated is implemented');
   const systems = values.systems.split(',').map((s) => s.trim());
   for (const s of systems)
-    if (s !== 'reference') throw new Error(`unknown system "${s}" (available: reference)`);
-  const thresholds = values.thresholds.split(',').map(Number);
-  if (thresholds.some((t) => !(t > 0 && t <= 1)))
+    if (!(s in DEFAULT_SWEEPS))
+      throw new Error(
+        `unknown system "${s}" (available: ${Object.keys(DEFAULT_SWEEPS).join(', ')})`,
+      );
+  const override = values.thresholds?.split(',').map(Number);
+  if (override?.some((t) => !(t > 0 && t <= 1)))
     throw new Error('--thresholds must be numbers in (0, 1]');
 
   environment(); // record git state before writing any results
@@ -87,40 +119,44 @@ async function run(argv: string[]): Promise<void> {
 
   const upstream = await startMockUpstream();
   try {
-    console.log(`Loading embedding model...`);
-    const embedder = await createTransformersEmbedder({ cacheDir: resolve(values['model-cache']) });
-    await embedder.embed(['warm-up']); // keep model load out of the latency numbers
-    for (const threshold of thresholds) {
-      const system = createReferenceCache({ threshold, embedder, upstreamUrl: upstream.url });
-      const t0 = Date.now();
-      const outcomes = await runIsolated(system, pairs, {
-        stream: values.stream,
-        warmup: protocol.warmup_pairs,
-        repeats: protocol.repeats,
-        onProgress: (d) => {
-          if (d % 100 === 0)
-            process.stdout.write(
-              `  ${system.label}: ${String(d)}/${String(pairs.length * protocol.repeats)}\r`,
-            );
-        },
-      });
-      const metrics = computeMetrics(outcomes);
-      const result = buildResult({
-        system: { name: system.name, label: system.label, config: system.config },
-        stream: values.stream,
-        protocol,
-        data,
-        pairsRun: pairs.length,
-        subset,
-        metrics,
-        outcomes,
-      });
-      const file = writeResult(resolve(values.out), result);
-      const f = (r: number | null) => (r === null ? '–' : `${(100 * r).toFixed(1)}%`);
-      console.log(
-        `${system.label}: true hit ${f(metrics.true_hit_rate.rate)}, false hit ${f(metrics.false_hit_rate.rate)}, ` +
-          `errors ${String(metrics.errors)}, ${String(Math.round((Date.now() - t0) / 1000))}s -> ${relative(process.cwd(), file)}`,
-      );
+    for (const name of systems) {
+      const started = await startSystem(name, upstream.url, values);
+      try {
+        for (const threshold of override ?? DEFAULT_SWEEPS[name] ?? []) {
+          const system = started.system(threshold);
+          const t0 = Date.now();
+          const outcomes = await runIsolated(system, pairs, {
+            stream: values.stream,
+            warmup: protocol.warmup_pairs,
+            repeats: protocol.repeats,
+            onProgress: (d) => {
+              if (d % 100 === 0)
+                process.stdout.write(
+                  `  ${system.label}: ${String(d)}/${String(pairs.length * protocol.repeats)}\r`,
+                );
+            },
+          });
+          const metrics = computeMetrics(outcomes);
+          const result = buildResult({
+            system: { name: system.name, label: system.label, config: system.config },
+            stream: values.stream,
+            protocol,
+            data,
+            pairsRun: pairs.length,
+            subset,
+            metrics,
+            outcomes,
+          });
+          const file = writeResult(resolve(values.out), result);
+          const f = (r: number | null) => (r === null ? '–' : `${(100 * r).toFixed(1)}%`);
+          console.log(
+            `${system.label}: true hit ${f(metrics.true_hit_rate.rate)}, false hit ${f(metrics.false_hit_rate.rate)}, ` +
+              `errors ${String(metrics.errors)}, ${String(Math.round((Date.now() - t0) / 1000))}s -> ${relative(process.cwd(), file)}`,
+          );
+        }
+      } finally {
+        await started.stop();
+      }
     }
   } finally {
     await upstream.close();
