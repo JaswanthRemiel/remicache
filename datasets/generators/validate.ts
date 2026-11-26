@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CATEGORIES, type Pair, validatePairs } from 'remicache-bench';
 import { CLAUDEAI_SEED_PREFIX } from './generate.js';
@@ -42,13 +42,19 @@ for (const split of ['dev', 'test'] as const) {
 const result = validatePairs(rows, version);
 errors.push(...result.errors);
 
-// The frozen audit sample must still point at existing pairs (warning: drafts may be edited after the audit).
-const samplePath = join(DATASETS_DIR, 'audit', `${version}-sample.json`);
-const sampleMissing = existsSync(samplePath)
-  ? (JSON.parse(readFileSync(samplePath, 'utf8')) as { pair_ids: string[] }).pair_ids.filter(
-      (id) => !result.pairs.some((p) => p.id === id),
-    )
-  : [];
+// Frozen audit samples (one per round) should still point at existing pairs. A warning, not an
+// error: pairs audited and then removed or relabeled are listed in that round's report.
+const auditDir = join(DATASETS_DIR, 'audit');
+const ids = new Set(result.pairs.map((p) => p.id));
+const sampleMissing = (existsSync(auditDir) ? readdirSync(auditDir) : [])
+  .filter((f) => f.startsWith(version) && f.endsWith('-sample.json'))
+  .sort()
+  .flatMap((f) => {
+    const missing = (
+      JSON.parse(readFileSync(join(auditDir, f), 'utf8')) as { pair_ids: string[] }
+    ).pair_ids.filter((id) => !ids.has(id));
+    return missing.length > 0 ? [`${f}: ${String(missing.length)}`] : [];
+  });
 
 // Near-duplicates (pinned MiniLM): a freeform pair must not near-duplicate a pair in the other split.
 const near = nearDuplicateReport(
@@ -103,7 +109,7 @@ if (near.warnings.length > 0)
   );
 if (sampleMissing.length > 0)
   console.log(
-    `Warning: ${String(sampleMissing.length)} frozen audit-sample ids are not in the dataset.`,
+    `Warning: frozen audit-sample ids no longer in the dataset (see each round's report): ${sampleMissing.join(', ')}`,
   );
 if (errors.length > 0) {
   console.error(`\n${String(errors.length)} errors:\n${errors.join('\n')}`);

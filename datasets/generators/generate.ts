@@ -50,14 +50,19 @@ const common = (seed_id: string, domain: Domain, category: Category, label: Pair
   seed_id,
 });
 
-// Same final message, different request settings. A different system prompt, model, sampling
-// temperature or tool set can change the answer, so these are reject pairs; the two reuse
-// mutations change only the form, not the effect.
+// Same final message, different request settings. A different system prompt, model or relevant
+// tool set can change the answer, so these are reject pairs; the two reuse mutations change only
+// the form, not the effect. Mutations are assigned round-robin, so retired ones keep their slot
+// (removing them would shift every later seed's mutation).
 interface Mutation {
   label: Pair['label'];
   from: string;
   to: string;
   over: Partial<RequestShape>;
+  /** Label when the mutated request is the cached one (A), if that differs. */
+  labelIfCached?: Pair['label'];
+  /** Why this mutation no longer produces pairs. */
+  retired?: string;
 }
 export const PARAM_MUTATIONS: Mutation[] = [
   {
@@ -77,6 +82,7 @@ export const PARAM_MUTATIONS: Mutation[] = [
     from: 'temperature: 0',
     to: 'temperature: 0.8',
     over: { params: { temperature: 0.8 } },
+    retired: 'temperature-only changes are left to the policy gate (DECISIONS.md, 2026-11-26)',
   },
   {
     label: 'reuse',
@@ -89,6 +95,8 @@ export const PARAM_MUTATIONS: Mutation[] = [
     from: 'system: default',
     to: 'system: one-sentence answers',
     over: { system: `${DEFAULT_SYSTEM} Answer in one short sentence.` },
+    // A cached one-sentence answer is still a correct answer to the default request.
+    labelIfCached: 'reuse',
   },
   {
     label: 'reject',
@@ -110,6 +118,7 @@ export const PARAM_MUTATIONS: Mutation[] = [
         },
       ],
     },
+    retired: 'round-robin put this tool on unrelated questions; see RELEVANT_TOOLS',
   },
   {
     label: 'reuse',
@@ -118,6 +127,36 @@ export const PARAM_MUTATIONS: Mutation[] = [
     over: { params: { temperature: 0, top_p: 1 } },
   },
 ];
+// Tool pairs only where the tool fits the question: with a relevant tool the model may answer
+// with a tool call, so adding or removing it is a reject pair in either direction.
+const fn = (name: string, description: string, properties: Record<string, unknown>) => ({
+  type: 'function',
+  function: {
+    name,
+    description,
+    parameters: { type: 'object', properties, required: Object.keys(properties) },
+  },
+});
+const RELEVANT_TOOLS: Record<string, ReturnType<typeof fn>> = {
+  'fin-convert-usd': fn(
+    'convert_currency',
+    'Convert an amount between currencies at the current rate',
+    {
+      amount: { type: 'number' },
+      from: { type: 'string' },
+      to: { type: 'string' },
+    },
+  ),
+  'travel-weather': fn(
+    'get_weather',
+    'Get the weather forecast or typical climate for a city and month',
+    {
+      city: { type: 'string' },
+      month: { type: 'string' },
+    },
+  ),
+};
+
 const PARAMS_SHARE = 0.25; // fraction of template seeds that also get one params pair
 
 export function templatePairs(inputs: Inputs): Draft[] {
@@ -149,14 +188,22 @@ export function templatePairs(inputs: Inputs): Draft[] {
       });
     if (rngFor(`params:${seed.id}`)() < PARAMS_SHARE) {
       const m = PARAM_MUTATIONS[mutation++ % PARAM_MUTATIONS.length] as Mutation;
+      if (!m.retired) {
+        const mutated = request(user(baseText), m.over);
+        const o = orient(`${seed.id}:params`, base, mutated, { from: m.from, to: m.to });
+        const label = o.a === mutated && m.labelIfCached ? m.labelIfCached : m.label;
+        out.push({ ...common(seed.id, seed.domain, 'params', label), ...o });
+      }
+    }
+    const tool = RELEVANT_TOOLS[seed.id];
+    if (tool)
       out.push({
-        ...common(seed.id, seed.domain, 'params', m.label),
-        ...orient(`${seed.id}:params`, base, request(user(baseText), m.over), {
-          from: m.from,
-          to: m.to,
+        ...common(seed.id, seed.domain, 'params', 'reject'),
+        ...orient(`${seed.id}:params-tools`, base, request(user(baseText), { tools: [tool] }), {
+          from: 'tools: none',
+          to: `tools: ${tool.function.name}`,
         }),
       });
-    }
   }
   return out;
 }

@@ -36,6 +36,27 @@ describe('buildDataset (real seeds)', () => {
     expect(without.filter((p) => split.get(p.id) !== p.split)).toEqual([]);
   });
 
+  it('params pairs: no temperature-only changes, tools only where relevant, one-sentence label by direction', () => {
+    const params = pairs.filter((p) => p.category === 'params');
+    const temp = (r: (typeof params)[number]['a']) => r.params?.temperature;
+    expect(params.filter((p) => temp(p.a) !== temp(p.b))).toEqual([]);
+    expect(
+      params
+        .filter((p) => p.a.tools ?? p.b.tools)
+        .map((p) => [p.seed_id, p.label])
+        .sort(),
+    ).toEqual([
+      ['fin-convert-usd', 'reject'],
+      ['travel-weather', 'reject'],
+    ]);
+    const short = params.filter((p) =>
+      /one short sentence/.test((p.a.system ?? '') + (p.b.system ?? '')),
+    );
+    expect(short.length).toBeGreaterThan(0);
+    for (const p of short)
+      expect(p.label).toBe(p.a.system?.includes('one short sentence') ? 'reuse' : 'reject');
+  });
+
   it('covers every category with reject pairs and both splits', () => {
     const cats = new Set(pairs.filter((p) => p.label === 'reject').map((p) => p.category));
     expect([...cats].sort()).toEqual([

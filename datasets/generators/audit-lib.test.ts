@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Pair } from 'remicache-bench';
 import {
   computeAgreement,
+  describeDiff,
   drawAuditSample,
   latestAnswers,
   renderReport,
@@ -56,6 +57,36 @@ describe('drawAuditSample', () => {
     const after = drawAuditSample([...pairs, hand(1), hand(2), hand(3)], 30).map((p) => p.id);
     expect(after).toEqual(before);
     expect(drawAuditSample([hand(1)], 30)).toEqual([]);
+  });
+});
+
+describe('later audit rounds', () => {
+  it('exclude pairs of earlier rounds by id and by content (a relabeled pair counts as audited)', () => {
+    const first = drawAuditSample(pairs, 30);
+    const relabeled = {
+      ...mk(0, 'number', 'reuse'),
+      a: first[0]?.a ?? req('x'),
+      b: first[0]?.b ?? req('y'),
+    };
+    const second = drawAuditSample([...pairs, relabeled], 30, 'audit2', first);
+    const firstIds = new Set(first.map((p) => p.id));
+    expect(second.some((p) => firstIds.has(p.id))).toBe(false);
+    expect(second.some((p) => p.id === relabeled.id)).toBe(false);
+    expect(second).toHaveLength(30);
+  });
+
+  it('describeDiff names what differs besides the final message', () => {
+    const a = { ...req('Why?'), system: 'x', model: 'm1' };
+    const b = {
+      messages: [{ role: 'assistant' as const, content: 'Postgres.' }, ...req('Why?').messages],
+      system: 'x',
+      model: 'm2',
+    };
+    expect(describeDiff(a, b)).toEqual([
+      'model: A "m1" / B "m2"',
+      'earlier conversation: A (none) / B assistant: Postgres.',
+    ]);
+    expect(describeDiff(a, a)).toEqual([]);
   });
 });
 
