@@ -183,3 +183,8 @@ One or two lines of reasoning per non-obvious choice. Newest at the bottom.
 - **Model change stays `reject`** (maintainer decision), documented in DATASHEET.md as a benchmark definition matching how every tested cache keys requests. The auditor disagreed on all 6 model pairs across both rounds.
 - **The other 11 round-2 disagreements keep their labels** (cheapest/most-expensive phone, before/after shipping, 4 number changes, at least/at most stars, PDF/CSV, Bash/Node.js, French prompt cached → default, paracetamol/acetaminophen).
 - **Limitation added:** one auditor (the author); an independent second auditor is planned for v0.2.
+
+## 2026-11-26 (Claude Code draft review)
+
+- **Deleted drafts stay as split placeholders.** Deleting d08 from `drafts.json` would have moved d09 from dev to test: the freeform split rule shuffles each source and domain group and depends on the group's size. d09 was in the dev split used for the M3 runs. Deleted drafts now stay in the file with `review: "deleted"`. They take part in split assignment but aren't built, so a deletion never moves another pair (a test checks every draft).
+- **Batch 1 (d01–d10):** d08 deleted (maintainer). The other 9 approved unchanged.

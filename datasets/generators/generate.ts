@@ -252,7 +252,9 @@ export function freeformPairs(inputs: Inputs): Draft[] {
     seed_id: `ff-${f.id}`,
     a: side(f.a),
     b: side(f.b),
-    ...(f.author !== 'jaswanth' ? { review: f.review } : {}),
+    ...(f.author !== 'jaswanth'
+      ? { review: f.review === 'approved' ? 'approved' : 'pending' }
+      : {}),
     ...(f.perturbation ? { perturbation: f.perturbation } : {}),
     ...(f.notes ? { notes: f.notes } : {}),
   }));
@@ -287,8 +289,13 @@ export function assignSplits(drafts: Draft[]): Map<string, 'dev' | 'test'> {
 
 /** Every pair before dedup and splitting, freeform last and in input order. */
 export function allDrafts(inputs: Inputs): Draft[] {
-  return [...templatePairs(inputs), ...contextPairs(inputs), ...freeformPairs(inputs)];
+  return [...templatePairs(inputs), ...contextPairs(inputs), ...freeformPairs(live(inputs))];
 }
+
+const live = (inputs: Inputs): Inputs => ({
+  ...inputs,
+  freeform: inputs.freeform.filter((f) => f.review !== 'deleted'),
+});
 
 /**
  * With `vectors` (embeddings of every pairText), freeform near-duplicates of earlier pairs
@@ -300,7 +307,12 @@ export function buildDataset(
   vectors?: Vectors,
 ): { pairs: Pair[]; dropped: number; inherited: ReturnType<typeof inheritSplits> } {
   const drafts = allDrafts(inputs);
-  const splits = assignSplits(drafts);
+  // Deleted drafts still take part in split assignment (see FreeformSchema.review).
+  const deleted = freeformPairs({
+    ...inputs,
+    freeform: inputs.freeform.filter((f) => f.review === 'deleted'),
+  });
+  const splits = assignSplits([...drafts, ...deleted]);
   const inherited = vectors ? inheritSplits(drafts, splits, vectors) : new Map<string, never>();
   for (const [seed, i] of inherited) splits.set(seed, i.split);
   const seen = new Set<string>();

@@ -64,7 +64,9 @@ export const FreeformSchema = z
     a: freeformSide,
     b: freeformSide,
     author: z.enum(['claude-draft', 'claude-ai-draft', 'jaswanth']),
-    review: z.enum(['pending', 'approved']),
+    // 'deleted' keeps a removed draft as a placeholder in split assignment, so deleting a draft
+    // never moves another pair between dev and test; it isn't built.
+    review: z.enum(['pending', 'approved', 'deleted']),
     // For multi-change pairs: the main change is the category, the others are listed here.
     perturbation: z.strictObject({ from: z.string(), to: z.string() }).optional(),
     notes: z.string().optional(),

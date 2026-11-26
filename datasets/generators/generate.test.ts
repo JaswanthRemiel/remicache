@@ -69,6 +69,23 @@ describe('buildDataset (real seeds)', () => {
       expect(p.label).toBe(p.perturbation?.from === 'while keeping' ? 'reuse' : 'reject');
   });
 
+  it('deleting a freeform draft (review: deleted) never moves another pair', () => {
+    const split = new Map(pairs.map((p) => [p.id, p.split]));
+    for (const id of inputs.freeform.filter((f) => f.review !== 'deleted').map((f) => f.id)) {
+      const after = buildDataset(
+        {
+          ...inputs,
+          freeform: inputs.freeform.map((f) =>
+            f.id === id ? { ...f, review: 'deleted' as const } : f,
+          ),
+        },
+        'v0.1',
+      ).pairs;
+      expect(after).toHaveLength(pairs.length - 1);
+      expect(after.filter((p) => split.get(p.id) !== p.split)).toEqual([]);
+    }
+  });
+
   it('covers every category with reject pairs and both splits', () => {
     const cats = new Set(pairs.filter((p) => p.label === 'reject').map((p) => p.category));
     expect([...cats].sort()).toEqual([
