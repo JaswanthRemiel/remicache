@@ -171,3 +171,15 @@ One or two lines of reasoning per non-obvious choice. Newest at the bottom.
 - **Effect on the build:** 642 → 631 pairs (13 removed, 2 relabeled, 2 added). The other 627 rows are byte-identical (checked row by row). The near-duplicate inheritance is unchanged (`ca01` → dev only), and validate passes.
 - **Round 2 audit drawn:** 100 pairs, after the fixes, stratified by category × label with key `audit2`, excluding all round-1 pairs by ID and by content (so the relabeled `params-reuse-1e83aa6b49` isn't re-audited). The validator now checks every round's frozen sample.
 - **No human-written pairs in v0.1** (maintainer decision). The 40 Claude Code drafts will be reviewed after round 2.
+
+## 2026-11-26 (second blind audit results, maintainer decisions)
+
+- **Round 2 audit (100 pairs, maintainer, blind, keys `1`/`2`):** 83/100 = 83.0% agreement as answered (95% Wilson CI 74.5–89.1%), 88.2% without `params`. Reject pairs 75.0%, reuse pairs 97.2%. 16 of the 17 disagreements were reject pairs answered reuse.
+- **Round-1 key-slip note revised.** With unambiguous keys, round 2 shows the same tendency as round 1 (reject agreement 74.0% → 75.0%), so the explanation that the round-1 flips were mostly key slips isn't supported. DATASHEET.md now says both rounds show the same tendency and reports both as answered.
+- **Direction-dependent alternatives.** `negation-reject-713e960979` (remove duplicates while keeping the order, cached → without keeping the order, new) is relabeled `reuse`, because an order-preserving answer satisfies "order doesn't matter". The reverse direction would stay `reject`. Implemented as a `>` slot marker ("the base's answer also covers this alternative"), used only in `code-list-dedupe`; the pair's orientation is unchanged, so only its label (and id prefix) changed.
+  - All seed slot alternatives and reject variants were checked for the same shape; none other qualifies. `support-password-reset` (without/with phone access) was considered and kept: the "without" answer works but isn't the answer to the question asked. Subset/superset filters (Goa hotels price and stars, phone RAM, invoices 6 vs 3) stay `reject`, consistent with the maintainer's ruling on the invoices pair. The 40 Claude Code drafts weren't scanned; the maintainer reviews them next.
+  - Build effect: 1 pair relabeled; the other 630 are byte-identical.
+- **Default prompt cached → "one short sentence" new stays `reject`** (maintainer decision; the auditor answered reuse on all 3 in round 2).
+- **Model change stays `reject`** (maintainer decision), documented in DATASHEET.md as a benchmark definition matching how every tested cache keys requests. The auditor disagreed on all 6 model pairs across both rounds.
+- **The other 11 round-2 disagreements keep their labels** (cheapest/most-expensive phone, before/after shipping, 4 number changes, at least/at most stars, PDF/CSV, Bash/Node.js, French prompt cached → default, paracetamol/acetaminophen).
+- **Limitation added:** one auditor (the author); an independent second auditor is planned for v0.2.

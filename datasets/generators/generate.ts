@@ -174,10 +174,10 @@ export function templatePairs(inputs: Inputs): Draft[] {
         for (const value of values) {
           const key = `${seed.id}:${String(i)}:${value}`;
           const other = request(user(render(t, { slot: i, value })));
-          out.push({
-            ...common(seed.id, seed.domain, slot.category, label),
-            ...orient(key, base, other, { from: slot.base, to: value }),
-          });
+          const o = orient(key, base, other, { from: slot.base, to: value });
+          // A covered alternative is reuse when the base (whose answer covers it) is cached.
+          const l = slot.covered.includes(value) && o.a === base ? 'reuse' : label;
+          out.push({ ...common(seed.id, seed.domain, slot.category, l), ...o });
         }
     });
     for (const v of seed.variants)

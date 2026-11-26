@@ -57,6 +57,18 @@ describe('buildDataset (real seeds)', () => {
       expect(p.label).toBe(p.a.system?.includes('one short sentence') ? 'reuse' : 'reject');
   });
 
+  it('labels a covered alternative reuse only when the covering side is cached', () => {
+    const d = pairs.filter(
+      (p) =>
+        p.seed_id === 'code-list-dedupe' &&
+        p.perturbation?.to.includes('without keeping') !==
+          p.perturbation?.from.includes('without keeping'),
+    );
+    expect(d).toHaveLength(1);
+    for (const p of d)
+      expect(p.label).toBe(p.perturbation?.from === 'while keeping' ? 'reuse' : 'reject');
+  });
+
   it('covers every category with reject pairs and both splits', () => {
     const cats = new Set(pairs.filter((p) => p.label === 'reject').map((p) => p.category));
     expect([...cats].sort()).toEqual([

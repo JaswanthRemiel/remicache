@@ -1,5 +1,7 @@
 // Seed markup: [[category:base|alt|alt|=synonym]]. Alternatives change the meaning (reject pairs);
-// "="-prefixed synonyms keep it (reuse pairs).
+// "="-prefixed synonyms keep it (reuse pairs). A ">"-prefixed alternative is one the base's answer
+// also covers (e.g. "while keeping" order covers "without keeping"): reuse when the base side is
+// cached, reject the other way.
 export const SLOT_CATEGORIES = [
   'number',
   'unit',
@@ -16,6 +18,8 @@ export interface Slot {
   category: SlotCategory;
   base: string;
   alts: string[];
+  /** Alternatives (also listed in `alts`) whose request the base's answer also satisfies. */
+  covered: string[];
   syns: string[];
 }
 
@@ -35,7 +39,8 @@ export function parseTemplate(text: string): Template {
     if (!(SLOT_CATEGORIES as readonly string[]).includes(category))
       throw new Error(`unknown slot category "${category}" in: ${text}`);
     const [base = '', ...rest] = body.split('|').map((s) => s.trim());
-    const alts = rest.filter((s) => !s.startsWith('='));
+    const alts = rest.filter((s) => !s.startsWith('=')).map((s) => s.replace(/^>\s*/, ''));
+    const covered = rest.filter((s) => s.startsWith('>')).map((s) => s.slice(1).trim());
     const syns = rest.filter((s) => s.startsWith('=')).map((s) => s.slice(1).trim());
     if (base === '' || [...alts, ...syns].some((s) => s === ''))
       throw new Error(`empty value in slot ${whole} in: ${text}`);
@@ -43,7 +48,7 @@ export function parseTemplate(text: string): Template {
     if (new Set([base, ...alts, ...syns]).size !== 1 + alts.length + syns.length)
       throw new Error(`repeated value in slot ${whole}`);
     parts.push(text.slice(last, m.index));
-    slots.push({ category: category as SlotCategory, base, alts, syns });
+    slots.push({ category: category as SlotCategory, base, alts, covered, syns });
     last = m.index + whole.length;
   }
   parts.push(text.slice(last));
