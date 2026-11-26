@@ -190,3 +190,5 @@ One or two lines of reasoning per non-obvious choice. Newest at the bottom.
 - **Batch 1 (d01–d10):** d08 deleted (maintainer). The other 9 approved unchanged.
 - **Batch 2 (d11–d20):** all 10 approved. d19 and d20 share A ("1,00,000 INR to USD") and are both kept: they test a real number change (10,000) vs the same number written differently (1 lakh).
 - **Review provenance:** from batch 2 on, draft review decisions were made by Claude in claude.ai at the maintainer's request, not by the maintainer. Batch 1 (d01–d10) is author-reviewed; batches 2–4 (d11–d40) are AI-reviewed. Recorded in DATASHEET.md.
+- **Batch 3 (d21–d30):** all 10 approved (AI-reviewed).
+- **Provenance correction (claude.ai drafts):** the 2026-11-26 entry says the maintainer approved the `ca*` labels and categories. That approval message was drafted by Claude in claude.ai, so `ca01`–`ca20` are AI-written and AI-reviewed. DATASHEET.md is corrected; the earlier entry stays as written, and this one supersedes it.

@@ -115,13 +115,14 @@ for the context pair `ca12`. The maintainer ran the blind audit below. No paid L
 
 **Who reviewed the drafts.** Review decisions (approve, relabel, edit or delete) were made by:
 
-| drafts                                        | reviewed by                                                                           |
-| --------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Claude Code drafts, batch 1 (`d01`–`d10`)     | the maintainer (author-reviewed)                                                      |
-| Claude Code drafts, batches 2–4 (`d11`–`d40`) | Claude in claude.ai, at the maintainer's request (AI-reviewed, not by the maintainer) |
-| claude.ai drafts (`ca01`–`ca20`)              | approved in the maintainer's review message                                           |
+| drafts                                        | reviewed by                                                                                   |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Claude Code drafts, batch 1 (`d01`–`d10`)     | the maintainer (author-reviewed)                                                              |
+| Claude Code drafts, batches 2–4 (`d11`–`d40`) | Claude in claude.ai, at the maintainer's request (AI-reviewed, not by the maintainer)         |
+| claude.ai drafts (`ca01`–`ca20`)              | Claude in claude.ai (AI-written and AI-reviewed: the approval message was also drafted there) |
 
-So most freeform labels were both written and reviewed by an AI assistant. Only the blind audits
+So of the 58 freeform pairs in v0.1, only `d01`–`d10` (9 pairs after one deletion) were reviewed
+by the author; the rest were both written and reviewed by an AI assistant. Only the blind audits
 check labels independently of their author, and only on a sample.
 
 ## Splits
