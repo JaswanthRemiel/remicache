@@ -1,7 +1,9 @@
 # Datasheet: RemiCache Bench dataset v0.1
 
-Status: **draft**. The 40 freeform drafts are pending review, the ~20 handwritten freeform pairs
-are not written yet, and the blind audit has not been run. v0.1 is final when all three are done.
+Status: **draft**. The 40 Claude Code freeform drafts are pending review (the 19 claude.ai drafts
+are approved),
+the ~20 handwritten freeform pairs are not written yet, and the blind audit has not been run.
+v0.1 is final when all three are done.
 
 ## Purpose
 
@@ -11,25 +13,38 @@ true hits of semantic caches, and of the RemiCache checker.
 
 ## Composition
 
-Counts from `pnpm dataset:validate` on the committed build (623 pairs). The category rows include
+Counts from `pnpm dataset:validate` on the committed build (642 pairs). The category rows include
 freeform pairs; the "freeform (all)" row breaks them out.
 
 | category       | dev reuse | dev reject | test reuse | test reject |
 | -------------- | --------: | ---------: | ---------: | ----------: |
-| paraphrase     |        18 |          0 |         16 |           0 |
-| number         |        35 |         34 |         29 |          32 |
-| unit           |         7 |          8 |         12 |          19 |
-| negation       |         8 |         14 |          5 |          12 |
-| entity         |         7 |         26 |          7 |          35 |
-| direction      |         8 |         15 |          9 |          10 |
+| paraphrase     |        19 |          0 |         20 |           0 |
+| number         |        35 |         35 |         30 |          34 |
+| unit           |         7 |          8 |         13 |          19 |
+| negation       |         8 |         14 |          5 |          13 |
+| entity         |         7 |         29 |          8 |          37 |
+| direction      |         8 |         16 |          9 |          10 |
 | comparative    |         5 |         13 |         12 |          16 |
 | temporal       |        10 |         12 |          9 |          20 |
 | quantifier     |         6 |         12 |         10 |          13 |
 | target_format  |        10 |         19 |          4 |          10 |
-| context        |         5 |         10 |          6 |          12 |
+| context        |         5 |         10 |          6 |          13 |
 | params         |         5 |         13 |          7 |          18 |
-| freeform (all) |         5 |          6 |         10 |          19 |
-| **total**      |       124 |        176 |        126 |         197 |
+| freeform (all) |         6 |         11 |         17 |          25 |
+| **total**      |       125 |        181 |        133 |         203 |
+
+By source (who wrote the pair):
+
+| source             | dev reuse | dev reject | test reuse | test reject | total |
+| ------------------ | --------: | ---------: | ---------: | ----------: | ----: |
+| templated          |       119 |        170 |        116 |         178 |   583 |
+| Claude Code drafts |         5 |          6 |         10 |          19 |    40 |
+| claude.ai drafts   |         1 |          5 |          7 |           6 |    19 |
+| human-written      |         0 |          0 |          0 |           0 |     0 |
+
+**Human-written pairs: currently 0**, until the maintainer adds theirs. Every pair in the dataset so
+far was written by an AI assistant: templated seeds and Claude Code drafts by Claude in Claude Code,
+claude.ai drafts by Claude in claude.ai.
 
 - Domains: general, coding, finance, health_info, travel, support, shopping.
 - English only, with Indian English usage (lakh/crore, ₹, Indian place names) by design.
@@ -61,11 +76,19 @@ Three origins, recorded in the `origin` and `source` fields:
    the same history are also `reuse`.
 3. **Freeform** (`origin: freeform`). Pairs written one at a time, not from templates: messy
    wording, typos, mixed changes, oddly written numbers, implicit negation. `freeform/drafts.json`
-   holds 40 drafts (`source: generated:llm`, `review: pending`); `freeform/handwritten.json` is for
-   the maintainer's own pairs (`source: handwritten`).
+   holds 40 drafts (`source: generated:llm`, `review: pending`) written in Claude Code;
+   `freeform/drafts-claudeai.json` holds 19 drafts (`author: claude-ai-draft`, ids `ca01`–`ca20`
+   without `ca05`, `source: generated:llm`, `review: approved`) drafted in claude.ai without access to the dataset
+   files; `freeform/handwritten.json` is for the maintainer's own pairs (`source: handwritten`).
+   A freeform pair can also be a `context` pair, with `a` and `b` given as message lists. Pairs
+   with two changes use the main change as the category and record the second in `perturbation`
+   and `notes`.
 
-**Who wrote the seeds.** All template seeds, context seeds and freeform drafts in v0.1 were drafted
-by Claude (an AI assistant) during development. The maintainer reviews the freeform drafts and runs
+**Who wrote the seeds.** All template seeds, context seeds and the 40 Claude Code freeform drafts
+in v0.1 were drafted by Claude (an AI assistant) in Claude Code, during development, with access to
+the dataset files. The 19 claude.ai drafts (20 drafted, `ca05` dropped as a duplicate of template seed `code-git-undo`) were drafted by Claude in claude.ai without access to the
+dataset files and converted to the schema in Claude Code, which also wrote the two short histories
+for the context pair `ca12`. The maintainer reviews the freeform drafts and runs
 the blind audit below. No paid LLM API was used.
 
 ## Splits
@@ -73,6 +96,16 @@ the blind audit below. No paid LLM API was used.
 - Split by seed, stratified by domain, so no seed appears in both `dev` and `test`
   (checked by the validator).
 - Templated and context seeds: about 50/50. Freeform pairs: about 25% dev, 75% test.
+- Each freeform source is its own split stream (Claude Code drafts, claude.ai drafts, handwritten),
+  so adding pairs from one source never moves pairs from another (checked by a test).
+- **Near-duplicate inheritance.** A freeform pair whose pair-level similarity to an earlier pair is
+  ≥ 0.90 takes that pair's split, overriding the freeform rule. "Earlier" means any templated pair, or
+  a freeform pair before it in input order (Claude Code drafts, then claude.ai drafts, then
+  handwritten), so new pairs never move existing ones. Pair-level similarity is the smaller of the
+  two side similarities, in whichever orientation is higher. Each side is all message contents
+  joined (no system prompt), embedded with pinned `Xenova/all-MiniLM-L6-v2`
+  (revision `751bff3`, fp32). The overrides are listed in `manifest.json`; today only `ca01` →
+  `dev` (similarity 0.931 to `code-quicksort`).
 - `dev` is for all tuning and development. `test` is for final reporting only (see `docs/DECISIONS.md`).
 
 ## Quality control
@@ -81,7 +114,11 @@ the blind audit below. No paid LLM API was used.
   - every row matches the schema;
   - IDs are unique, A ≠ B, and no A/B pair appears twice (in either order);
   - no seed appears in both splits;
-  - the files match the sha256 hashes in `manifest.json`.
+  - the files match the sha256 hashes in `manifest.json`;
+  - **near-duplicates (fails):** no freeform pair has a pair-level similarity ≥ 0.90 to a pair in
+    the other split;
+  - **near-duplicates (warns):** freeform pairs without a pair-level match but with one side ≥ 0.90
+    similar to a side of another pair are listed.
 - **Reproducibility.** `pnpm dataset:build` rebuilds byte-identical files from the committed
   seeds. CI rebuilds the dataset and fails on any diff.
 - **Blind audit** (`pnpm dataset:audit`). A sample of 300 pairs, stratified by category × label,
@@ -92,6 +129,8 @@ the blind audit below. No paid LLM API was used.
   the build files it was drawn from, and the 300 pair IDs in presentation order. `--draw` refuses
   to overwrite it. The sample excludes `source: handwritten` pairs (the maintainer wrote those
   labels), and adding handwritten pairs changes neither the sample nor the splits of other pairs.
+  The claude.ai drafts were added after the sample was frozen, so they aren't in it; the
+  sample was not redrawn.
 - **Agreement rate:** _not yet measured. The audit hasn't been run._
 
 ## Known limitations

@@ -7,6 +7,7 @@ import {
   type RequestShape,
 } from 'remicache-bench';
 import type { Inputs } from './inputs.js';
+import { inheritSplits, type Vectors } from './near-dup.js';
 import { rngFor, sha256, shuffle } from './rng.js';
 import { parseTemplate, render } from './template.js';
 
@@ -190,7 +191,11 @@ export function contextPairs(inputs: Inputs): Draft[] {
   return out;
 }
 
+/** Seed-id prefix of drafts written in claude.ai (author `claude-ai-draft`, ids `ca*`). */
+export const CLAUDEAI_SEED_PREFIX = 'ff-ca';
+
 export function freeformPairs(inputs: Inputs): Draft[] {
+  const side = (s: string | Message[]) => request(typeof s === 'string' ? user(s) : s);
   return inputs.freeform.map((f) => ({
     label: f.label,
     category: f.category,
@@ -198,9 +203,10 @@ export function freeformPairs(inputs: Inputs): Draft[] {
     origin: 'freeform' as const,
     source: f.author === 'jaswanth' ? ('handwritten' as const) : ('generated:llm' as const),
     seed_id: `ff-${f.id}`,
-    a: request(user(f.a)),
-    b: request(user(f.b)),
-    ...(f.author === 'claude-draft' ? { review: f.review } : {}),
+    a: side(f.a),
+    b: side(f.b),
+    ...(f.author !== 'jaswanth' ? { review: f.review } : {}),
+    ...(f.perturbation ? { perturbation: f.perturbation } : {}),
     ...(f.notes ? { notes: f.notes } : {}),
   }));
 }
@@ -212,8 +218,12 @@ export function assignSplits(drafts: Draft[]): Map<string, 'dev' | 'test'> {
   const groups = new Map<string, string[]>();
   for (const d of drafts) {
     // Freeform groups are per source, so adding handwritten pairs never moves drafted pairs.
+    // claude.ai drafts get their own stream; existing group keys stay unchanged.
+    const stream = d.seed_id.startsWith(CLAUDEAI_SEED_PREFIX) ? ':claude.ai' : '';
     const g =
-      d.origin === 'freeform' ? `freeform:${d.source}:${d.domain}` : `${d.origin}:${d.domain}`;
+      d.origin === 'freeform'
+        ? `freeform:${d.source}${stream}:${d.domain}`
+        : `${d.origin}:${d.domain}`;
     const ids = groups.get(g) ?? [];
     if (!ids.includes(d.seed_id)) ids.push(d.seed_id);
     groups.set(g, ids);
@@ -228,9 +238,24 @@ export function assignSplits(drafts: Draft[]): Map<string, 'dev' | 'test'> {
   return splits;
 }
 
-export function buildDataset(inputs: Inputs, version: string): { pairs: Pair[]; dropped: number } {
-  const drafts = [...templatePairs(inputs), ...contextPairs(inputs), ...freeformPairs(inputs)];
+/** Every pair before dedup and splitting, freeform last and in input order. */
+export function allDrafts(inputs: Inputs): Draft[] {
+  return [...templatePairs(inputs), ...contextPairs(inputs), ...freeformPairs(inputs)];
+}
+
+/**
+ * With `vectors` (embeddings of every pairText), freeform near-duplicates of earlier pairs
+ * inherit their split (see inheritSplits); without, only the seed-based split rule applies.
+ */
+export function buildDataset(
+  inputs: Inputs,
+  version: string,
+  vectors?: Vectors,
+): { pairs: Pair[]; dropped: number; inherited: ReturnType<typeof inheritSplits> } {
+  const drafts = allDrafts(inputs);
   const splits = assignSplits(drafts);
+  const inherited = vectors ? inheritSplits(drafts, splits, vectors) : new Map<string, never>();
+  for (const [seed, i] of inherited) splits.set(seed, i.split);
   const seen = new Set<string>();
   const pairs: Pair[] = [];
   let dropped = 0;
@@ -253,5 +278,5 @@ export function buildDataset(inputs: Inputs, version: string): { pairs: Pair[]; 
     });
   }
   pairs.sort((x, y) => (x.id < y.id ? -1 : 1));
-  return { pairs, dropped };
+  return { pairs, dropped, inherited };
 }

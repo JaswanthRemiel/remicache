@@ -46,17 +46,38 @@ export const ContextSeedSchema = z.strictObject({
   notes: z.string().optional(),
 });
 
-export const FreeformSchema = z.strictObject({
-  id,
-  domain: z.enum(DOMAINS),
-  category: z.enum(CATEGORIES).exclude(['context', 'params']),
-  label,
-  a: z.string().min(1),
-  b: z.string().min(1),
-  author: z.enum(['claude-draft', 'jaswanth']),
-  review: z.enum(['pending', 'approved']),
-  notes: z.string().optional(),
-});
+// Freeform text, or an explicit message list (for context pairs) ending in a user message.
+const freeformSide = z.union([
+  z.string().min(1),
+  z
+    .array(MessageSchema)
+    .min(1)
+    .refine((m) => m.at(-1)?.role === 'user', 'must end with a user message'),
+]);
+
+export const FreeformSchema = z
+  .strictObject({
+    id,
+    domain: z.enum(DOMAINS),
+    category: z.enum(CATEGORIES).exclude(['params']),
+    label,
+    a: freeformSide,
+    b: freeformSide,
+    author: z.enum(['claude-draft', 'claude-ai-draft', 'jaswanth']),
+    review: z.enum(['pending', 'approved']),
+    // For multi-change pairs: the main change is the category, the others are listed here.
+    perturbation: z.strictObject({ from: z.string(), to: z.string() }).optional(),
+    notes: z.string().optional(),
+  })
+  .refine(
+    (f) => (f.category === 'context') === (typeof f.a !== 'string' && typeof f.b !== 'string'),
+    'context pairs (and only they) give a and b as message lists',
+  )
+  // The id prefix keeps claude.ai drafts in their own split stream (see assignSplits).
+  .refine(
+    (f) => (f.author === 'claude-ai-draft') === f.id.startsWith('ca'),
+    'claude.ai drafts (and only they) use ids starting with "ca"',
+  );
 
 export type TemplateSeed = z.infer<typeof TemplateSeedSchema>;
 export type ContextSeed = z.infer<typeof ContextSeedSchema>;
@@ -85,6 +106,7 @@ export function loadInputs(dir = DATASETS_DIR): Inputs {
     contexts: readArray(join(dir, 'seeds', 'context.json'), ContextSeedSchema),
     freeform: [
       ...readArray(join(dir, 'freeform', 'drafts.json'), FreeformSchema),
+      ...readArray(join(dir, 'freeform', 'drafts-claudeai.json'), FreeformSchema),
       ...readArray(join(dir, 'freeform', 'handwritten.json'), FreeformSchema),
     ],
   };

@@ -25,17 +25,16 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+      - name: Cache embedding model (dataset near-duplicate checks, smoke test)
+        uses: actions/cache@v6
+        with:
+          path: .cache/models
+          key: models-Xenova-all-MiniLM-L6-v2-751bff37182d3f1213fa05d7196b954e230abad9
       - name: Dataset rebuild is reproducible
         run: |
           pnpm dataset:build
           git diff --exit-code datasets/build
       - run: pnpm dataset:validate
-      - name: Cache embedding model
-        if: matrix.node == 24
-        uses: actions/cache@v6
-        with:
-          path: .cache/models
-          key: models-Xenova-all-MiniLM-L6-v2-751bff37182d3f1213fa05d7196b954e230abad9
       - name: Benchmark smoke test (40 dev pairs, reference cache)
         if: matrix.node == 24
         run: pnpm bench run --split dev --limit 40 --thresholds 0.85 --out "$RUNNER_TEMP/smoke-results"

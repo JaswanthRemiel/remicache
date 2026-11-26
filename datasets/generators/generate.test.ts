@@ -26,6 +26,16 @@ describe('buildDataset (real seeds)', () => {
     expect(ff.filter((p) => p.split === 'test').length / ff.length).toBeGreaterThanOrEqual(0.7);
   });
 
+  it('keeps claude.ai drafts in their own split stream (adding them moves no other pair)', () => {
+    const without = buildDataset(
+      { ...inputs, freeform: inputs.freeform.filter((f) => f.author !== 'claude-ai-draft') },
+      'v0.1',
+    ).pairs;
+    expect(without.length).toBeLessThan(pairs.length);
+    const split = new Map(pairs.map((p) => [p.id, p.split]));
+    expect(without.filter((p) => split.get(p.id) !== p.split)).toEqual([]);
+  });
+
   it('covers every category with reject pairs and both splits', () => {
     const cats = new Set(pairs.filter((p) => p.label === 'reject').map((p) => p.category));
     expect([...cats].sort()).toEqual([
