@@ -1,8 +1,19 @@
 # Datasheet: RemiCache Bench dataset v0.1
 
-Status: **draft**. Both blind audit rounds are done (below). Remaining before v0.1 is frozen: the
-maintainer's review of the 40 Claude Code freeform drafts. The 19 claude.ai drafts are approved.
-v0.1 has no human-written pairs (see Composition).
+Status: **frozen** (2026-11-27), git tag `dataset-v0.1`. Both blind audit rounds are done and all
+freeform drafts are reviewed (39 approved, 1 deleted). v0.1 has no human-written pairs (see
+Composition). Any change to the data from here on is a new version.
+
+**Frozen build** (`datasets/build/v0.1/`, 630 pairs):
+
+| file            | pairs | sha256                                                             |
+| --------------- | ----: | ------------------------------------------------------------------ |
+| `manifest.json` |     – | `5f99c6b7de6b853268f8e8faf54dfe2bffbc41a90524e9a7110c7a4c47245461` |
+| `dev.jsonl`     |   301 | `1efe2512aea21a04c2971d5be0b1051621e576eba0f4aad90358050cf01ed572` |
+| `test.jsonl`    |   329 | `82cad9c4316f88f5f3ba2901de6c7e25715fa2a1f4f6adcf275e33916508d109` |
+
+`pnpm dataset:build` reproduces these bytes, and `pnpm dataset:validate` checks the two data files
+against the manifest. Benchmark results record the dataset sha256 they ran on.
 
 ## Purpose
 
@@ -12,7 +23,7 @@ true hits of semantic caches, and of the RemiCache checker.
 
 ## Composition
 
-Counts from `pnpm dataset:validate` on the committed build (631 pairs). The category rows include
+Counts from `pnpm dataset:validate` on the frozen build (630 pairs). The category rows include
 freeform pairs; the "freeform (all)" row breaks them out.
 
 | category       | dev reuse | dev reject | test reuse | test reject |
@@ -21,7 +32,7 @@ freeform pairs; the "freeform (all)" row breaks them out.
 | number         |        35 |         35 |         30 |          34 |
 | unit           |         7 |          8 |         13 |          19 |
 | negation       |         8 |         13 |          6 |          12 |
-| entity         |         7 |         29 |          8 |          37 |
+| entity         |         7 |         29 |          8 |          36 |
 | direction      |         8 |         16 |          9 |          10 |
 | comparative    |         5 |         13 |         12 |          16 |
 | temporal       |        10 |         12 |          9 |          20 |
@@ -29,15 +40,15 @@ freeform pairs; the "freeform (all)" row breaks them out.
 | target_format  |        10 |         19 |          4 |          10 |
 | context        |         5 |         10 |          6 |          13 |
 | params         |         6 |          8 |          8 |          11 |
-| freeform (all) |         6 |         11 |         17 |          25 |
-| **total**      |       126 |        175 |        135 |         195 |
+| freeform (all) |         6 |         11 |         17 |          24 |
+| **total**      |       126 |        175 |        135 |         194 |
 
 By source (who wrote the pair):
 
 | source             | dev reuse | dev reject | test reuse | test reject | total |
 | ------------------ | --------: | ---------: | ---------: | ----------: | ----: |
 | templated          |       120 |        164 |        118 |         170 |   572 |
-| Claude Code drafts |         5 |          6 |         10 |          19 |    40 |
+| Claude Code drafts |         5 |          6 |         10 |          18 |    39 |
 | claude.ai drafts   |         1 |          5 |          7 |           6 |    19 |
 | human-written      |         0 |          0 |          0 |           0 |     0 |
 
@@ -98,7 +109,7 @@ Three origins, recorded in the `origin` and `source` fields:
    the same history are also `reuse`.
 3. **Freeform** (`origin: freeform`). Pairs written one at a time, not from templates: messy
    wording, typos, mixed changes, oddly written numbers, implicit negation. `freeform/drafts.json`
-   holds 40 drafts (`source: generated:llm`) written in Claude Code (deleted ones stay in the file
+   holds 40 drafts (`source: generated:llm`) written in Claude Code, 39 kept (deleted ones stay in the file
    as `review: deleted` split placeholders and aren't built);
    `freeform/drafts-claudeai.json` holds 19 drafts (`author: claude-ai-draft`, ids `ca01`–`ca20`
    without `ca05`, `source: generated:llm`, `review: approved`) drafted in claude.ai without access to the dataset

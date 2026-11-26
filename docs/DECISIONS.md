@@ -192,3 +192,10 @@ One or two lines of reasoning per non-obvious choice. Newest at the bottom.
 - **Review provenance:** from batch 2 on, draft review decisions were made by Claude in claude.ai at the maintainer's request, not by the maintainer. Batch 1 (d01–d10) is author-reviewed; batches 2–4 (d11–d40) are AI-reviewed. Recorded in DATASHEET.md.
 - **Batch 3 (d21–d30):** all 10 approved (AI-reviewed).
 - **Provenance correction (claude.ai drafts):** the 2026-11-26 entry says the maintainer approved the `ca*` labels and categories. That approval message was drafted by Claude in claude.ai, so `ca01`–`ca20` are AI-written and AI-reviewed. DATASHEET.md is corrected; the earlier entry stays as written, and this one supersedes it.
+- **Batch 4 (d31–d40):** all 10 approved (AI-reviewed). d34/d35 and d37/d38 share an A question and are both kept: in each pair one changes the meaning and one only changes the wording.
+- **Audit "changed since" check fixed.** Approving drafts changed their `review` field, which made 22 round-1 pairs and 1 round-2 pair show as "changed". Now only the audited content counts (requests, label, category). The reports are back to 6 and 1 changed pairs.
+
+## 2026-11-27 (dataset v0.1 frozen)
+
+- **Frozen** as git tag `dataset-v0.1`: 630 pairs (dev 301, test 329). `manifest.json` sha256 `5f99c6b7de6b853268f8e8faf54dfe2bffbc41a90524e9a7110c7a4c47245461`; data file hashes are in DATASHEET.md and the manifest. Validation passes (no pending drafts; 14 one-side near-duplicate warnings, as reviewed).
+- Any later data change is a new dataset version.

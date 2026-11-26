@@ -136,10 +136,12 @@ mkdirSync(dirname(answersFile), { recursive: true });
 
 if (process.argv.includes('--report')) {
   const answers = latestAnswers(loadRecords());
-  // Sampled pairs that are gone from the current build, or whose row differs from the snapshot.
+  // Sampled pairs that are gone from the current build, or whose audited content (requests, label,
+  // category) differs from the snapshot. Review status and split don't change what was judged.
+  const audited = (p: Pair) => JSON.stringify([p.a, p.b, p.label, p.category]);
   const changedSince = sample.flatMap((p) => {
     const now = byId.get(p.id);
-    if (now && JSON.stringify(now) === JSON.stringify(p)) return [];
+    if (now && audited(now) === audited(p)) return [];
     const relabeled = pairs.find((q) => JSON.stringify([q.a, q.b]) === JSON.stringify([p.a, p.b]));
     return [
       {
