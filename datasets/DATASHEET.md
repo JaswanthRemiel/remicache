@@ -98,7 +98,8 @@ Three origins, recorded in the `origin` and `source` fields:
    the same history are also `reuse`.
 3. **Freeform** (`origin: freeform`). Pairs written one at a time, not from templates: messy
    wording, typos, mixed changes, oddly written numbers, implicit negation. `freeform/drafts.json`
-   holds 40 drafts (`source: generated:llm`, `review: pending`) written in Claude Code;
+   holds 40 drafts (`source: generated:llm`) written in Claude Code (deleted ones stay in the file
+   as `review: deleted` split placeholders and aren't built);
    `freeform/drafts-claudeai.json` holds 19 drafts (`author: claude-ai-draft`, ids `ca01`–`ca20`
    without `ca05`, `source: generated:llm`, `review: approved`) drafted in claude.ai without access to the dataset
    files; `freeform/handwritten.json` is for the maintainer's own pairs (`source: handwritten`).
@@ -110,8 +111,18 @@ Three origins, recorded in the `origin` and `source` fields:
 in v0.1 were drafted by Claude (an AI assistant) in Claude Code, during development, with access to
 the dataset files. The 19 claude.ai drafts (20 drafted, `ca05` dropped as a duplicate of template seed `code-git-undo`) were drafted by Claude in claude.ai without access to the
 dataset files and converted to the schema in Claude Code, which also wrote the two short histories
-for the context pair `ca12`. The maintainer reviews the freeform drafts and runs
-the blind audit below. No paid LLM API was used.
+for the context pair `ca12`. The maintainer ran the blind audit below. No paid LLM API was used.
+
+**Who reviewed the drafts.** Review decisions (approve, relabel, edit or delete) were made by:
+
+| drafts                                        | reviewed by                                                                           |
+| --------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Claude Code drafts, batch 1 (`d01`–`d10`)     | the maintainer (author-reviewed)                                                      |
+| Claude Code drafts, batches 2–4 (`d11`–`d40`) | Claude in claude.ai, at the maintainer's request (AI-reviewed, not by the maintainer) |
+| claude.ai drafts (`ca01`–`ca20`)              | approved in the maintainer's review message                                           |
+
+So most freeform labels were both written and reviewed by an AI assistant. Only the blind audits
+check labels independently of their author, and only on a sample.
 
 ## Splits
 

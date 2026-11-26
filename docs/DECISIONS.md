@@ -188,3 +188,5 @@ One or two lines of reasoning per non-obvious choice. Newest at the bottom.
 
 - **Deleted drafts stay as split placeholders.** Deleting d08 from `drafts.json` would have moved d09 from dev to test: the freeform split rule shuffles each source and domain group and depends on the group's size. d09 was in the dev split used for the M3 runs. Deleted drafts now stay in the file with `review: "deleted"`. They take part in split assignment but aren't built, so a deletion never moves another pair (a test checks every draft).
 - **Batch 1 (d01–d10):** d08 deleted (maintainer). The other 9 approved unchanged.
+- **Batch 2 (d11–d20):** all 10 approved. d19 and d20 share A ("1,00,000 INR to USD") and are both kept: they test a real number change (10,000) vs the same number written differently (1 lakh).
+- **Review provenance:** from batch 2 on, draft review decisions were made by Claude in claude.ai at the maintainer's request, not by the maintainer. Batch 1 (d01–d10) is author-reviewed; batches 2–4 (d11–d40) are AI-reviewed. Recorded in DATASHEET.md.
