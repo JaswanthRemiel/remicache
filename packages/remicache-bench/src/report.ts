@@ -74,6 +74,9 @@ export const SYSTEM_NOTES: Record<string, string> = {
 SYSTEM_NOTES['reference+remicache'] =
   'The reference cache wrapped with the remicache checker v0.1 (policy gate, context guard, structural guards; no verifier, no similarity bands). The nearest entry at or above the threshold is reused only if the checker says `reuse`; otherwise the request goes upstream. Threshold 0 sends every nearest entry to the checker, so that run measures the checker on its own. Ablation variants (`reference+remicache-no-<part>`) turn one part off and are shown only in the Ablation section.';
 
+SYSTEM_NOTES['reference+remicache+verifier-balanced'] =
+  'reference+remicache with the `@remicache/verifier` cross-encoder (`cross-encoder/nli-deberta-v3-xsmall`, int8, entailment in both directions) at the `balanced` preset: the verifier runs on every pair that passes the guards (all mode) and can only turn a reuse into a reject. Model and thresholds were chosen on dev (docs/DECISIONS.md, M5). The strict and lenient presets and the mode/band grid are in the Verifier modes section.';
+
 /** Known limitations per system, listed in the report when that system has runs. */
 export const SYSTEM_LIMITATIONS: Record<string, string> = {
   litellm: 'LiteLLM tested non-streaming only.',

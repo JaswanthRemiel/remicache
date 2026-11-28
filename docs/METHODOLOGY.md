@@ -89,6 +89,17 @@ the SSE deltas.
   - The word lists (names, units, shorthand, opposites) are written from general knowledge, not
     from the dataset. Changes driven by dev results are logged in `docs/DECISIONS.md`.
 
+- **reference+remicache+verifier** (M5): the same, with the optional `@remicache/verifier`
+  package. After the guards (so it can never undo a guard's rejection), a local cross-encoder
+  compares the two final user messages and can turn a reuse into a reject. Model:
+  `cross-encoder/nli-deberta-v3-xsmall` (int8 ONNX, CPU; "same question" = entailment in both
+  directions), chosen on dev from three candidates by ROC AUC over all dev pairs. The ONNX file is
+  picked per CPU architecture (ARM or x86 AVX2). Modes: `all` runs the verifier on every pair that
+  passes the guards; `gray` skips it above a high similarity band. Presets (`strict`, `balanced`,
+  `lenient`) set mode, bands and the verifier threshold only; they never relax the policy gate,
+  context guard or guards. `balanced` (the default and the main-table system) is all mode. The
+  model is loaded before timing; checker latency includes the verifier call.
+
 ## Metrics
 
 - **True hit rate**: hits / `reuse` pairs. How much reuse the cache keeps.
@@ -167,3 +178,11 @@ records:
     synonym from a different noun needs a language model, which is the M5 verifier's job.
   - Typo tolerance can merge two unfamiliar names one edit apart (for example some drug names), or
     treat a name one edit from a common word as that word.
+- **Verifier (M5):** the model, its thresholds and the default mode were chosen on 301 dev pairs,
+  with only 6 freeform reuse and 11 freeform reject pairs, so they may not transfer to other
+  phrasing. The verifier costs true hits (balanced: 82.5% vs 88.1% true hits with guards alone on
+  dev, checker alone) and runs a model on CPU (about 20 ms p99 per decision on the Mac; x86 is
+  measured in CI). Gray mode can't catch swaps whose similarity is above the high band (a
+  time-zone swap at 0.995 on dev). The ARM and x86 int8 files score slightly differently (mean
+  absolute difference 0.010 on dev), so a pair close to the threshold can decide differently on
+  the two platforms.

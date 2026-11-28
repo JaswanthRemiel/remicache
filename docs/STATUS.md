@@ -1,16 +1,19 @@
 # Project status and handoff
 
-Last updated: 2026-11-29. A fresh session should be able to continue from this file alone, using
+Last updated: 2026-11-29 (M5 dev work). A fresh session should be able to continue from this file alone, using
 the pointers below for detail.
 
 ## Where things stand
 
 - **Done:** M0 (scaffold), M1 (dataset), M2 (runner, reference cache, report), M3 (external
-  baselines, rerun on the frozen dataset), **M4 (checker v0.1: policy gate, context guard,
-  structural guards; dev results, ablation, latency), awaiting the maintainer's review.** Dataset
-  **v0.1 is frozen** (git tag `dataset-v0.1`).
-- **Next:** M5 (verifier, similarity bands, presets, final test evaluation). **Not started.** It
-  starts only when the maintainer says so.
+  baselines, rerun on the frozen dataset), M4 (checker v0.1, approved), **M5 dev work (verifier
+  package, model choice, bands, modes, presets), awaiting the maintainer's review.** Dataset **v0.1
+  is frozen** (git tag `dataset-v0.1`).
+- **Next:** the single final evaluation on `test` (`bench run --split test --final`) for all
+  systems, which closes M5. **It needs the maintainer's separate approval.** Then M6 (realistic
+  mode).
+- **Pending:** the verifier's latency on the x86 CI runner (CI step "Verifier latency on this
+  runner"); record it in DECISIONS.md once the maintainer shares the CI run.
 - Nothing is pushed by Claude. The maintainer pushes (`git push`, plus `git push origin
 dataset-v0.1` for the tag) and shares the CI result.
 
@@ -42,6 +45,7 @@ dataset-v0.1` for the tag) and shares the CI result.
 | path                                    | contents                                                                                                                                                                                                                             |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `packages/remicache`                    | The checker: `src/checker.ts` (pipeline), `policy.ts`, `context.ts`, `guards/` (9 structural guards), `text/` (tokenizer, number parser, lexicons, lazy word list). `data/words.txt` is ESDB/SCOWL size 50. No runtime dependencies. |
+| `packages/remicache-verifier`           | `@remicache/verifier`: optional cross-encoder `Verifier` (Transformers.js). `src/models.ts` pins the candidates, per-arch ONNX files and per-preset thresholds; the default is `nli-deberta-xsmall`.                                 |
 | `packages/remicache-bench`              | npm `remicache-bench`: dataset schema and validator, runner, metrics, report, mock upstream, reference cache, embedder and embeddings endpoint, system adapters (`src/systems/`), CLI.                                               |
 | `datasets/`                             | Private workspace package: generators, seeds, freeform pairs, build, validator, blind-audit tool, `build/v0.1` (frozen), `audit/`.                                                                                                   |
 | `adapters/gptcache`, `adapters/litellm` | Python sidecars (venvs gitignored; exact versions in `requirements.lock`). LiteLLM needs Qdrant v1.20.0 on port 6333, which the maintainer runs in Docker.                                                                           |
@@ -102,14 +106,22 @@ and 24, plus a 40-pair benchmark smoke test on Node 24. Long benchmark runs: sta
   bands moved to M5; word list ESDB size 50 (chosen over 35); typo tolerance on by default; only the
   nearest candidate is checked (M6: consider next-nearest). The dev loop and every rule it added are
   logged there.
+- M5 (2026-11-29): verifier in a separate package; it runs after the guards and can only turn a
+  reuse into a reject; model `cross-encoder/nli-deberta-v3-xsmall` chosen by AUC on all dev pairs;
+  per-arch int8 files (ARM / x86 AVX2); `balanced` = all mode (verifier on every guard-passed pair),
+  `strict` = all mode with a higher threshold, `lenient` = gray mode with high band 0.95; presets
+  never relax the policy gate, context guard or guards (test). Verifier p99 budget 25 ms per call on
+  both platforms, checker budget 100 ms with a verifier. README text never quotes dev numbers as
+  headline results.
 - M4 constraint: `remicache` stays lightweight. No ML runtime or native modules; the verifier is an
   optional peer dependency or a separate package. Only `remicache-bench` depends on Transformers.js
   (2026-11-25, post-M2).
 
 ## Current results (dev split, dataset v0.1)
 
-All numbers come from `results/report.md` (117 runs on frozen v0.1 dev, 301 pairs: 26 M3 runs plus
-91 M4 runs; every run has `git_dirty: false`, 0 errors). Superseded M3 runs on the pre-freeze dev
+All numbers come from `results/report.md` (187 runs on frozen v0.1 dev, 301 pairs: 26 M3, 91 M4 and
+70 M5 runs; every run has `git_dirty: false`, 0 errors). Verifier model comparison:
+`results/verification/m5-verifier-report.md`. Superseded M3 runs on the pre-freeze dev
 split are in `results/archive/m3-pre-v0.1-freeze/`.
 
 False hit rate at a fixed true hit rate (interpolated over each threshold sweep; no CIs):
@@ -122,6 +134,13 @@ False hit rate at a fixed true hit rate (interpolated over each threshold sweep;
 | OmniRoute 3.8.54, vector cache on            |       59.1% |       65.0% |       74.4% |                    66.5% |
 | OmniRoute 3.8.54, default (vector cache off) | not reached |           – |           – |                        – |
 | **reference+remicache (checker v0.1)**       |        2.3% |        4.6% | not reached |                     4.1% |
+| **reference+remicache+verifier (balanced)**  |        0.0% | not reached | not reached |              not reached |
+
+- **M5:** with the verifier (balanced, all mode), the checker alone gets 82.5% true hits and 0.0%
+  false hits on dev (guards alone: 88.1%, 5.1%); the verifier runs on 40% of pairs; checker p99
+  about 20.5 ms per decision on the Mac (Apple M5). Lenient (gray, high 0.95): 87.3% / 0.6%, the
+  verifier on 13% of pairs. Strict: 77.8% / 0.0%. Freeform (n = 6 / 11): balanced 2/6 true hits,
+  0/11 false hits.
 
 - **M4:** the checker cuts the reference's false hit rate from 59.6% to 2.3% at 80% true hits. It
   doesn't reach 90% true hits: on its own (threshold 0) it gets 88.1% true hits and 5.1% false
@@ -149,25 +168,13 @@ False hit rate at a fixed true hit rate (interpolated over each threshold sweep;
   GPTCache about 190 ms (Python sidecar with ONNX embedding). OmniRoute's miss latency reflects its
   default rate limiter (p99 up to 39 s), not cache overhead.
 
-## Plan for M5: verifier, bands, presets, final evaluation
+## Next: final evaluation (closes M5; needs approval)
 
-Goal (SPEC §6.2 steps 4–5, §8): add similarity bands (above the high band → reuse, below the low
-band → reject, between → verifier) and a small local cross-encoder verifier for the gray zone,
-with a latency budget and fail-closed behaviour; tune presets (`strict | balanced | lenient`) on
-`dev`. Done when the final evaluation on `test` has run once for all systems, with results saved
-and logged in DECISIONS.md.
-
-1. **Verifier packaging:** an optional peer dependency or a separate package, so `remicache`
-   stays free of ML runtimes (2026-11-25 decision). Candidates and licences are in
-   `datasets/LICENSES.md`; ONNX availability isn't checked yet. Ask before downloads over ~500 MB.
-   Contamination: QQP- or STS-B-trained cross-encoders need noting.
-2. **Where it helps on dev:** the M4 misses it could address are swapped everyday nouns (cats vs
-   dogs, debit vs credit) and synonyms that the rule guards reject ("peak" vs "highest").
-3. **Presets and bands** tuned on `dev` only; keep reporting templated vs freeform.
-4. **Final run:** `bench run --split test --final` for every system, once.
-
-Open questions for the maintainer: verifier packaging and model choice; whether the verifier may
-overrule a structural-guard rejection (SPEC: verifier only in the gray zone, after the guards).
+When the maintainer approves: run every system once on `test` with `--final` (reference, the
+checker with and without the verifier at the balanced preset, GPTCache, LiteLLM with Qdrant on port
+6333, OmniRoute default and vector cache on), with the same sweeps as on dev; save the results;
+log in DECISIONS.md that test results were viewed. Nothing is tuned afterwards. Open items before
+then: the x86 CI latency number; whether strict and lenient presets also run on test.
 
 ## Known issues and limitations
 
@@ -180,4 +187,8 @@ overrule a structural-guard rejection (SPEC: verifier only in the gray zone, aft
   histories with typos or extra turns are rejected by design; abbreviations ("LTCG"), missing
   aliases and guarded-word synonyms are rejected; swapped everyday nouns aren't caught; no unit
   conversion; typo tolerance may merge two unfamiliar names one edit apart.
-- The README (M7) must say that requests without a temperature are never reused by default.
+- The README (M7) must say that requests without a temperature are never reused by default, and
+  must not quote dev numbers as headline results.
+- Verifier limitations (METHODOLOGY): tuned on 301 dev pairs (few freeform); costs true hits; gray
+  mode can't catch swaps above the high band; ARM and x86 files can decide differently near the
+  threshold. The threshold chart doesn't draw the verifier family yet (five colors; M7).

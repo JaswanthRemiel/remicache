@@ -277,3 +277,29 @@ All numbers from `results/verification/m5-verifier-report.md` (scores in `m5-ver
 - **ARM vs AVX2 files:** both scored on the Mac (ONNX Runtime runs either file). Mean absolute score difference 0.010, max 0.599 (on a pair the guards already reject). With the ARM thresholds applied to the AVX2 file, false hits are identical at every preset and true hits differ by at most one pair (strict 100 vs 99, balanced 104 vs 105, lenient 109 vs 109 of 126). One threshold set is used for both files.
 - **x86 latency:** the AVX2 file's latency on the Mac (p99 16.2 ms) says nothing about x86 hardware. CI now runs `bench verifier-scores --models nli-deberta-xsmall` on the x86 runner (Node 24 job), which prints the hardware and p50/p99; the number is recorded here once the maintainer shares the CI run. Until then the 25 ms budget is confirmed on the Mac only.
 - The other candidates stay in the registry (with neutral thresholds) so the comparison can be reproduced; `DEFAULT_MODEL` is the NLI model.
+
+## 2026-11-29 (M5 modes, bands, presets)
+
+Dev only; all from `results/report.md` ("Verifier modes"). 70 runs: the grid from commit `ae9c548`, the presets from `ae9c548` (strict) and `74d68e0` (lenient rerun; that commit only changed the runner's error text), all `git_dirty: false`, 0 errors, no budget-overrun rejections in 17,540 checker decisions. Hardware for every latency here: Apple M5, 10 logical cores, 16 GB, macOS (darwin 27.2.0), Node v24.20.0.
+
+- **Grid** (verifier threshold fixed at balanced 0.0321; numbers are the checker alone, threshold 0):
+
+  | variant                                 |              true hit |          false hit |      verifier calls | checker p50 / p99 ms      |
+  | --------------------------------------- | --------------------: | -----------------: | ------------------: | ------------------------- |
+  | guards only (M4)                        |                 88.1% |               5.1% |                  0% | 0.15 / 0.66               |
+  | all mode                                |                 82.5% |               0.0% |               39.9% | 0.27 / 20.54              |
+  | all mode, low band 0.80                 |                 77.0% |               0.0% |               35.9% | 0.21 / 17.56              |
+  | gray, high 0.90                         |                 85.7% |               2.3% |                6.0% | 0.16 / 15.10              |
+  | gray, high 0.95                         |                 85.7% |               0.6% |               13.3% | 0.19 / 16.65              |
+  | gray, high 0.98                         |                 82.5% |               0.6% |               21.9% | 0.18 / 19.52              |
+  | gray, low 0.80, high 0.90 / 0.95 / 0.98 | 80.2% / 80.2% / 77.0% | 2.3% / 0.6% / 0.6% | 2.0% / 9.3% / 17.9% | p99 12.33 / 15.99 / 22.34 |
+
+  The low band 0.80 only cost true hits (it rejects reuse pairs whose similarity is low), so no preset uses it.
+
+- **The maintainer's concern holds:** the one reject pair gray mode lets through at high 0.95 is `direction-reject-caae07b2eb` ("What time is it in London when it's 9 am in Tokyo?" vs the reverse), at similarity 0.995: above the high band, so the verifier never sees it. All mode catches it.
+- **Default (`balanced`): all mode, no bands, threshold 0.0321.** The only configuration with 0 false hits on dev (9 reject pairs the guards let through are all rejected by the verifier, at the cost of 7 reuse pairs). Fail closed: a wrong answer costs trust more than a miss. Cost versus gray 0.95: 3.2 points of true hits, the verifier on 40% of pairs instead of 13%.
+- **Presets** (these are the placeholder values from the M5 plan commit, now confirmed by the grid, so the code didn't change): `strict` = all mode, threshold 0.2514 (77.8% true hits, 0.0% false hits); `balanced` = all mode, 0.0321 (82.5%, 0.0%); `lenient` = gray mode, high band 0.95, threshold 0.0045 (87.3%, 0.6%). End-to-end operating points: balanced 0.0% false hits at 80% true hits (85% not reached); lenient 0.6% at 80% and 85%; guards only 2.3% and 4.6%.
+- **Freeform** (checker alone, n = 6 reuse, 11 reject): balanced 2/6 true hits, 0/11 false hits; guards only 3/6, 2/11. Too few pairs for a claim; the verifier removed both freeform false hits.
+- **Latency:** checker p99 per decision with the verifier 17.6–20.5 ms for balanced across the threshold sweep (p99 over decisions that called the verifier: 23.45 ms at threshold 0), within the 25 ms budget on the Mac; the slowest single decision in all 70 runs took 63.1 ms (under the 100 ms budget). The x86 CI number is still pending (see the model-choice entry).
+- **A transient flake, recorded:** the first lenient run had 3 pair outcomes whose hit decision differed between repeats (2 pairs, thresholds 0 and 0.75). The runner didn't record per-repeat decisions then. Repeat-scoring those pairs 30 times gave identical scores far above the threshold (0.98 and 0.80 vs 0.0045) and latencies ≤ 15 ms, so the verifier was stable; the cause wasn't captured. The runner now records each repeat's decision when repeats disagree (`74d68e0`), and the rerun had 0 errors. Those first-run files were discarded, not kept.
+- **Chart:** the threshold chart has five validated colors; the verifier family isn't drawn (it is in every table). Revisit the chart for the README in M7.
