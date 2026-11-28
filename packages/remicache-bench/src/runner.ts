@@ -102,8 +102,19 @@ export async function runIsolated(
       latency_samples_ms: samples,
     };
     const hits = new Set(ok.map((x) => x.idA === x.idB));
+    // When repeats disagree, keep each repeat's checker decision so the cause is visible.
+    const perRepeat = ok
+      .map((x) =>
+        x.checker
+          ? `${x.checker.verdict}:${x.checker.stage}${x.checker.reasons[0] ? `:${x.checker.reasons[0]}` : ''}`
+          : x.idA === x.idB
+            ? 'hit'
+            : 'miss',
+      )
+      .join(' | ');
     const error =
-      failed?.message ?? (hits.size > 1 ? 'hit decision differed between repeats' : undefined);
+      failed?.message ??
+      (hits.size > 1 ? `hit decision differed between repeats (${perRepeat})` : undefined);
     if (error !== undefined || !ok[0])
       return { ...base, hit: false, ...lat, error: error ?? 'no runs' };
     const sim = ok[0].sim;

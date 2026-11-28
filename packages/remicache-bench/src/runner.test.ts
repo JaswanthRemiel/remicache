@@ -119,7 +119,7 @@ describe('runIsolated with the reference cache over the mock upstream', () => {
       },
     };
     const out = await runIsolated(flaky, pairs.slice(0, 1), { stream: false, repeats: 2 });
-    expect(out[0]?.error).toBe('hit decision differed between repeats');
+    expect(out[0]?.error).toBe('hit decision differed between repeats (hit | miss)');
   });
 
   it('records an error when the cache is not cleared between pairs', async () => {
