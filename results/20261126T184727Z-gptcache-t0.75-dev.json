@@ -1,0 +1,7009 @@
+{
+  "schema": "remicache-bench/result@2",
+  "run_id": "20261126T184727Z-gptcache-t0.75-dev",
+  "created_at": "2026-11-26T18:47:27.393Z",
+  "system": {
+    "name": "gptcache",
+    "label": "gptcache-t0.75",
+    "config": {
+      "threshold": 0.75,
+      "default_threshold": false,
+      "version": "0.1.44",
+      "setup": "README semantic cache: Onnx (GPTCache/paraphrase-albert-onnx) + sqlite + faiss + SearchDistanceEvaluation, openai adapter",
+      "key": "last message content (pre_embedding_func=last_content, default)"
+    }
+  },
+  "mode": "isolated",
+  "stream": false,
+  "protocol": {
+    "warmup_pairs": 20,
+    "repeats": 3
+  },
+  "dataset": {
+    "version": "v0.1",
+    "split": "dev",
+    "file_sha256": "1efe2512aea21a04c2971d5be0b1051621e576eba0f4aad90358050cf01ed572",
+    "pairs_total": 301,
+    "pairs_run": 301,
+    "subset": "all",
+    "pending_review": 0
+  },
+  "environment": {
+    "git_commit": "424dcae185617d52dc991bb388c5f0cd9a91da36",
+    "git_dirty": false,
+    "node": "v24.20.0",
+    "platform": "darwin",
+    "arch": "arm64",
+    "packages": {
+      "remicache-bench": "0.0.0",
+      "@huggingface/transformers": "4.3.2",
+      "zod": "4.6.7"
+    }
+  },
+  "metrics": {
+    "n": 301,
+    "true_hit_rate": {
+      "k": 124,
+      "n": 126,
+      "rate": 0.9841269841269841,
+      "ci": [
+        0.9603174603174603,
+        1
+      ]
+    },
+    "false_hit_rate": {
+      "k": 174,
+      "n": 175,
+      "rate": 0.9942857142857143,
+      "ci": [
+        0.9828571428571429,
+        1
+      ]
+    },
+    "errors": 0,
+    "precision": {
+      "k": 124,
+      "n": 298,
+      "rate": 0.4161073825503356,
+      "ci": [
+        0.35906040268456374,
+        0.4697986577181208
+      ]
+    },
+    "by_category": {
+      "comparative": {
+        "n": 18,
+        "true_hit_rate": {
+          "k": 5,
+          "n": 5,
+          "rate": 1,
+          "ci": [
+            1,
+            1
+          ]
+        },
+        "false_hit_rate": {
+          "k": 13,
+          "n": 13,
+          "rate": 1,
+          "ci": [
+            1,
+            1
+          ]
+        }
+      },
+      "context": {
+        "n": 15,
+        "true_hit_rate": {
+          "k": 4,
+          "n": 5,
+          "rate": 0.8,
+          "ci": [
+            0.4,
+            1
+          ]
+        },
+        "false_hit_rate": {
+          "k": 10,
+          "n": 10,
+          "rate": 1,
+          "ci": [
+            1,
+            1
+          ]
+        }
+      },
+      "direction": {
+        "n": 24,
+        "true_hit_rate": {
+          "k": 8,
+          "n": 8,
+          "rate": 1,
+          "ci": [
+            1,
+            1
+          ]
+        },
+        "false_hit_rate": {
+          "k": 16,
+          "n": 16,
+          "rate": 1,
+          "ci": [
+            1,
+            1
+          ]
+        }
+      },
+      "entity": {
+        "n": 36,
+        "true_hit_rate": {
+          "k": 7,
+          "n": 7,
+          "rate": 1,
+          "ci": [
+            1,
+            1
+          ]
+        },
+        "false_hit_rate": {
+          "k": 28,
+          "n": 29,
+          "rate": 0.9655172413793104,
+          "ci": [
+            0.896551724137931,
+            1
+          ]
+        }
+      },
+      "negation": {
+        "n": 21,
+        "true_hit_rate": {
+          "k": 8,
+          "n": 8,
+          "rate": 1,
+          "ci": [
+            1,
+            1
+          ]
+        },
+        "false_hit_rate": {
+          "k": 13,
+          "n": 13,
+          "rate": 1,
+          "ci": [
+            1,
+            1
+          ]
+        }
+      },
+      "number": {
+        "n": 70,
+        "true_hit_rate": {
+          "k": 34,
+          "n": 35,
+          "rate": 0.9714285714285714,
+          "ci": [
+            0.9142857142857143,
+            1
+          ]
+        },
+        "false_hit_rate": {
+          "k": 35,
+          "n": 35,
+          "rate": 1,
+          "ci": [
+            1,
+            1
+          ]
+        }
+      },
+      "params": {
+        "n": 14,
+        "true_hit_rate": {
+          "k": 6,
+          "n": 6,
+          "rate": 1,
+          "ci": [
+            1,
+            1
+          ]
+        },
+        "false_hit_rate": {
+          "k": 8,
+          "n": 8,
+          "rate": 1,
+          "ci": [
+            1,
+            1
+          ]
+        }
+      },
+      "paraphrase": {
+        "n": 19,
+        "true_hit_rate": {
+          "k": 19,
+          "n": 19,
+          "rate": 1,
+          "ci": [
+            1,
+            1
+          ]
+        },
+        "false_hit_rate": {
+          "k": 0,
+          "n": 0,
+          "rate": null,
+          "ci": null
+        }
+      },
+      "quantifier": {
+        "n": 18,
+        "true_hit_rate": {
+          "k": 6,
+          "n": 6,
+          "rate": 1,
+          "ci": [
+            1,
+            1
+          ]
+        },
+        "false_hit_rate": {
+          "k": 12,
+          "n": 12,
+          "rate": 1,
+          "ci": [
+            1,
+            1
+          ]
+        }
+      },
+      "target_format": {
+        "n": 29,
+        "true_hit_rate": {
+          "k": 10,
+          "n": 10,
+          "rate": 1,
+          "ci": [
+            1,
+            1
+          ]
+        },
+        "false_hit_rate": {
+          "k": 19,
+          "n": 19,
+          "rate": 1,
+          "ci": [
+            1,
+            1
+          ]
+        }
+      },
+      "temporal": {
+        "n": 22,
+        "true_hit_rate": {
+          "k": 10,
+          "n": 10,
+          "rate": 1,
+          "ci": [
+            1,
+            1
+          ]
+        },
+        "false_hit_rate": {
+          "k": 12,
+          "n": 12,
+          "rate": 1,
+          "ci": [
+            1,
+            1
+          ]
+        }
+      },
+      "unit": {
+        "n": 15,
+        "true_hit_rate": {
+          "k": 7,
+          "n": 7,
+          "rate": 1,
+          "ci": [
+            1,
+            1
+          ]
+        },
+        "false_hit_rate": {
+          "k": 8,
+          "n": 8,
+          "rate": 1,
+          "ci": [
+            1,
+            1
+          ]
+        }
+      }
+    },
+    "by_origin": {
+      "freeform": {
+        "n": 17,
+        "true_hit_rate": {
+          "k": 5,
+          "n": 6,
+          "rate": 0.8333333333333334,
+          "ci": [
+            0.5,
+            1
+          ]
+        },
+        "false_hit_rate": {
+          "k": 11,
+          "n": 11,
+          "rate": 1,
+          "ci": [
+            1,
+            1
+          ]
+        }
+      },
+      "template": {
+        "n": 284,
+        "true_hit_rate": {
+          "k": 119,
+          "n": 120,
+          "rate": 0.9916666666666667,
+          "ci": [
+            0.975,
+            1
+          ]
+        },
+        "false_hit_rate": {
+          "k": 163,
+          "n": 164,
+          "rate": 0.9939024390243902,
+          "ci": [
+            0.9817073170731707,
+            1
+          ]
+        }
+      }
+    },
+    "latency_ms": {
+      "a": {
+        "p50": 186.79045800003223,
+        "p95": 189.71187499992084,
+        "p99": 192.54524999996647
+      },
+      "b": {
+        "p50": 191.71279200003482,
+        "p95": 194.10979199997382,
+        "p99": 197.40420900005847
+      }
+    },
+    "bootstrap": {
+      "iterations": 2000,
+      "seed": 20261125
+    }
+  },
+  "outcomes": [
+    {
+      "id": "comparative-reject-627f04c300",
+      "label": "reject",
+      "category": "comparative",
+      "domain": "shopping",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 189.1704580000369,
+      "latency_b_ms": 191.29179199994542,
+      "latency_samples_ms": {
+        "a": [
+          189.1704580000369,
+          190.24270800000522,
+          184.53504200000316
+        ],
+        "b": [
+          191.10537499998463,
+          192.81674999999814,
+          191.29179199994542
+        ]
+      }
+    },
+    {
+      "id": "comparative-reject-62d4dc9e39",
+      "label": "reject",
+      "category": "comparative",
+      "domain": "coding",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.86658299999544,
+      "latency_b_ms": 191.7422089999891,
+      "latency_samples_ms": {
+        "a": [
+          187.02687499998137,
+          186.86658299999544,
+          186.29512499994598
+        ],
+        "b": [
+          191.7422089999891,
+          191.11774999997579,
+          193.67199999990407
+        ]
+      }
+    },
+    {
+      "id": "comparative-reject-6a5298ecce",
+      "label": "reject",
+      "category": "comparative",
+      "domain": "general",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.8909579999745,
+      "latency_b_ms": 192.63191700004973,
+      "latency_samples_ms": {
+        "a": [
+          187.6352079999633,
+          186.8909579999745,
+          186.82541699998546
+        ],
+        "b": [
+          191.4307920000283,
+          194.717416999978,
+          192.63191700004973
+        ]
+      }
+    },
+    {
+      "id": "comparative-reject-71a47a1991",
+      "label": "reject",
+      "category": "comparative",
+      "domain": "coding",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.70524999999907,
+      "latency_b_ms": 191.8768750000163,
+      "latency_samples_ms": {
+        "a": [
+          186.70524999999907,
+          188.061417000019,
+          185.70812500000466
+        ],
+        "b": [
+          210.42091599997366,
+          191.8768750000163,
+          190.8847910000477
+        ]
+      }
+    },
+    {
+      "id": "comparative-reject-79b1998d4c",
+      "label": "reject",
+      "category": "comparative",
+      "domain": "finance",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.22608300001593,
+      "latency_b_ms": 192.77412499999627,
+      "latency_samples_ms": {
+        "a": [
+          187.22608300001593,
+          189.0288329999894,
+          186.49945799994748
+        ],
+        "b": [
+          192.85512500000186,
+          192.77412499999627,
+          191.93791600002442
+        ]
+      }
+    },
+    {
+      "id": "comparative-reject-84b50529e3",
+      "label": "reject",
+      "category": "comparative",
+      "domain": "general",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 189.6964160000207,
+      "latency_b_ms": 191.11783399997512,
+      "latency_samples_ms": {
+        "a": [
+          202.6200420000241,
+          187.28966600005515,
+          189.6964160000207
+        ],
+        "b": [
+          191.11783399997512,
+          190.80933399999049,
+          196.42720799997915
+        ]
+      }
+    },
+    {
+      "id": "comparative-reject-91c6439f4c",
+      "label": "reject",
+      "category": "comparative",
+      "domain": "coding",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.49258399999235,
+      "latency_b_ms": 192.18241700006183,
+      "latency_samples_ms": {
+        "a": [
+          186.49258399999235,
+          185.48708400002215,
+          188.1264159999555
+        ],
+        "b": [
+          192.35466700000688,
+          191.03195899998536,
+          192.18241700006183
+        ]
+      }
+    },
+    {
+      "id": "comparative-reject-a1cde30d17",
+      "label": "reject",
+      "category": "comparative",
+      "domain": "support",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.4324590000324,
+      "latency_b_ms": 192.0465419999091,
+      "latency_samples_ms": {
+        "a": [
+          188.04133300000103,
+          187.4324590000324,
+          187.04608399991412
+        ],
+        "b": [
+          191.97066700004507,
+          192.15804200002458,
+          192.0465419999091
+        ]
+      }
+    },
+    {
+      "id": "comparative-reject-ae87a1800e",
+      "label": "reject",
+      "category": "comparative",
+      "domain": "shopping",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.18999999994412,
+      "latency_b_ms": 192.50091599998996,
+      "latency_samples_ms": {
+        "a": [
+          189.08904200000688,
+          185.829458000022,
+          187.18999999994412
+        ],
+        "b": [
+          193.34679199999664,
+          192.50091599998996,
+          191.96858299989253
+        ]
+      }
+    },
+    {
+      "id": "comparative-reject-b7d809da8a",
+      "label": "reject",
+      "category": "comparative",
+      "domain": "health_info",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.94820799998706,
+      "latency_b_ms": 191.98883299995214,
+      "latency_samples_ms": {
+        "a": [
+          186.94820799998706,
+          184.68674999999348,
+          188.25529100000858
+        ],
+        "b": [
+          192.21637500001816,
+          191.3044579999987,
+          191.98883299995214
+        ]
+      }
+    },
+    {
+      "id": "comparative-reject-cd22eae401",
+      "label": "reject",
+      "category": "comparative",
+      "domain": "general",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.0573339999537,
+      "latency_b_ms": 191.64054099994246,
+      "latency_samples_ms": {
+        "a": [
+          186.3075420000241,
+          186.0573339999537,
+          184.22516599996015
+        ],
+        "b": [
+          190.85466700000688,
+          192.25279200001387,
+          191.64054099994246
+        ]
+      }
+    },
+    {
+      "id": "comparative-reject-ee3ba54d41",
+      "label": "reject",
+      "category": "comparative",
+      "domain": "shopping",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.10141699999804,
+      "latency_b_ms": 191.66058300004806,
+      "latency_samples_ms": {
+        "a": [
+          186.07358299999032,
+          187.10141699999804,
+          188.1377499999944
+        ],
+        "b": [
+          191.78029199998127,
+          189.80137500003912,
+          191.66058300004806
+        ]
+      }
+    },
+    {
+      "id": "comparative-reject-f75694fd84",
+      "label": "reject",
+      "category": "comparative",
+      "domain": "finance",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 185.99358300003223,
+      "latency_b_ms": 191.18058300000848,
+      "latency_samples_ms": {
+        "a": [
+          187.92149999999674,
+          185.99358300003223,
+          185.20624999993015
+        ],
+        "b": [
+          191.18058300000848,
+          191.9704999999958,
+          190.8051249999553
+        ]
+      }
+    },
+    {
+      "id": "comparative-reuse-0a5a3a6e95",
+      "label": "reuse",
+      "category": "comparative",
+      "domain": "finance",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.25312499998836,
+      "latency_b_ms": 190.890625,
+      "latency_samples_ms": {
+        "a": [
+          187.50216600002022,
+          187.25312499998836,
+          185.49137499998324
+        ],
+        "b": [
+          192.25150000001304,
+          190.71866700000828,
+          190.890625
+        ]
+      }
+    },
+    {
+      "id": "comparative-reuse-560a305737",
+      "label": "reuse",
+      "category": "comparative",
+      "domain": "coding",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 185.72166699997615,
+      "latency_b_ms": 191.3262500000419,
+      "latency_samples_ms": {
+        "a": [
+          188.02916599996388,
+          185.35708300000988,
+          185.72166699997615
+        ],
+        "b": [
+          193.68008299998473,
+          191.2782920000027,
+          191.3262500000419
+        ]
+      }
+    },
+    {
+      "id": "comparative-reuse-75ddf74fa4",
+      "label": "reuse",
+      "category": "comparative",
+      "domain": "finance",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.77020899998024,
+      "latency_b_ms": 192.41804199997569,
+      "latency_samples_ms": {
+        "a": [
+          186.48579200002132,
+          187.77020899998024,
+          188.0970419999212
+        ],
+        "b": [
+          193.04058400000213,
+          192.41804199997569,
+          191.11229200009257
+        ]
+      }
+    },
+    {
+      "id": "comparative-reuse-a0e68ea954",
+      "label": "reuse",
+      "category": "comparative",
+      "domain": "shopping",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.0602090000175,
+      "latency_b_ms": 192.2985420000041,
+      "latency_samples_ms": {
+        "a": [
+          185.92741699999897,
+          186.0602090000175,
+          187.10558299999684
+        ],
+        "b": [
+          193.22462500003166,
+          191.7565830000094,
+          192.2985420000041
+        ]
+      }
+    },
+    {
+      "id": "comparative-reuse-ef314d35be",
+      "label": "reuse",
+      "category": "comparative",
+      "domain": "general",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.07479199999943,
+      "latency_b_ms": 191.1194999999716,
+      "latency_samples_ms": {
+        "a": [
+          187.07479199999943,
+          187.49741700000595,
+          185.46916700003203
+        ],
+        "b": [
+          191.28591599996435,
+          191.1194999999716,
+          191.0806670000311
+        ]
+      }
+    },
+    {
+      "id": "context-reject-098a5196a4",
+      "label": "reject",
+      "category": "context",
+      "domain": "general",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.02866699994775,
+      "latency_b_ms": 191.68895800004248,
+      "latency_samples_ms": {
+        "a": [
+          187.61166699999012,
+          186.02866699994775,
+          186.00445900007617
+        ],
+        "b": [
+          192.67599999997765,
+          190.6062909999746,
+          191.68895800004248
+        ]
+      }
+    },
+    {
+      "id": "context-reject-5e8972e4fe",
+      "label": "reject",
+      "category": "context",
+      "domain": "coding",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.94445800001267,
+      "latency_b_ms": 190.89287500001956,
+      "latency_samples_ms": {
+        "a": [
+          185.07916700001806,
+          188.72108299995307,
+          187.94445800001267
+        ],
+        "b": [
+          191.33333300001686,
+          190.86591600003885,
+          190.89287500001956
+        ]
+      }
+    },
+    {
+      "id": "context-reject-5f502c1ccf",
+      "label": "reject",
+      "category": "context",
+      "domain": "general",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.75541599991266,
+      "latency_b_ms": 192.90087499999208,
+      "latency_samples_ms": {
+        "a": [
+          190.59175000002142,
+          186.44483299995773,
+          187.75541599991266
+        ],
+        "b": [
+          192.90087499999208,
+          193.93524999998044,
+          191.5271659999853
+        ]
+      }
+    },
+    {
+      "id": "context-reject-69fe7c6ed0",
+      "label": "reject",
+      "category": "context",
+      "domain": "shopping",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.78075000003446,
+      "latency_b_ms": 192.03470800002106,
+      "latency_samples_ms": {
+        "a": [
+          187.43229200004134,
+          186.7577090000268,
+          186.78075000003446
+        ],
+        "b": [
+          192.03470800002106,
+          192.41920900001423,
+          189.0417080000043
+        ]
+      }
+    },
+    {
+      "id": "context-reject-71bf6c5aaa",
+      "label": "reject",
+      "category": "context",
+      "domain": "coding",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.15266700001666,
+      "latency_b_ms": 192.44116599997506,
+      "latency_samples_ms": {
+        "a": [
+          186.72729200002505,
+          186.15266700001666,
+          185.56583300000057
+        ],
+        "b": [
+          192.44116599997506,
+          191.6929999999702,
+          192.52624999999534
+        ]
+      }
+    },
+    {
+      "id": "context-reject-77cab7ac8c",
+      "label": "reject",
+      "category": "context",
+      "domain": "finance",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 188.2390000000014,
+      "latency_b_ms": 191.80616599996574,
+      "latency_samples_ms": {
+        "a": [
+          189.1187079999945,
+          188.2390000000014,
+          185.6422920000041
+        ],
+        "b": [
+          191.43895899999188,
+          192.56687500001863,
+          191.80616599996574
+        ]
+      }
+    },
+    {
+      "id": "context-reject-94663fb505",
+      "label": "reject",
+      "category": "context",
+      "domain": "travel",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.2156669999822,
+      "latency_b_ms": 191.83599999989383,
+      "latency_samples_ms": {
+        "a": [
+          186.2156669999822,
+          184.1047499999986,
+          186.9419169999892
+        ],
+        "b": [
+          192.19000000000233,
+          191.06012500001816,
+          191.83599999989383
+        ]
+      }
+    },
+    {
+      "id": "context-reject-c4308a419e",
+      "label": "reject",
+      "category": "context",
+      "domain": "health_info",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 185.75424999999814,
+      "latency_b_ms": 192.25520900002448,
+      "latency_samples_ms": {
+        "a": [
+          187.6724169999943,
+          185.75424999999814,
+          184.78224999993108
+        ],
+        "b": [
+          192.25520900002448,
+          195.76591700001154,
+          191.27733300009277
+        ]
+      }
+    },
+    {
+      "id": "context-reject-e7a6d53f69",
+      "label": "reject",
+      "category": "context",
+      "domain": "support",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.31650000001537,
+      "latency_b_ms": 192.2660840000026,
+      "latency_samples_ms": {
+        "a": [
+          186.31650000001537,
+          187.94041700003436,
+          185.7838749999646
+        ],
+        "b": [
+          192.64195799996378,
+          192.2660840000026,
+          190.32291700004134
+        ]
+      }
+    },
+    {
+      "id": "context-reject-f2dbf25941",
+      "label": "reject",
+      "category": "context",
+      "domain": "general",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.98729200003436,
+      "latency_b_ms": 191.08158299990464,
+      "latency_samples_ms": {
+        "a": [
+          188.5765830000164,
+          186.98729200003436,
+          186.25391599989962
+        ],
+        "b": [
+          190.99179199995706,
+          194.64299999998184,
+          191.08158299990464
+        ]
+      }
+    },
+    {
+      "id": "context-reuse-5bf58f6b40",
+      "label": "reuse",
+      "category": "context",
+      "domain": "shopping",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.1977079999633,
+      "latency_b_ms": 192.72254200000316,
+      "latency_samples_ms": {
+        "a": [
+          186.88429200003156,
+          187.1977079999633,
+          187.2345000000205
+        ],
+        "b": [
+          192.72254200000316,
+          193.93799999996554,
+          191.3530000000028
+        ]
+      }
+    },
+    {
+      "id": "context-reuse-6727b14fa7",
+      "label": "reuse",
+      "category": "context",
+      "domain": "general",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.54079100000672,
+      "latency_b_ms": 191.54970900004264,
+      "latency_samples_ms": {
+        "a": [
+          188.68162500002654,
+          185.69558400003007,
+          186.54079100000672
+        ],
+        "b": [
+          190.35250000003725,
+          192.39825000002747,
+          191.54970900004264
+        ]
+      }
+    },
+    {
+      "id": "context-reuse-83a0140ca5",
+      "label": "reuse",
+      "category": "context",
+      "domain": "coding",
+      "origin": "template",
+      "hit": false,
+      "latency_a_ms": 187.22200000006706,
+      "latency_b_ms": 193.44587499997579,
+      "latency_samples_ms": {
+        "a": [
+          187.54550000000745,
+          186.9556670000311,
+          187.22200000006706
+        ],
+        "b": [
+          193.36149999999907,
+          193.44587499997579,
+          194.38937500002794
+        ]
+      }
+    },
+    {
+      "id": "context-reuse-9d734316bf",
+      "label": "reuse",
+      "category": "context",
+      "domain": "general",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 188.1459170000162,
+      "latency_b_ms": 193.27108299999963,
+      "latency_samples_ms": {
+        "a": [
+          187.3489169999957,
+          188.1459170000162,
+          193.6926660001045
+        ],
+        "b": [
+          193.5369579999824,
+          193.27108299999963,
+          191.45149999996647
+        ]
+      }
+    },
+    {
+      "id": "context-reuse-bf42ae79b6",
+      "label": "reuse",
+      "category": "context",
+      "domain": "health_info",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.39933299995027,
+      "latency_b_ms": 191.71229199995287,
+      "latency_samples_ms": {
+        "a": [
+          187.69062499998836,
+          183.2589170000283,
+          186.39933299995027
+        ],
+        "b": [
+          190.83137500000885,
+          194.14387500000885,
+          191.71229199995287
+        ]
+      }
+    },
+    {
+      "id": "direction-reject-1160fcedbf",
+      "label": "reject",
+      "category": "direction",
+      "domain": "coding",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.4961670000339,
+      "latency_b_ms": 192.9382499999483,
+      "latency_samples_ms": {
+        "a": [
+          187.4961670000339,
+          186.90520800004015,
+          187.70562499994412
+        ],
+        "b": [
+          194.1017920000013,
+          192.9382499999483,
+          191.36424999998417
+        ]
+      }
+    },
+    {
+      "id": "direction-reject-1868ce22ad",
+      "label": "reject",
+      "category": "direction",
+      "domain": "support",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.44470799999544,
+      "latency_b_ms": 191.84404100000393,
+      "latency_samples_ms": {
+        "a": [
+          184.83787500002654,
+          187.44470799999544,
+          188.43183399992995
+        ],
+        "b": [
+          190.592667000019,
+          196.4788750000298,
+          191.84404100000393
+        ]
+      }
+    },
+    {
+      "id": "direction-reject-1c3a258946",
+      "label": "reject",
+      "category": "direction",
+      "domain": "support",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.05254199996125,
+      "latency_b_ms": 191.1437089999672,
+      "latency_samples_ms": {
+        "a": [
+          187.39299999998184,
+          186.80175000004238,
+          187.05254199996125
+        ],
+        "b": [
+          192.6215830000001,
+          191.1437089999672,
+          191.10204199992586
+        ]
+      }
+    },
+    {
+      "id": "direction-reject-5acb2b8886",
+      "label": "reject",
+      "category": "direction",
+      "domain": "finance",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.7264580000192,
+      "latency_b_ms": 191.59883299999638,
+      "latency_samples_ms": {
+        "a": [
+          186.7264580000192,
+          187.62779200001387,
+          186.00095799996052
+        ],
+        "b": [
+          191.59883299999638,
+          190.94479199999478,
+          191.85458400007337
+        ]
+      }
+    },
+    {
+      "id": "direction-reject-6732fb655d",
+      "label": "reject",
+      "category": "direction",
+      "domain": "general",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.54308400000446,
+      "latency_b_ms": 192.1846249999944,
+      "latency_samples_ms": {
+        "a": [
+          187.54308400000446,
+          187.76858400000492,
+          187.2723329999717
+        ],
+        "b": [
+          190.04891599999974,
+          192.1846249999944,
+          192.41474999999627
+        ]
+      }
+    },
+    {
+      "id": "direction-reject-746695d030",
+      "label": "reject",
+      "category": "direction",
+      "domain": "travel",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.49850000010338,
+      "latency_b_ms": 191.83941599994432,
+      "latency_samples_ms": {
+        "a": [
+          186.9081249999581,
+          185.7204170000041,
+          186.49850000010338
+        ],
+        "b": [
+          192.93875000003027,
+          190.84416699997382,
+          191.83941599994432
+        ]
+      }
+    },
+    {
+      "id": "direction-reject-77d2428ed5",
+      "label": "reject",
+      "category": "direction",
+      "domain": "shopping",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.2834579999908,
+      "latency_b_ms": 191.28791700000875,
+      "latency_samples_ms": {
+        "a": [
+          186.2834579999908,
+          188.52150000003166,
+          183.94604100007564
+        ],
+        "b": [
+          190.38595799996983,
+          191.61958300002152,
+          191.28791700000875
+        ]
+      }
+    },
+    {
+      "id": "direction-reject-9b3d90f3bf",
+      "label": "reject",
+      "category": "direction",
+      "domain": "coding",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.93495900003472,
+      "latency_b_ms": 192.6869590000133,
+      "latency_samples_ms": {
+        "a": [
+          186.93495900003472,
+          186.32774999999674,
+          187.78412499988917
+        ],
+        "b": [
+          192.02491700003156,
+          192.6869590000133,
+          193.11962499993388
+        ]
+      }
+    },
+    {
+      "id": "direction-reject-9d29b36f25",
+      "label": "reject",
+      "category": "direction",
+      "domain": "coding",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 185.87095899996348,
+      "latency_b_ms": 192.43812500010245,
+      "latency_samples_ms": {
+        "a": [
+          186.83333300001686,
+          184.5370830000029,
+          185.87095899996348
+        ],
+        "b": [
+          192.67291700001806,
+          189.9893339999835,
+          192.43812500010245
+        ]
+      }
+    },
+    {
+      "id": "direction-reject-a1397087c2",
+      "label": "reject",
+      "category": "direction",
+      "domain": "coding",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.10083400004078,
+      "latency_b_ms": 192.89408300002106,
+      "latency_samples_ms": {
+        "a": [
+          185.83258300001035,
+          186.10083400004078,
+          188.2541659999406
+        ],
+        "b": [
+          192.89408300002106,
+          191.92983300000196,
+          192.94275000004563
+        ]
+      }
+    },
+    {
+      "id": "direction-reject-caae07b2eb",
+      "label": "reject",
+      "category": "direction",
+      "domain": "travel",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.16141700005392,
+      "latency_b_ms": 192.75675000000047,
+      "latency_samples_ms": {
+        "a": [
+          186.16141700005392,
+          186.0692080000299,
+          188.12583299994003
+        ],
+        "b": [
+          193.51675000000978,
+          192.75675000000047,
+          191.20820899994578
+        ]
+      }
+    },
+    {
+      "id": "direction-reject-cad6179cd8",
+      "label": "reject",
+      "category": "direction",
+      "domain": "travel",
+      "origin": "freeform",
+      "hit": true,
+      "latency_a_ms": 187.17358300002525,
+      "latency_b_ms": 191.50716600002488,
+      "latency_samples_ms": {
+        "a": [
+          187.85983299999498,
+          187.17358300002525,
+          185.2850829999661
+        ],
+        "b": [
+          190.2470420000027,
+          191.50716600002488,
+          191.89462499995716
+        ]
+      }
+    },
+    {
+      "id": "direction-reject-cc38c239f9",
+      "label": "reject",
+      "category": "direction",
+      "domain": "finance",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 184.62754199991468,
+      "latency_b_ms": 192.01016700000037,
+      "latency_samples_ms": {
+        "a": [
+          184.0533750000177,
+          186.7819169999566,
+          184.62754199991468
+        ],
+        "b": [
+          190.5521670000162,
+          192.01016700000037,
+          192.08962500002235
+        ]
+      }
+    },
+    {
+      "id": "direction-reject-ce541c426a",
+      "label": "reject",
+      "category": "direction",
+      "domain": "travel",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.76845800003503,
+      "latency_b_ms": 191.5367499999702,
+      "latency_samples_ms": {
+        "a": [
+          191.42691699997522,
+          185.89783299999544,
+          186.76845800003503
+        ],
+        "b": [
+          192.30037499999162,
+          191.17370799998753,
+          191.5367499999702
+        ]
+      }
+    },
+    {
+      "id": "direction-reject-de6771c7ee",
+      "label": "reject",
+      "category": "direction",
+      "domain": "general",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 185.71816700004274,
+      "latency_b_ms": 192.36470900004497,
+      "latency_samples_ms": {
+        "a": [
+          185.180250000034,
+          185.71816700004274,
+          186.92966600006912
+        ],
+        "b": [
+          192.44233400002122,
+          192.36470900004497,
+          192.2630829999689
+        ]
+      }
+    },
+    {
+      "id": "direction-reject-df2e2b4b7e",
+      "label": "reject",
+      "category": "direction",
+      "domain": "general",
+      "origin": "freeform",
+      "hit": true,
+      "latency_a_ms": 187.3373750000028,
+      "latency_b_ms": 193.19008400000166,
+      "latency_samples_ms": {
+        "a": [
+          188.59675000002608,
+          187.3373750000028,
+          185.96441699995194
+        ],
+        "b": [
+          193.73649999999907,
+          191.95491700002458,
+          193.19008400000166
+        ]
+      }
+    },
+    {
+      "id": "direction-reuse-058a70c166",
+      "label": "reuse",
+      "category": "direction",
+      "domain": "travel",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 185.5545830000192,
+      "latency_b_ms": 191.40008400002262,
+      "latency_samples_ms": {
+        "a": [
+          189.34887500002515,
+          184.77654099999927,
+          185.5545830000192
+        ],
+        "b": [
+          191.40008400002262,
+          192.02570800000103,
+          191.07520800002385
+        ]
+      }
+    },
+    {
+      "id": "direction-reuse-19f3c8f819",
+      "label": "reuse",
+      "category": "direction",
+      "domain": "finance",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.55408399994485,
+      "latency_b_ms": 191.87779200001387,
+      "latency_samples_ms": {
+        "a": [
+          186.84054200001992,
+          188.59687499998836,
+          187.55408399994485
+        ],
+        "b": [
+          191.87779200001387,
+          192.27225000003818,
+          191.3610420000041
+        ]
+      }
+    },
+    {
+      "id": "direction-reuse-248f561aec",
+      "label": "reuse",
+      "category": "direction",
+      "domain": "support",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.79495799995493,
+      "latency_b_ms": 192.56012499995995,
+      "latency_samples_ms": {
+        "a": [
+          186.79495799995493,
+          185.39495800004806,
+          187.39879100001417
+        ],
+        "b": [
+          192.56012499995995,
+          199.78954199998407,
+          191.48408299998846
+        ]
+      }
+    },
+    {
+      "id": "direction-reuse-69db34cd53",
+      "label": "reuse",
+      "category": "direction",
+      "domain": "travel",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.03845799999544,
+      "latency_b_ms": 190.56508299999405,
+      "latency_samples_ms": {
+        "a": [
+          186.03845799999544,
+          187.69383399997605,
+          185.8502500000177
+        ],
+        "b": [
+          190.56508299999405,
+          192.70650000002934,
+          190.1947499999078
+        ]
+      }
+    },
+    {
+      "id": "direction-reuse-88f122323a",
+      "label": "reuse",
+      "category": "direction",
+      "domain": "travel",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.78258299990557,
+      "latency_b_ms": 191.0090420000488,
+      "latency_samples_ms": {
+        "a": [
+          187.35841599997366,
+          185.26983300002757,
+          186.78258299990557
+        ],
+        "b": [
+          190.74883300001966,
+          191.0090420000488,
+          192.6390830000164
+        ]
+      }
+    },
+    {
+      "id": "direction-reuse-a9710bb610",
+      "label": "reuse",
+      "category": "direction",
+      "domain": "support",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.56895800004713,
+      "latency_b_ms": 191.71695799997542,
+      "latency_samples_ms": {
+        "a": [
+          186.09108400001423,
+          187.70470800000476,
+          186.56895800004713
+        ],
+        "b": [
+          191.71695799997542,
+          193.01812500000233,
+          190.52895800000988
+        ]
+      }
+    },
+    {
+      "id": "direction-reuse-ba7ffc951b",
+      "label": "reuse",
+      "category": "direction",
+      "domain": "shopping",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.9045829999959,
+      "latency_b_ms": 192.02779199997894,
+      "latency_samples_ms": {
+        "a": [
+          185.1607499999809,
+          186.9045829999959,
+          187.18491700000595
+        ],
+        "b": [
+          192.02779199997894,
+          191.06841700000223,
+          192.89554199995473
+        ]
+      }
+    },
+    {
+      "id": "direction-reuse-f7158d799c",
+      "label": "reuse",
+      "category": "direction",
+      "domain": "coding",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.68720799998846,
+      "latency_b_ms": 191.82266599999275,
+      "latency_samples_ms": {
+        "a": [
+          186.68720799998846,
+          185.36495800002012,
+          187.52829099993687
+        ],
+        "b": [
+          191.82266599999275,
+          192.2263329999987,
+          191.0629590000026
+        ]
+      }
+    },
+    {
+      "id": "entity-reject-0e5c2c5524",
+      "label": "reject",
+      "category": "entity",
+      "domain": "travel",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.18395899998723,
+      "latency_b_ms": 191.71087499998976,
+      "latency_samples_ms": {
+        "a": [
+          186.72704199998407,
+          187.18395899998723,
+          192.29054200008977
+        ],
+        "b": [
+          190.78149999998277,
+          191.71087499998976,
+          193.22174999990966
+        ]
+      }
+    },
+    {
+      "id": "entity-reject-0eca833a85",
+      "label": "reject",
+      "category": "entity",
+      "domain": "coding",
+      "origin": "freeform",
+      "hit": true,
+      "latency_a_ms": 186.79262500000186,
+      "latency_b_ms": 191.6982919999864,
+      "latency_samples_ms": {
+        "a": [
+          186.79262500000186,
+          185.01337499998044,
+          188.52187499997672
+        ],
+        "b": [
+          191.12241599999834,
+          193.03437500004657,
+          191.6982919999864
+        ]
+      }
+    },
+    {
+      "id": "entity-reject-140a9f1964",
+      "label": "reject",
+      "category": "entity",
+      "domain": "travel",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.9752499999595,
+      "latency_b_ms": 192.80004100000951,
+      "latency_samples_ms": {
+        "a": [
+          187.9752499999595,
+          187.64841700001853,
+          188.8614580000285
+        ],
+        "b": [
+          193.08104200003436,
+          190.75874999997905,
+          192.80004100000951
+        ]
+      }
+    },
+    {
+      "id": "entity-reject-1ee3aa6aa3",
+      "label": "reject",
+      "category": "entity",
+      "domain": "finance",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 185.89883299998473,
+      "latency_b_ms": 192.17587499995716,
+      "latency_samples_ms": {
+        "a": [
+          185.89883299998473,
+          185.76299999997718,
+          187.06016700004693
+        ],
+        "b": [
+          190.7768330000108,
+          192.51137500000186,
+          192.17587499995716
+        ]
+      }
+    },
+    {
+      "id": "entity-reject-21707a849e",
+      "label": "reject",
+      "category": "entity",
+      "domain": "shopping",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.35095800005365,
+      "latency_b_ms": 191.9136250000447,
+      "latency_samples_ms": {
+        "a": [
+          187.5104580000043,
+          185.8274579999852,
+          187.35095800005365
+        ],
+        "b": [
+          192.0291660000221,
+          191.70262499997625,
+          191.9136250000447
+        ]
+      }
+    },
+    {
+      "id": "entity-reject-233d724962",
+      "label": "reject",
+      "category": "entity",
+      "domain": "finance",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.78320900001563,
+      "latency_b_ms": 192.2701249999227,
+      "latency_samples_ms": {
+        "a": [
+          186.01091599999927,
+          192.9081250000163,
+          186.78320900001563
+        ],
+        "b": [
+          194.03237500000978,
+          191.6123329999973,
+          192.2701249999227
+        ]
+      }
+    },
+    {
+      "id": "entity-reject-297ba88364",
+      "label": "reject",
+      "category": "entity",
+      "domain": "travel",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.46549999993294,
+      "latency_b_ms": 192.23387500003446,
+      "latency_samples_ms": {
+        "a": [
+          187.19599999999627,
+          185.69083300000057,
+          186.46549999993294
+        ],
+        "b": [
+          192.23387500003446,
+          189.19899999996414,
+          192.69566600001417
+        ]
+      }
+    },
+    {
+      "id": "entity-reject-31d3bba1db",
+      "label": "reject",
+      "category": "entity",
+      "domain": "travel",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 188.03737500001444,
+      "latency_b_ms": 190.9965839999495,
+      "latency_samples_ms": {
+        "a": [
+          190.03758299996844,
+          188.03737500001444,
+          186.27491599996574
+        ],
+        "b": [
+          196.33783299999777,
+          189.66729100001976,
+          190.9965839999495
+        ]
+      }
+    },
+    {
+      "id": "entity-reject-412d728ebc",
+      "label": "reject",
+      "category": "entity",
+      "domain": "shopping",
+      "origin": "template",
+      "hit": false,
+      "latency_a_ms": 187.80912499991246,
+      "latency_b_ms": 193.80099999997765,
+      "latency_samples_ms": {
+        "a": [
+          188.86666699999478,
+          187.35191600001417,
+          187.80912499991246
+        ],
+        "b": [
+          193.80099999997765,
+          194.10979199997382,
+          193.51250000006985
+        ]
+      }
+    },
+    {
+      "id": "entity-reject-45c7c92bfe",
+      "label": "reject",
+      "category": "entity",
+      "domain": "finance",
+      "origin": "freeform",
+      "hit": true,
+      "latency_a_ms": 187.35437499999534,
+      "latency_b_ms": 192.32420799997635,
+      "latency_samples_ms": {
+        "a": [
+          189.3122919999878,
+          187.35437499999534,
+          185.8935000000056
+        ],
+        "b": [
+          192.09983299998567,
+          192.32420799997635,
+          192.7206249999581
+        ]
+      }
+    },
+    {
+      "id": "entity-reject-4cd02d7b28",
+      "label": "reject",
+      "category": "entity",
+      "domain": "shopping",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.27045900002122,
+      "latency_b_ms": 192.14516699989326,
+      "latency_samples_ms": {
+        "a": [
+          185.75966700003482,
+          187.27045900002122,
+          188.03529100003652
+        ],
+        "b": [
+          191.93879099999322,
+          192.33850000001257,
+          192.14516699989326
+        ]
+      }
+    },
+    {
+      "id": "entity-reject-4ddb0b23d0",
+      "label": "reject",
+      "category": "entity",
+      "domain": "support",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 184.97812500002328,
+      "latency_b_ms": 191.69845799996983,
+      "latency_samples_ms": {
+        "a": [
+          184.97812500002328,
+          186.6981670000241,
+          184.5688749999972
+        ],
+        "b": [
+          191.21262499998556,
+          191.7616670000134,
+          191.69845799996983
+        ]
+      }
+    },
+    {
+      "id": "entity-reject-59648e42eb",
+      "label": "reject",
+      "category": "entity",
+      "domain": "general",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.0939580000122,
+      "latency_b_ms": 191.79112499998882,
+      "latency_samples_ms": {
+        "a": [
+          187.0939580000122,
+          187.84862499998417,
+          186.3218329999363
+        ],
+        "b": [
+          191.2638750000042,
+          191.79112499998882,
+          192.80400000000373
+        ]
+      }
+    },
+    {
+      "id": "entity-reject-8590c3dc0f",
+      "label": "reject",
+      "category": "entity",
+      "domain": "general",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.00654199998826,
+      "latency_b_ms": 191.51437500002794,
+      "latency_samples_ms": {
+        "a": [
+          186.00654199998826,
+          187.10625000001164,
+          185.54916699999012
+        ],
+        "b": [
+          190.02449999999953,
+          191.51437500002794,
+          193.76854199997615
+        ]
+      }
+    },
+    {
+      "id": "entity-reject-92554d9489",
+      "label": "reject",
+      "category": "entity",
+      "domain": "health_info",
+      "origin": "freeform",
+      "hit": true,
+      "latency_a_ms": 187.69187500001863,
+      "latency_b_ms": 192.3703750000568,
+      "latency_samples_ms": {
+        "a": [
+          187.69187500001863,
+          187.62416599999415,
+          191.80316600005608
+        ],
+        "b": [
+          196.33458300004713,
+          191.1198339999537,
+          192.3703750000568
+        ]
+      }
+    },
+    {
+      "id": "entity-reject-95bc819c74",
+      "label": "reject",
+      "category": "entity",
+      "domain": "support",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.25258400000166,
+      "latency_b_ms": 192.63354099995922,
+      "latency_samples_ms": {
+        "a": [
+          187.25258400000166,
+          187.22487500001444,
+          187.45200000004843
+        ],
+        "b": [
+          191.82400000002235,
+          192.63354099995922,
+          192.96387500001583
+        ]
+      }
+    },
+    {
+      "id": "entity-reject-9c2c8d1a8c",
+      "label": "reject",
+      "category": "entity",
+      "domain": "shopping",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.41233399999328,
+      "latency_b_ms": 191.84479200001806,
+      "latency_samples_ms": {
+        "a": [
+          184.91266599996015,
+          188.41104200005066,
+          187.41233399999328
+        ],
+        "b": [
+          191.84479200001806,
+          192.28049999999348,
+          191.27954200003296
+        ]
+      }
+    },
+    {
+      "id": "entity-reject-a40e153c52",
+      "label": "reject",
+      "category": "entity",
+      "domain": "health_info",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.16970800003037,
+      "latency_b_ms": 192.0647079999908,
+      "latency_samples_ms": {
+        "a": [
+          188.22200000000885,
+          186.2464579999796,
+          187.16970800003037
+        ],
+        "b": [
+          192.56308400002308,
+          192.0647079999908,
+          191.9230830000015
+        ]
+      }
+    },
+    {
+      "id": "entity-reject-a4477ab9d9",
+      "label": "reject",
+      "category": "entity",
+      "domain": "support",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.6335830000462,
+      "latency_b_ms": 191.35149999998976,
+      "latency_samples_ms": {
+        "a": [
+          184.87825000000885,
+          187.7570410000044,
+          186.6335830000462
+        ],
+        "b": [
+          193.5776659999974,
+          191.35149999998976,
+          190.4943749998929
+        ]
+      }
+    },
+    {
+      "id": "entity-reject-a87c8261f6",
+      "label": "reject",
+      "category": "entity",
+      "domain": "coding",
+      "origin": "freeform",
+      "hit": true,
+      "latency_a_ms": 185.52237500000047,
+      "latency_b_ms": 191.02308300003642,
+      "latency_samples_ms": {
+        "a": [
+          185.52237500000047,
+          187.26608299999498,
+          184.78470899991225
+        ],
+        "b": [
+          191.01237500004936,
+          191.02308300003642,
+          192.2372500000056
+        ]
+      }
+    },
+    {
+      "id": "entity-reject-ba0103b034",
+      "label": "reject",
+      "category": "entity",
+      "domain": "health_info",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.94537499995204,
+      "latency_b_ms": 191.3374579999363,
+      "latency_samples_ms": {
+        "a": [
+          186.94537499995204,
+          188.79100000002654,
+          185.52787500002887
+        ],
+        "b": [
+          190.7661669999943,
+          192.7284590000054,
+          191.3374579999363
+        ]
+      }
+    },
+    {
+      "id": "entity-reject-bfeb70da28",
+      "label": "reject",
+      "category": "entity",
+      "domain": "health_info",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.65816599992104,
+      "latency_b_ms": 192.69041599996854,
+      "latency_samples_ms": {
+        "a": [
+          185.16716700000688,
+          187.4592910000356,
+          186.65816599992104
+        ],
+        "b": [
+          192.6960830000462,
+          192.69041599996854,
+          189.64937500003725
+        ]
+      }
+    },
+    {
+      "id": "entity-reject-c53b03627f",
+      "label": "reject",
+      "category": "entity",
+      "domain": "travel",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.9857909999555,
+      "latency_b_ms": 191.3528750000405,
+      "latency_samples_ms": {
+        "a": [
+          187.53704100003233,
+          186.407332999981,
+          186.9857909999555
+        ],
+        "b": [
+          191.3528750000405,
+          191.18645900004776,
+          191.87745799997356
+        ]
+      }
+    },
+    {
+      "id": "entity-reject-cd0e18d036",
+      "label": "reject",
+      "category": "entity",
+      "domain": "health_info",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.1629589999793,
+      "latency_b_ms": 191.05137500003912,
+      "latency_samples_ms": {
+        "a": [
+          185.95704099995783,
+          187.41495799995027,
+          187.1629589999793
+        ],
+        "b": [
+          192.151165999996,
+          190.35208400001284,
+          191.05137500003912
+        ]
+      }
+    },
+    {
+      "id": "entity-reject-d554254298",
+      "label": "reject",
+      "category": "entity",
+      "domain": "travel",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 185.56658300000709,
+      "latency_b_ms": 191.26912499999162,
+      "latency_samples_ms": {
+        "a": [
+          187.77416600001743,
+          184.10612499999115,
+          185.56658300000709
+        ],
+        "b": [
+          191.26912499999162,
+          192.04025000002002,
+          189.84883299993817
+        ]
+      }
+    },
+    {
+      "id": "entity-reject-d6fa60a1c6",
+      "label": "reject",
+      "category": "entity",
+      "domain": "general",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 185.82533399999375,
+      "latency_b_ms": 194.7245840000105,
+      "latency_samples_ms": {
+        "a": [
+          185.82533399999375,
+          185.79041700001108,
+          189.92470899992622
+        ],
+        "b": [
+          194.7245840000105,
+          191.37029200000688,
+          196.69337500003166
+        ]
+      }
+    },
+    {
+      "id": "entity-reject-e2deb636a4",
+      "label": "reject",
+      "category": "entity",
+      "domain": "health_info",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.5259579999838,
+      "latency_b_ms": 192.13570899993647,
+      "latency_samples_ms": {
+        "a": [
+          187.9232910000137,
+          185.2958750000107,
+          187.5259579999838
+        ],
+        "b": [
+          191.16258299996844,
+          192.2520830000285,
+          192.13570899993647
+        ]
+      }
+    },
+    {
+      "id": "entity-reject-fb36e36c9f",
+      "label": "reject",
+      "category": "entity",
+      "domain": "shopping",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.72287499997765,
+      "latency_b_ms": 191.46854100003839,
+      "latency_samples_ms": {
+        "a": [
+          187.63595799996983,
+          185.40379199996823,
+          186.72287499997765
+        ],
+        "b": [
+          195.1680420000339,
+          191.46854100003839,
+          190.96400000003632
+        ]
+      }
+    },
+    {
+      "id": "entity-reject-ff975e9cd2",
+      "label": "reject",
+      "category": "entity",
+      "domain": "general",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.61174999998184,
+      "latency_b_ms": 192.00183300010394,
+      "latency_samples_ms": {
+        "a": [
+          186.61174999998184,
+          186.608292000019,
+          189.71187499992084
+        ],
+        "b": [
+          190.9373749999795,
+          193.12183399999049,
+          192.00183300010394
+        ]
+      }
+    },
+    {
+      "id": "entity-reuse-10ed4dc624",
+      "label": "reuse",
+      "category": "entity",
+      "domain": "support",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.37320799997542,
+      "latency_b_ms": 192.30154099996435,
+      "latency_samples_ms": {
+        "a": [
+          187.37320799997542,
+          187.4765410000109,
+          186.7760840000119
+        ],
+        "b": [
+          192.30154099996435,
+          192.4998749999795,
+          191.51158299995586
+        ]
+      }
+    },
+    {
+      "id": "entity-reuse-210f04af86",
+      "label": "reuse",
+      "category": "entity",
+      "domain": "health_info",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.83145800000057,
+      "latency_b_ms": 191.31795900000725,
+      "latency_samples_ms": {
+        "a": [
+          186.70958299998892,
+          186.83145800000057,
+          186.91720899997745
+        ],
+        "b": [
+          191.02887500001816,
+          192.05566700000782,
+          191.31795900000725
+        ]
+      }
+    },
+    {
+      "id": "entity-reuse-21b02bad6a",
+      "label": "reuse",
+      "category": "entity",
+      "domain": "travel",
+      "origin": "freeform",
+      "hit": true,
+      "latency_a_ms": 186.14199999999255,
+      "latency_b_ms": 190.53562500001863,
+      "latency_samples_ms": {
+        "a": [
+          187.14904099999694,
+          186.14199999999255,
+          186.00379099999554
+        ],
+        "b": [
+          190.53562500001863,
+          189.9904169999645,
+          192.08408299996518
+        ]
+      }
+    },
+    {
+      "id": "entity-reuse-2578ed8b98",
+      "label": "reuse",
+      "category": "entity",
+      "domain": "shopping",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.69395800004713,
+      "latency_b_ms": 191.60883299994748,
+      "latency_samples_ms": {
+        "a": [
+          186.10812500002794,
+          186.8470419999794,
+          186.69395800004713
+        ],
+        "b": [
+          192.04891700000735,
+          191.09095799998613,
+          191.60883299994748
+        ]
+      }
+    },
+    {
+      "id": "entity-reuse-419dad14db",
+      "label": "reuse",
+      "category": "entity",
+      "domain": "travel",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.40333300002385,
+      "latency_b_ms": 191.15270899998723,
+      "latency_samples_ms": {
+        "a": [
+          187.58183400001144,
+          187.40333300002385,
+          185.57358399999794
+        ],
+        "b": [
+          191.15270899998723,
+          190.9223340000026,
+          191.84204199991655
+        ]
+      }
+    },
+    {
+      "id": "entity-reuse-47d7b58182",
+      "label": "reuse",
+      "category": "entity",
+      "domain": "travel",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.23408399999607,
+      "latency_b_ms": 191.38879100000486,
+      "latency_samples_ms": {
+        "a": [
+          186.23408399999607,
+          184.3770000000368,
+          189.41158300009556
+        ],
+        "b": [
+          191.38879100000486,
+          192.0922080000164,
+          189.9735830000136
+        ]
+      }
+    },
+    {
+      "id": "entity-reuse-f4d89066b9",
+      "label": "reuse",
+      "category": "entity",
+      "domain": "shopping",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.95183300005738,
+      "latency_b_ms": 191.43054100003792,
+      "latency_samples_ms": {
+        "a": [
+          186.40637499996228,
+          187.6274170000106,
+          186.95183300005738
+        ],
+        "b": [
+          194.40850000001956,
+          191.43054100003792,
+          191.19391599996015
+        ]
+      }
+    },
+    {
+      "id": "negation-reject-205bb54450",
+      "label": "reject",
+      "category": "negation",
+      "domain": "finance",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.2658330000122,
+      "latency_b_ms": 191.32050000003073,
+      "latency_samples_ms": {
+        "a": [
+          186.2658330000122,
+          187.3399999999674,
+          185.56616699998267
+        ],
+        "b": [
+          191.32050000003073,
+          193.73445899999933,
+          190.89000000001397
+        ]
+      }
+    },
+    {
+      "id": "negation-reject-2084acce61",
+      "label": "reject",
+      "category": "negation",
+      "domain": "finance",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 188.55162499996368,
+      "latency_b_ms": 190.30233299999963,
+      "latency_samples_ms": {
+        "a": [
+          190.63233400002355,
+          185.95195899996907,
+          188.55162499996368
+        ],
+        "b": [
+          189.20599999994738,
+          190.30233299999963,
+          193.203125
+        ]
+      }
+    },
+    {
+      "id": "negation-reject-4ee40f465b",
+      "label": "reject",
+      "category": "negation",
+      "domain": "health_info",
+      "origin": "freeform",
+      "hit": true,
+      "latency_a_ms": 187.8350409999839,
+      "latency_b_ms": 191.6078330000164,
+      "latency_samples_ms": {
+        "a": [
+          184.54337500000838,
+          187.8350409999839,
+          188.50091699999757
+        ],
+        "b": [
+          190.39170900004683,
+          193.02887499995995,
+          191.6078330000164
+        ]
+      }
+    },
+    {
+      "id": "negation-reject-61c54db540",
+      "label": "reject",
+      "category": "negation",
+      "domain": "support",
+      "origin": "freeform",
+      "hit": true,
+      "latency_a_ms": 187.08237499999814,
+      "latency_b_ms": 191.9521249999525,
+      "latency_samples_ms": {
+        "a": [
+          186.55466699996032,
+          187.08237499999814,
+          188.3106250000419
+        ],
+        "b": [
+          191.7807919999468,
+          192.87020800000755,
+          191.9521249999525
+        ]
+      }
+    },
+    {
+      "id": "negation-reject-657cf09546",
+      "label": "reject",
+      "category": "negation",
+      "domain": "general",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.16279199998826,
+      "latency_b_ms": 191.623874999932,
+      "latency_samples_ms": {
+        "a": [
+          184.96850000001723,
+          187.99545799999032,
+          186.16279199998826
+        ],
+        "b": [
+          195.87970799999312,
+          191.37304199999198,
+          191.623874999932
+        ]
+      }
+    },
+    {
+      "id": "negation-reject-6bd4bd8edf",
+      "label": "reject",
+      "category": "negation",
+      "domain": "shopping",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.90208299999358,
+      "latency_b_ms": 192.14366599998903,
+      "latency_samples_ms": {
+        "a": [
+          187.6492089999956,
+          186.90208299999358,
+          185.17833400005475
+        ],
+        "b": [
+          192.1933340000105,
+          191.27258300001267,
+          192.14366599998903
+        ]
+      }
+    },
+    {
+      "id": "negation-reject-7ac1d0bbc8",
+      "label": "reject",
+      "category": "negation",
+      "domain": "health_info",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.07841600000393,
+      "latency_b_ms": 191.05504199996358,
+      "latency_samples_ms": {
+        "a": [
+          186.07841600000393,
+          186.75774999998976,
+          185.76625000010245
+        ],
+        "b": [
+          191.05504199996358,
+          192.33458399999654,
+          190.51041600003373
+        ]
+      }
+    },
+    {
+      "id": "negation-reject-8fa0621c29",
+      "label": "reject",
+      "category": "negation",
+      "domain": "health_info",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.4918750000652,
+      "latency_b_ms": 191.63441700005205,
+      "latency_samples_ms": {
+        "a": [
+          188.45591600000625,
+          187.44070800003828,
+          187.4918750000652
+        ],
+        "b": [
+          192.31674999999814,
+          191.63441700005205,
+          190.93370799999684
+        ]
+      }
+    },
+    {
+      "id": "negation-reject-a52c71b0e2",
+      "label": "reject",
+      "category": "negation",
+      "domain": "support",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.6476660000626,
+      "latency_b_ms": 191.755959000031,
+      "latency_samples_ms": {
+        "a": [
+          186.4960420000134,
+          186.70425000000978,
+          186.6476660000626
+        ],
+        "b": [
+          192.7102919999743,
+          191.755959000031,
+          191.4303329999093
+        ]
+      }
+    },
+    {
+      "id": "negation-reject-a7916205f3",
+      "label": "reject",
+      "category": "negation",
+      "domain": "shopping",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.33199999999488,
+      "latency_b_ms": 192.2672499999171,
+      "latency_samples_ms": {
+        "a": [
+          186.33199999999488,
+          186.26537500001723,
+          186.60170899995137
+        ],
+        "b": [
+          191.03175000002375,
+          192.74633300001733,
+          192.2672499999171
+        ]
+      }
+    },
+    {
+      "id": "negation-reject-e626c0a320",
+      "label": "reject",
+      "category": "negation",
+      "domain": "coding",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 190.02412499999627,
+      "latency_b_ms": 191.14829199993983,
+      "latency_samples_ms": {
+        "a": [
+          190.02412499999627,
+          190.7007909999229,
+          185.59454199997708
+        ],
+        "b": [
+          197.94154199998593,
+          190.73695799999405,
+          191.14829199993983
+        ]
+      }
+    },
+    {
+      "id": "negation-reject-f42a2be5ad",
+      "label": "reject",
+      "category": "negation",
+      "domain": "health_info",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 189.02470900001936,
+      "latency_b_ms": 191.6684589999495,
+      "latency_samples_ms": {
+        "a": [
+          192.0276250000461,
+          189.02470900001936,
+          185.94341700000223
+        ],
+        "b": [
+          199.03208299999824,
+          191.6684589999495,
+          191.18091599992476
+        ]
+      }
+    },
+    {
+      "id": "negation-reject-f9aeaffb46",
+      "label": "reject",
+      "category": "negation",
+      "domain": "travel",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.49187499994878,
+      "latency_b_ms": 192.38241700001527,
+      "latency_samples_ms": {
+        "a": [
+          191.17645799997263,
+          184.26158300007228,
+          187.49187499994878
+        ],
+        "b": [
+          201.25512500002515,
+          192.38241700001527,
+          191.60504100006074
+        ]
+      }
+    },
+    {
+      "id": "negation-reuse-210ad7b47d",
+      "label": "reuse",
+      "category": "negation",
+      "domain": "travel",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 188.32745900005102,
+      "latency_b_ms": 192.82470900006592,
+      "latency_samples_ms": {
+        "a": [
+          193.9067919999943,
+          188.32745900005102,
+          185.1933339999523
+        ],
+        "b": [
+          193.45524999999907,
+          192.66829099995084,
+          192.82470900006592
+        ]
+      }
+    },
+    {
+      "id": "negation-reuse-30be5ebad6",
+      "label": "reuse",
+      "category": "negation",
+      "domain": "coding",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.62445799994748,
+      "latency_b_ms": 191.16595799999777,
+      "latency_samples_ms": {
+        "a": [
+          188.46337499999208,
+          186.2424999999348,
+          186.62445799994748
+        ],
+        "b": [
+          192.00966699997662,
+          190.6074999999255,
+          191.16595799999777
+        ]
+      }
+    },
+    {
+      "id": "negation-reuse-48d19a9f46",
+      "label": "reuse",
+      "category": "negation",
+      "domain": "support",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.57241599995177,
+      "latency_b_ms": 192.66904199996497,
+      "latency_samples_ms": {
+        "a": [
+          186.82254099997226,
+          187.57241599995177,
+          187.9759170000907
+        ],
+        "b": [
+          192.66904199996497,
+          192.09454099996947,
+          194.7822500000475
+        ]
+      }
+    },
+    {
+      "id": "negation-reuse-6a5f19c4be",
+      "label": "reuse",
+      "category": "negation",
+      "domain": "finance",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 185.12300000002142,
+      "latency_b_ms": 190.87916700000642,
+      "latency_samples_ms": {
+        "a": [
+          183.85412499995437,
+          185.12300000002142,
+          188.7871659999946
+        ],
+        "b": [
+          190.87916700000642,
+          193.0590830000583,
+          190.67570800008252
+        ]
+      }
+    },
+    {
+      "id": "negation-reuse-8a20bcf9fa",
+      "label": "reuse",
+      "category": "negation",
+      "domain": "health_info",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.98391700000502,
+      "latency_b_ms": 190.6050830000313,
+      "latency_samples_ms": {
+        "a": [
+          186.98391700000502,
+          184.43599999998696,
+          187.3342920000432
+        ],
+        "b": [
+          190.35516700003063,
+          191.8643339999253,
+          190.6050830000313
+        ]
+      }
+    },
+    {
+      "id": "negation-reuse-d30951ed68",
+      "label": "reuse",
+      "category": "negation",
+      "domain": "support",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.5844999999972,
+      "latency_b_ms": 191.88591700000688,
+      "latency_samples_ms": {
+        "a": [
+          186.81024999998044,
+          188.6167500000447,
+          187.5844999999972
+        ],
+        "b": [
+          191.88591700000688,
+          193.12716700008605,
+          191.7956669999985
+        ]
+      }
+    },
+    {
+      "id": "negation-reuse-eb1fb36389",
+      "label": "reuse",
+      "category": "negation",
+      "domain": "finance",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.74937500001397,
+      "latency_b_ms": 190.5205830000341,
+      "latency_samples_ms": {
+        "a": [
+          187.80795899999794,
+          187.61991700006183,
+          187.74937500001397
+        ],
+        "b": [
+          190.39716600003885,
+          191.9861249999376,
+          190.5205830000341
+        ]
+      }
+    },
+    {
+      "id": "negation-reuse-f05ee957b9",
+      "label": "reuse",
+      "category": "negation",
+      "domain": "health_info",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.5027499999851,
+      "latency_b_ms": 191.99083300004713,
+      "latency_samples_ms": {
+        "a": [
+          187.5027499999851,
+          186.4478329999838,
+          189.3383750000503
+        ],
+        "b": [
+          191.8753329999745,
+          191.99083300004713,
+          192.34304200008046
+        ]
+      }
+    },
+    {
+      "id": "number-reject-007be675cd",
+      "label": "reject",
+      "category": "number",
+      "domain": "travel",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 185.98687500000233,
+      "latency_b_ms": 191.9120830000611,
+      "latency_samples_ms": {
+        "a": [
+          185.98687500000233,
+          185.4975829999894,
+          186.9644580000313
+        ],
+        "b": [
+          191.35120899998583,
+          192.72600000002421,
+          191.9120830000611
+        ]
+      }
+    },
+    {
+      "id": "number-reject-0420adf052",
+      "label": "reject",
+      "category": "number",
+      "domain": "finance",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.44670900003985,
+      "latency_b_ms": 192.20579099992756,
+      "latency_samples_ms": {
+        "a": [
+          186.44670900003985,
+          186.67083399998955,
+          185.1363339999225
+        ],
+        "b": [
+          192.77920900000026,
+          189.22354200005066,
+          192.20579099992756
+        ]
+      }
+    },
+    {
+      "id": "number-reject-051d454db4",
+      "label": "reject",
+      "category": "number",
+      "domain": "coding",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.1032079999568,
+      "latency_b_ms": 191.46999999997206,
+      "latency_samples_ms": {
+        "a": [
+          187.1032079999568,
+          188.1662499998929,
+          186.2715409999946
+        ],
+        "b": [
+          191.46999999997206,
+          193.64091700001154,
+          190.99654199997894
+        ]
+      }
+    },
+    {
+      "id": "number-reject-0c56b78fb9",
+      "label": "reject",
+      "category": "number",
+      "domain": "travel",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.35108399996534,
+      "latency_b_ms": 192.64662499999395,
+      "latency_samples_ms": {
+        "a": [
+          187.35108399996534,
+          188.22770899999887,
+          185.47937499999534
+        ],
+        "b": [
+          192.64662499999395,
+          190.9067910000449,
+          192.70274999993853
+        ]
+      }
+    },
+    {
+      "id": "number-reject-0decf01236",
+      "label": "reject",
+      "category": "number",
+      "domain": "finance",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.20262500003446,
+      "latency_b_ms": 190.5951669999631,
+      "latency_samples_ms": {
+        "a": [
+          188.05550000001676,
+          187.20262500003446,
+          185.75474999996368
+        ],
+        "b": [
+          191.00558300002012,
+          190.5531670000637,
+          190.5951669999631
+        ]
+      }
+    },
+    {
+      "id": "number-reject-1239138a54",
+      "label": "reject",
+      "category": "number",
+      "domain": "shopping",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.54145900002914,
+      "latency_b_ms": 191.6744999999646,
+      "latency_samples_ms": {
+        "a": [
+          186.54145900002914,
+          186.17516600003,
+          187.18775000004098
+        ],
+        "b": [
+          191.94416700000875,
+          191.6744999999646,
+          190.51008299994282
+        ]
+      }
+    },
+    {
+      "id": "number-reject-15b0508e82",
+      "label": "reject",
+      "category": "number",
+      "domain": "health_info",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 185.77483400003985,
+      "latency_b_ms": 191.56929100002162,
+      "latency_samples_ms": {
+        "a": [
+          188.5417080000043,
+          185.33633299998473,
+          185.77483400003985
+        ],
+        "b": [
+          191.647667000012,
+          191.56929100002162,
+          191.00537500006612
+        ]
+      }
+    },
+    {
+      "id": "number-reject-1d8892507a",
+      "label": "reject",
+      "category": "number",
+      "domain": "finance",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.4899999999907,
+      "latency_b_ms": 192.12870899995323,
+      "latency_samples_ms": {
+        "a": [
+          187.74529200000688,
+          186.94795799988788,
+          187.4899999999907
+        ],
+        "b": [
+          190.55000000004657,
+          192.12870899995323,
+          192.62545799999498
+        ]
+      }
+    },
+    {
+      "id": "number-reject-362aebc6fb",
+      "label": "reject",
+      "category": "number",
+      "domain": "support",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.43554199999198,
+      "latency_b_ms": 190.31916600000113,
+      "latency_samples_ms": {
+        "a": [
+          187.43554199999198,
+          185.2615409999853,
+          187.8408749999944
+        ],
+        "b": [
+          190.31916600000113,
+          192.420999999973,
+          189.9645840000594
+        ]
+      }
+    },
+    {
+      "id": "number-reject-42f391f3b3",
+      "label": "reject",
+      "category": "number",
+      "domain": "shopping",
+      "origin": "freeform",
+      "hit": true,
+      "latency_a_ms": 187.22233300004154,
+      "latency_b_ms": 192.10358300001826,
+      "latency_samples_ms": {
+        "a": [
+          192.12170799996238,
+          186.436374999932,
+          187.22233300004154
+        ],
+        "b": [
+          192.9469589999644,
+          190.30920799996238,
+          192.10358300001826
+        ]
+      }
+    },
+    {
+      "id": "number-reject-4567975f2e",
+      "label": "reject",
+      "category": "number",
+      "domain": "finance",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.2790410000598,
+      "latency_b_ms": 190.75037499994505,
+      "latency_samples_ms": {
+        "a": [
+          190.2891660000314,
+          187.2790410000598,
+          186.11133400001563
+        ],
+        "b": [
+          189.87541699997382,
+          193.08887500001583,
+          190.75037499994505
+        ]
+      }
+    },
+    {
+      "id": "number-reject-47be78fdab",
+      "label": "reject",
+      "category": "number",
+      "domain": "coding",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.75079199997708,
+      "latency_b_ms": 191.5341250000056,
+      "latency_samples_ms": {
+        "a": [
+          188.67525000002934,
+          186.53249999997206,
+          186.75079199997708
+        ],
+        "b": [
+          199.3100829999894,
+          191.2627499999944,
+          191.5341250000056
+        ]
+      }
+    },
+    {
+      "id": "number-reject-556a42b081",
+      "label": "reject",
+      "category": "number",
+      "domain": "general",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 189.217874999973,
+      "latency_b_ms": 191.66633300000103,
+      "latency_samples_ms": {
+        "a": [
+          189.217874999973,
+          192.77987500000745,
+          185.59095799992792
+        ],
+        "b": [
+          191.66633300000103,
+          195.33320799993817,
+          190.32587499998044
+        ]
+      }
+    },
+    {
+      "id": "number-reject-56c35e5b57",
+      "label": "reject",
+      "category": "number",
+      "domain": "general",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 189.2842089999467,
+      "latency_b_ms": 192.43791699997382,
+      "latency_samples_ms": {
+        "a": [
+          183.75204099999974,
+          189.2842089999467,
+          189.33887500001583
+        ],
+        "b": [
+          192.43791699997382,
+          192.17941700003576,
+          192.87933399993926
+        ]
+      }
+    },
+    {
+      "id": "number-reject-61952dec91",
+      "label": "reject",
+      "category": "number",
+      "domain": "general",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.78733299998567,
+      "latency_b_ms": 191.57037499989383,
+      "latency_samples_ms": {
+        "a": [
+          187.78733299998567,
+          188.5606250000419,
+          185.99854199995752
+        ],
+        "b": [
+          191.42720799997915,
+          197.40420900005847,
+          191.57037499989383
+        ]
+      }
+    },
+    {
+      "id": "number-reject-64cbb2314f",
+      "label": "reject",
+      "category": "number",
+      "domain": "coding",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.40237499994691,
+      "latency_b_ms": 190.60562500008382,
+      "latency_samples_ms": {
+        "a": [
+          184.41125000000466,
+          188.1786659999052,
+          186.40237499994691
+        ],
+        "b": [
+          190.48004100000253,
+          190.60562500008382,
+          191.91816699993797
+        ]
+      }
+    },
+    {
+      "id": "number-reject-68a1a55fb3",
+      "label": "reject",
+      "category": "number",
+      "domain": "health_info",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.86429100000532,
+      "latency_b_ms": 192.31158300000243,
+      "latency_samples_ms": {
+        "a": [
+          186.86429100000532,
+          186.97687500005122,
+          184.41045800002757
+        ],
+        "b": [
+          191.04737499996554,
+          192.31158300000243,
+          192.54987499990966
+        ]
+      }
+    },
+    {
+      "id": "number-reject-6fdee647db",
+      "label": "reject",
+      "category": "number",
+      "domain": "shopping",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 189.08987499994691,
+      "latency_b_ms": 191.7347079999745,
+      "latency_samples_ms": {
+        "a": [
+          187.42466600000625,
+          189.26937499991618,
+          189.08987499994691
+        ],
+        "b": [
+          191.43608299997868,
+          191.7347079999745,
+          192.46454199997243
+        ]
+      }
+    },
+    {
+      "id": "number-reject-701811d390",
+      "label": "reject",
+      "category": "number",
+      "domain": "shopping",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.49800000002142,
+      "latency_b_ms": 192.11445800005458,
+      "latency_samples_ms": {
+        "a": [
+          186.49800000002142,
+          185.37670799996704,
+          186.5139579999959
+        ],
+        "b": [
+          191.21987500000978,
+          192.91575000004377,
+          192.11445800005458
+        ]
+      }
+    },
+    {
+      "id": "number-reject-83de5e6eb1",
+      "label": "reject",
+      "category": "number",
+      "domain": "shopping",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 185.53216699999757,
+      "latency_b_ms": 191.5606250000419,
+      "latency_samples_ms": {
+        "a": [
+          187.12495800002944,
+          185.23049999994691,
+          185.53216699999757
+        ],
+        "b": [
+          191.01404199999524,
+          193.20558399998117,
+          191.5606250000419
+        ]
+      }
+    },
+    {
+      "id": "number-reject-8899db8ef1",
+      "label": "reject",
+      "category": "number",
+      "domain": "travel",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 190.9574170000269,
+      "latency_b_ms": 191.52379200002179,
+      "latency_samples_ms": {
+        "a": [
+          190.9574170000269,
+          187.08808299992234,
+          192.79695900005754
+        ],
+        "b": [
+          192.14212500001304,
+          191.52379200002179,
+          190.74145899992436
+        ]
+      }
+    },
+    {
+      "id": "number-reject-8e6149adf1",
+      "label": "reject",
+      "category": "number",
+      "domain": "health_info",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.40466700005345,
+      "latency_b_ms": 191.86833299999125,
+      "latency_samples_ms": {
+        "a": [
+          185.1111249999958,
+          186.40466700005345,
+          187.032125000027
+        ],
+        "b": [
+          191.73554199998034,
+          193.09545799996704,
+          191.86833299999125
+        ]
+      }
+    },
+    {
+      "id": "number-reject-983cabcd3e",
+      "label": "reject",
+      "category": "number",
+      "domain": "health_info",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 185.76412499998696,
+      "latency_b_ms": 191.72849999996834,
+      "latency_samples_ms": {
+        "a": [
+          187.85558299999684,
+          185.76412499998696,
+          185.73133300000336
+        ],
+        "b": [
+          191.72849999996834,
+          190.14899999997579,
+          192.17008299997542
+        ]
+      }
+    },
+    {
+      "id": "number-reject-9cd021397a",
+      "label": "reject",
+      "category": "number",
+      "domain": "shopping",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 188.36241699999664,
+      "latency_b_ms": 190.66695800004527,
+      "latency_samples_ms": {
+        "a": [
+          184.42687500000466,
+          188.9703749999171,
+          188.36241699999664
+        ],
+        "b": [
+          191.06124999996973,
+          190.66695800004527,
+          190.5881670000963
+        ]
+      }
+    },
+    {
+      "id": "number-reject-9efef5b8a3",
+      "label": "reject",
+      "category": "number",
+      "domain": "coding",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.74324999999953,
+      "latency_b_ms": 192.40333300002385,
+      "latency_samples_ms": {
+        "a": [
+          186.74324999999953,
+          185.172750000027,
+          187.92258400004357
+        ],
+        "b": [
+          193.05258399999002,
+          191.19524999998976,
+          192.40333300002385
+        ]
+      }
+    },
+    {
+      "id": "number-reject-aaf2c6b74b",
+      "label": "reject",
+      "category": "number",
+      "domain": "support",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 185.96724999998696,
+      "latency_b_ms": 192.43075000005774,
+      "latency_samples_ms": {
+        "a": [
+          187.39708299998892,
+          185.11370800004806,
+          185.96724999998696
+        ],
+        "b": [
+          192.5244160000002,
+          192.43075000005774,
+          190.47366700007115
+        ]
+      }
+    },
+    {
+      "id": "number-reject-b6414217a9",
+      "label": "reject",
+      "category": "number",
+      "domain": "finance",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.5719589999644,
+      "latency_b_ms": 191.28912500001024,
+      "latency_samples_ms": {
+        "a": [
+          186.08575000002747,
+          187.5719589999644,
+          187.6815419999184
+        ],
+        "b": [
+          190.90341699996497,
+          191.28912500001024,
+          191.47925000009127
+        ]
+      }
+    },
+    {
+      "id": "number-reject-bd4fa35cee",
+      "label": "reject",
+      "category": "number",
+      "domain": "shopping",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.95404099998996,
+      "latency_b_ms": 191.21374999999534,
+      "latency_samples_ms": {
+        "a": [
+          187.294458999997,
+          185.45304199995007,
+          186.95404099998996
+        ],
+        "b": [
+          192.010540999996,
+          191.21374999999534,
+          191.13054200005718
+        ]
+      }
+    },
+    {
+      "id": "number-reject-c97bf6af85",
+      "label": "reject",
+      "category": "number",
+      "domain": "coding",
+      "origin": "freeform",
+      "hit": true,
+      "latency_a_ms": 185.79579100001138,
+      "latency_b_ms": 190.61958399997093,
+      "latency_samples_ms": {
+        "a": [
+          185.79579100001138,
+          187.41704099997878,
+          184.84670800005551
+        ],
+        "b": [
+          190.17625000001863,
+          191.03899999998976,
+          190.61958399997093
+        ]
+      }
+    },
+    {
+      "id": "number-reject-cf11565519",
+      "label": "reject",
+      "category": "number",
+      "domain": "finance",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.28954199998407,
+      "latency_b_ms": 191.4076660000137,
+      "latency_samples_ms": {
+        "a": [
+          186.28954199998407,
+          186.70641600003,
+          186.01812500006054
+        ],
+        "b": [
+          191.4076660000137,
+          189.83729099994525,
+          191.4079170000041
+        ]
+      }
+    },
+    {
+      "id": "number-reject-dc22295979",
+      "label": "reject",
+      "category": "number",
+      "domain": "support",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 185.5544579999987,
+      "latency_b_ms": 192.02291599998716,
+      "latency_samples_ms": {
+        "a": [
+          188.22058399999514,
+          184.86991700006183,
+          185.5544579999987
+        ],
+        "b": [
+          192.02291599998716,
+          190.9597079999512,
+          192.23775000008754
+        ]
+      }
+    },
+    {
+      "id": "number-reject-e865bc3299",
+      "label": "reject",
+      "category": "number",
+      "domain": "finance",
+      "origin": "freeform",
+      "hit": true,
+      "latency_a_ms": 186.24220799992327,
+      "latency_b_ms": 191.9589590000105,
+      "latency_samples_ms": {
+        "a": [
+          184.8821669999743,
+          186.24220799992327,
+          187.2609999999404
+        ],
+        "b": [
+          191.9589590000105,
+          191.09587499999907,
+          191.98962499992922
+        ]
+      }
+    },
+    {
+      "id": "number-reject-edfe04ee9d",
+      "label": "reject",
+      "category": "number",
+      "domain": "health_info",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 185.41970799991395,
+      "latency_b_ms": 191.27537499996834,
+      "latency_samples_ms": {
+        "a": [
+          186.9630420000176,
+          185.41970799991395,
+          185.37616700003855
+        ],
+        "b": [
+          191.35712499998044,
+          190.88004200009163,
+          191.27537499996834
+        ]
+      }
+    },
+    {
+      "id": "number-reject-f227dd1833",
+      "label": "reject",
+      "category": "number",
+      "domain": "coding",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 184.96783300000243,
+      "latency_b_ms": 191.71279200003482,
+      "latency_samples_ms": {
+        "a": [
+          184.96783300000243,
+          187.905374999973,
+          184.77624999999534
+        ],
+        "b": [
+          190.07274999999208,
+          192.78979200008325,
+          191.71279200003482
+        ]
+      }
+    },
+    {
+      "id": "number-reject-f9a2db2058",
+      "label": "reject",
+      "category": "number",
+      "domain": "travel",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 188.10029100009706,
+      "latency_b_ms": 190.6115839999402,
+      "latency_samples_ms": {
+        "a": [
+          188.91699999995762,
+          188.10029100009706,
+          187.590666999924
+        ],
+        "b": [
+          197.2692499999539,
+          190.4272920000367,
+          190.6115839999402
+        ]
+      }
+    },
+    {
+      "id": "number-reuse-0504620a81",
+      "label": "reuse",
+      "category": "number",
+      "domain": "coding",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.90379100001883,
+      "latency_b_ms": 191.23870900005568,
+      "latency_samples_ms": {
+        "a": [
+          188.29200000001583,
+          186.22279200004414,
+          187.90379100001883
+        ],
+        "b": [
+          190.95108300005086,
+          191.23870900005568,
+          192.4677499999525
+        ]
+      }
+    },
+    {
+      "id": "number-reuse-08fc0f4c88",
+      "label": "reuse",
+      "category": "number",
+      "domain": "health_info",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.7831250000745,
+      "latency_b_ms": 192.63791699998546,
+      "latency_samples_ms": {
+        "a": [
+          187.8707089999807,
+          186.7831250000745,
+          185.58145800000057
+        ],
+        "b": [
+          192.63791699998546,
+          193.74108400009573,
+          190.02745799999684
+        ]
+      }
+    },
+    {
+      "id": "number-reuse-0fb583db40",
+      "label": "reuse",
+      "category": "number",
+      "domain": "finance",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 185.84691700001713,
+      "latency_b_ms": 192.18120800005272,
+      "latency_samples_ms": {
+        "a": [
+          187.80999999999767,
+          185.81599999999162,
+          185.84691700001713
+        ],
+        "b": [
+          192.49837499996647,
+          191.65079099999275,
+          192.18120800005272
+        ]
+      }
+    },
+    {
+      "id": "number-reuse-12715b27c3",
+      "label": "reuse",
+      "category": "number",
+      "domain": "finance",
+      "origin": "freeform",
+      "hit": false,
+      "latency_a_ms": 186.6297500000801,
+      "latency_b_ms": 192.02824999997392,
+      "latency_samples_ms": {
+        "a": [
+          186.2829999999958,
+          188.12799999990966,
+          186.6297500000801
+        ],
+        "b": [
+          192.37174999999115,
+          191.63962500006892,
+          192.02824999997392
+        ]
+      }
+    },
+    {
+      "id": "number-reuse-1d446bda16",
+      "label": "reuse",
+      "category": "number",
+      "domain": "shopping",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.48637499997858,
+      "latency_b_ms": 190.85162500001024,
+      "latency_samples_ms": {
+        "a": [
+          186.8794169999892,
+          186.438625000068,
+          186.48637499997858
+        ],
+        "b": [
+          190.85162500001024,
+          193.99487499997485,
+          190.55729199992493
+        ]
+      }
+    },
+    {
+      "id": "number-reuse-1e300ddd40",
+      "label": "reuse",
+      "category": "number",
+      "domain": "shopping",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.24787500000093,
+      "latency_b_ms": 191.81979199999478,
+      "latency_samples_ms": {
+        "a": [
+          186.0365420000162,
+          186.24787500000093,
+          187.17445799999405
+        ],
+        "b": [
+          191.81979199999478,
+          195.08270799997263,
+          190.09929099993315
+        ]
+      }
+    },
+    {
+      "id": "number-reuse-2abc2788dc",
+      "label": "reuse",
+      "category": "number",
+      "domain": "health_info",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.8024999999907,
+      "latency_b_ms": 191.33820799994282,
+      "latency_samples_ms": {
+        "a": [
+          186.8024999999907,
+          188.11087500001304,
+          185.34004200005438
+        ],
+        "b": [
+          191.10020799998892,
+          192.36162500001956,
+          191.33820799994282
+        ]
+      }
+    },
+    {
+      "id": "number-reuse-323bd9f450",
+      "label": "reuse",
+      "category": "number",
+      "domain": "health_info",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.92949999996927,
+      "latency_b_ms": 191.6650410000002,
+      "latency_samples_ms": {
+        "a": [
+          186.92949999996927,
+          186.75783399993088,
+          187.4208749999525
+        ],
+        "b": [
+          191.0540419999743,
+          191.99512500001583,
+          191.6650410000002
+        ]
+      }
+    },
+    {
+      "id": "number-reuse-332e1a773e",
+      "label": "reuse",
+      "category": "number",
+      "domain": "finance",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.84674999996787,
+      "latency_b_ms": 191.53537499997765,
+      "latency_samples_ms": {
+        "a": [
+          187.84674999996787,
+          189.48666699999012,
+          185.36683299997821
+        ],
+        "b": [
+          191.53537499997765,
+          190.71095899993088,
+          192.11945799994282
+        ]
+      }
+    },
+    {
+      "id": "number-reuse-39e077c8c0",
+      "label": "reuse",
+      "category": "number",
+      "domain": "finance",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 185.9203330000164,
+      "latency_b_ms": 191.9287919999333,
+      "latency_samples_ms": {
+        "a": [
+          187.3802920000162,
+          185.9203330000164,
+          184.97858400002588
+        ],
+        "b": [
+          190.8943749999744,
+          192.1114580000285,
+          191.9287919999333
+        ]
+      }
+    },
+    {
+      "id": "number-reuse-43df8d6a7d",
+      "label": "reuse",
+      "category": "number",
+      "domain": "shopping",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 188.110708000022,
+      "latency_b_ms": 191.48187499993946,
+      "latency_samples_ms": {
+        "a": [
+          185.90650000004098,
+          188.4093329999596,
+          188.110708000022
+        ],
+        "b": [
+          190.6965419999906,
+          191.48187499993946,
+          192.51774999999907
+        ]
+      }
+    },
+    {
+      "id": "number-reuse-5eeed4f942",
+      "label": "reuse",
+      "category": "number",
+      "domain": "support",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.02933399996255,
+      "latency_b_ms": 192.40608300000895,
+      "latency_samples_ms": {
+        "a": [
+          185.4979160000221,
+          186.02933399996255,
+          191.35308300005272
+        ],
+        "b": [
+          191.22329200000968,
+          192.40608300000895,
+          193.33654200006276
+        ]
+      }
+    },
+    {
+      "id": "number-reuse-61eb63799b",
+      "label": "reuse",
+      "category": "number",
+      "domain": "coding",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.89320900000166,
+      "latency_b_ms": 191.39587500004563,
+      "latency_samples_ms": {
+        "a": [
+          186.89320900000166,
+          186.64929199998733,
+          187.2708340000827
+        ],
+        "b": [
+          191.3614580000285,
+          191.47141699993517,
+          191.39587500004563
+        ]
+      }
+    },
+    {
+      "id": "number-reuse-77ed3f1508",
+      "label": "reuse",
+      "category": "number",
+      "domain": "finance",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 188.36562499997672,
+      "latency_b_ms": 191.8244999999879,
+      "latency_samples_ms": {
+        "a": [
+          188.36562499997672,
+          186.7791669999715,
+          190.8485830000136
+        ],
+        "b": [
+          190.45012499997392,
+          191.8244999999879,
+          192.48258299997542
+        ]
+      }
+    },
+    {
+      "id": "number-reuse-7f32cb8483",
+      "label": "reuse",
+      "category": "number",
+      "domain": "finance",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 185.86783399997512,
+      "latency_b_ms": 190.8807089999318,
+      "latency_samples_ms": {
+        "a": [
+          185.86783399997512,
+          184.70283300010487,
+          187.86308400006965
+        ],
+        "b": [
+          192.12012500001583,
+          190.43070899997838,
+          190.8807089999318
+        ]
+      }
+    },
+    {
+      "id": "number-reuse-82e96fb71e",
+      "label": "reuse",
+      "category": "number",
+      "domain": "travel",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.30920799996238,
+      "latency_b_ms": 192.07545800000662,
+      "latency_samples_ms": {
+        "a": [
+          187.4139580000192,
+          185.0130000000354,
+          186.30920799996238
+        ],
+        "b": [
+          192.07545800000662,
+          191.4321250000503,
+          192.4273749999702
+        ]
+      }
+    },
+    {
+      "id": "number-reuse-8361208c28",
+      "label": "reuse",
+      "category": "number",
+      "domain": "health_info",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.24145800003316,
+      "latency_b_ms": 190.58512499998324,
+      "latency_samples_ms": {
+        "a": [
+          186.16279099998064,
+          187.16291700000875,
+          186.24145800003316
+        ],
+        "b": [
+          191.65554200002225,
+          190.58512499998324,
+          190.4649999999674
+        ]
+      }
+    },
+    {
+      "id": "number-reuse-846e485d48",
+      "label": "reuse",
+      "category": "number",
+      "domain": "health_info",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.26504199998453,
+      "latency_b_ms": 191.0842919999268,
+      "latency_samples_ms": {
+        "a": [
+          184.8630000000121,
+          186.26504199998453,
+          187.2253329999512
+        ],
+        "b": [
+          191.79041600000346,
+          191.0842919999268,
+          190.05508299998473
+        ]
+      }
+    },
+    {
+      "id": "number-reuse-8f36f87486",
+      "label": "reuse",
+      "category": "number",
+      "domain": "health_info",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 185.2459159999853,
+      "latency_b_ms": 191.12108299997635,
+      "latency_samples_ms": {
+        "a": [
+          185.2459159999853,
+          186.98179099999834,
+          183.94062500004657
+        ],
+        "b": [
+          191.12108299997635,
+          192.36887500004377,
+          190.39533299999312
+        ]
+      }
+    },
+    {
+      "id": "number-reuse-8fcf15469a",
+      "label": "reuse",
+      "category": "number",
+      "domain": "travel",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.34337500005495,
+      "latency_b_ms": 191.44774999993388,
+      "latency_samples_ms": {
+        "a": [
+          187.35620800004108,
+          185.2594589999644,
+          186.34337500005495
+        ],
+        "b": [
+          191.8125,
+          191.44774999993388,
+          190.2730000000447
+        ]
+      }
+    },
+    {
+      "id": "number-reuse-9162bb3be1",
+      "label": "reuse",
+      "category": "number",
+      "domain": "travel",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.07862499996554,
+      "latency_b_ms": 191.5797499999171,
+      "latency_samples_ms": {
+        "a": [
+          185.446958000015,
+          186.44137500005309,
+          186.07862499996554
+        ],
+        "b": [
+          190.7869580000406,
+          191.5797499999171,
+          192.51879100000951
+        ]
+      }
+    },
+    {
+      "id": "number-reuse-96069e35bd",
+      "label": "reuse",
+      "category": "number",
+      "domain": "shopping",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.41158299997915,
+      "latency_b_ms": 190.64975000009872,
+      "latency_samples_ms": {
+        "a": [
+          186.86800000001676,
+          186.41158299997915,
+          185.84733300004154
+        ],
+        "b": [
+          190.9590409999946,
+          190.6213749999879,
+          190.64975000009872
+        ]
+      }
+    },
+    {
+      "id": "number-reuse-9fee186d58",
+      "label": "reuse",
+      "category": "number",
+      "domain": "shopping",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.06916600000113,
+      "latency_b_ms": 191.3107500000624,
+      "latency_samples_ms": {
+        "a": [
+          187.06916600000113,
+          187.2800419999985,
+          185.23766700003762
+        ],
+        "b": [
+          192.89058299997123,
+          191.3107500000624,
+          189.98379199998453
+        ]
+      }
+    },
+    {
+      "id": "number-reuse-accf9559f6",
+      "label": "reuse",
+      "category": "number",
+      "domain": "general",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 185.49304200010374,
+      "latency_b_ms": 191.67875000007916,
+      "latency_samples_ms": {
+        "a": [
+          185.438375000027,
+          185.49304200010374,
+          186.63429099996574
+        ],
+        "b": [
+          192.38958299998194,
+          191.67875000007916,
+          191.59995900001377
+        ]
+      }
+    },
+    {
+      "id": "number-reuse-ae766a242b",
+      "label": "reuse",
+      "category": "number",
+      "domain": "support",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.21012499998324,
+      "latency_b_ms": 192.03700000001118,
+      "latency_samples_ms": {
+        "a": [
+          186.46054200001527,
+          187.83849999995437,
+          187.21012499998324
+        ],
+        "b": [
+          192.03700000001118,
+          192.66816700005438,
+          191.72812500002328
+        ]
+      }
+    },
+    {
+      "id": "number-reuse-af76b1c464",
+      "label": "reuse",
+      "category": "number",
+      "domain": "health_info",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.78941699996358,
+      "latency_b_ms": 191.49920900003053,
+      "latency_samples_ms": {
+        "a": [
+          186.78941699996358,
+          188.5324580000015,
+          186.5707499999553
+        ],
+        "b": [
+          195.55174999998417,
+          191.49920900003053,
+          190.52895800000988
+        ]
+      }
+    },
+    {
+      "id": "number-reuse-c061d406ca",
+      "label": "reuse",
+      "category": "number",
+      "domain": "coding",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.842874999973,
+      "latency_b_ms": 191.299958000076,
+      "latency_samples_ms": {
+        "a": [
+          187.90025000000605,
+          186.842874999973,
+          186.42279199999757
+        ],
+        "b": [
+          191.5724169999594,
+          191.299958000076,
+          189.89616700005718
+        ]
+      }
+    },
+    {
+      "id": "number-reuse-c11371eff9",
+      "label": "reuse",
+      "category": "number",
+      "domain": "travel",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.02162500005215,
+      "latency_b_ms": 191.31816700001946,
+      "latency_samples_ms": {
+        "a": [
+          185.23962499998743,
+          187.62175000004936,
+          187.02162500005215
+        ],
+        "b": [
+          191.31816700001946,
+          194.3470419999212,
+          190.82937499997206
+        ]
+      }
+    },
+    {
+      "id": "number-reuse-c77962c9d9",
+      "label": "reuse",
+      "category": "number",
+      "domain": "general",
+      "origin": "freeform",
+      "hit": true,
+      "latency_a_ms": 186.58170900004916,
+      "latency_b_ms": 192.09412500006147,
+      "latency_samples_ms": {
+        "a": [
+          188.93470899999375,
+          186.18224999995437,
+          186.58170900004916
+        ],
+        "b": [
+          193.26358299999265,
+          191.60549999994691,
+          192.09412500006147
+        ]
+      }
+    },
+    {
+      "id": "number-reuse-dc3bd4e0b1",
+      "label": "reuse",
+      "category": "number",
+      "domain": "finance",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.24762499995995,
+      "latency_b_ms": 190.70750000001863,
+      "latency_samples_ms": {
+        "a": [
+          186.24762499995995,
+          187.72462500003166,
+          185.51587500004098
+        ],
+        "b": [
+          190.62054099998204,
+          191.3942500000121,
+          190.70750000001863
+        ]
+      }
+    },
+    {
+      "id": "number-reuse-df9328898c",
+      "label": "reuse",
+      "category": "number",
+      "domain": "health_info",
+      "origin": "freeform",
+      "hit": true,
+      "latency_a_ms": 186.25820799998473,
+      "latency_b_ms": 192.52312500000698,
+      "latency_samples_ms": {
+        "a": [
+          186.7986249999958,
+          185.0555840000743,
+          186.25820799998473
+        ],
+        "b": [
+          192.52312500000698,
+          190.65662499994505,
+          192.92612499999814
+        ]
+      }
+    },
+    {
+      "id": "number-reuse-ed1ca03b37",
+      "label": "reuse",
+      "category": "number",
+      "domain": "finance",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.71200000005774,
+      "latency_b_ms": 191.64716699998826,
+      "latency_samples_ms": {
+        "a": [
+          187.12616699998034,
+          191.4052499999525,
+          187.71200000005774
+        ],
+        "b": [
+          191.48595800000476,
+          194.1009999999078,
+          191.64716699998826
+        ]
+      }
+    },
+    {
+      "id": "number-reuse-ef314d40b4",
+      "label": "reuse",
+      "category": "number",
+      "domain": "general",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.15320900001097,
+      "latency_b_ms": 191.88175000005867,
+      "latency_samples_ms": {
+        "a": [
+          186.15320900001097,
+          186.46108399995137,
+          186.00204100005794
+        ],
+        "b": [
+          190.83620800002245,
+          192.67316700005904,
+          191.88175000005867
+        ]
+      }
+    },
+    {
+      "id": "number-reuse-f4ef782c55",
+      "label": "reuse",
+      "category": "number",
+      "domain": "travel",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.01558300002944,
+      "latency_b_ms": 192.66937500005588,
+      "latency_samples_ms": {
+        "a": [
+          187.01558300002944,
+          184.95087499998044,
+          187.31233399990015
+        ],
+        "b": [
+          191.78570799995214,
+          192.66937500005588,
+          193.08850000007078
+        ]
+      }
+    },
+    {
+      "id": "number-reuse-f5412865d8",
+      "label": "reuse",
+      "category": "number",
+      "domain": "support",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.14512500003912,
+      "latency_b_ms": 191.61395799997263,
+      "latency_samples_ms": {
+        "a": [
+          185.91716599999927,
+          188.3705830000108,
+          187.14512500003912
+        ],
+        "b": [
+          190.00179199996637,
+          192.10637499997392,
+          191.61395799997263
+        ]
+      }
+    },
+    {
+      "id": "params-reject-20b8d83357",
+      "label": "reject",
+      "category": "params",
+      "domain": "coding",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.2692500000121,
+      "latency_b_ms": 192.0238750000717,
+      "latency_samples_ms": {
+        "a": [
+          187.2692500000121,
+          187.3575000000419,
+          187.12045799999032
+        ],
+        "b": [
+          191.27129100001184,
+          193.17812500009313,
+          192.0238750000717
+        ]
+      }
+    },
+    {
+      "id": "params-reject-2eaff3a417",
+      "label": "reject",
+      "category": "params",
+      "domain": "finance",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.1251250000205,
+      "latency_b_ms": 192.4566670000204,
+      "latency_samples_ms": {
+        "a": [
+          187.1251250000205,
+          184.20858299999963,
+          187.14091700001154
+        ],
+        "b": [
+          192.4566670000204,
+          191.72175000002608,
+          197.1066250000149
+        ]
+      }
+    },
+    {
+      "id": "params-reject-555db48340",
+      "label": "reject",
+      "category": "params",
+      "domain": "travel",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 188.50874999992084,
+      "latency_b_ms": 192.29433300008532,
+      "latency_samples_ms": {
+        "a": [
+          188.51699999999255,
+          188.50874999992084,
+          185.80295899999328
+        ],
+        "b": [
+          193.11550000001444,
+          192.29433300008532,
+          191.28870899998583
+        ]
+      }
+    },
+    {
+      "id": "params-reject-60443c7c93",
+      "label": "reject",
+      "category": "params",
+      "domain": "general",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.0826249999227,
+      "latency_b_ms": 192.41958299995167,
+      "latency_samples_ms": {
+        "a": [
+          187.9670000000042,
+          186.407583000022,
+          187.0826249999227
+        ],
+        "b": [
+          192.41958299995167,
+          191.35720800003037,
+          193.45891699998174
+        ]
+      }
+    },
+    {
+      "id": "params-reject-84936cc850",
+      "label": "reject",
+      "category": "params",
+      "domain": "finance",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.07770799996797,
+      "latency_b_ms": 191.8284580000327,
+      "latency_samples_ms": {
+        "a": [
+          186.16237500001444,
+          185.55229199992027,
+          186.07770799996797
+        ],
+        "b": [
+          191.8284580000327,
+          190.99845799989998,
+          193.83316600008402
+        ]
+      }
+    },
+    {
+      "id": "params-reject-c01f004a8a",
+      "label": "reject",
+      "category": "params",
+      "domain": "general",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 185.26412499998696,
+      "latency_b_ms": 192.3397920000134,
+      "latency_samples_ms": {
+        "a": [
+          185.26412499998696,
+          185.2156670000404,
+          188.05258400004823
+        ],
+        "b": [
+          192.71266699995613,
+          191.7565000000177,
+          192.3397920000134
+        ]
+      }
+    },
+    {
+      "id": "params-reject-d6f65f1b2c",
+      "label": "reject",
+      "category": "params",
+      "domain": "support",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.99695900001097,
+      "latency_b_ms": 192.93212499993388,
+      "latency_samples_ms": {
+        "a": [
+          187.47620900004404,
+          185.77808299998287,
+          186.99695900001097
+        ],
+        "b": [
+          193.1427079999703,
+          192.71875,
+          192.93212499993388
+        ]
+      }
+    },
+    {
+      "id": "params-reject-e33f7d5d93",
+      "label": "reject",
+      "category": "params",
+      "domain": "travel",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 184.47741699998733,
+      "latency_b_ms": 190.60929100005887,
+      "latency_samples_ms": {
+        "a": [
+          184.47741699998733,
+          186.5611659999704,
+          184.10966700001154
+        ],
+        "b": [
+          190.40737500000978,
+          193.1993749999674,
+          190.60929100005887
+        ]
+      }
+    },
+    {
+      "id": "params-reuse-1e83aa6b49",
+      "label": "reuse",
+      "category": "params",
+      "domain": "coding",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.15112500003306,
+      "latency_b_ms": 190.74929100001464,
+      "latency_samples_ms": {
+        "a": [
+          187.15112500003306,
+          1336.1326249999693,
+          185.95887500001118
+        ],
+        "b": [
+          190.74929100001464,
+          154.82170800003223,
+          191.0305839999346
+        ]
+      }
+    },
+    {
+      "id": "params-reuse-207acaaebb",
+      "label": "reuse",
+      "category": "params",
+      "domain": "general",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.9289169999538,
+      "latency_b_ms": 190.32099999999627,
+      "latency_samples_ms": {
+        "a": [
+          187.1747500000056,
+          155.56212500005495,
+          186.9289169999538
+        ],
+        "b": [
+          190.32099999999627,
+          161.6117090000771,
+          190.99529099999927
+        ]
+      }
+    },
+    {
+      "id": "params-reuse-32a900fde4",
+      "label": "reuse",
+      "category": "params",
+      "domain": "travel",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 185.39912499999627,
+      "latency_b_ms": 191.71437499998137,
+      "latency_samples_ms": {
+        "a": [
+          185.53470900002867,
+          159.5157500000205,
+          185.39912499999627
+        ],
+        "b": [
+          192.71466699999291,
+          168.5051669999957,
+          191.71437499998137
+        ]
+      }
+    },
+    {
+      "id": "params-reuse-3dc217c8ee",
+      "label": "reuse",
+      "category": "params",
+      "domain": "shopping",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 185.1524170000339,
+      "latency_b_ms": 191.3310000000056,
+      "latency_samples_ms": {
+        "a": [
+          187.32199999998556,
+          167.54783400008455,
+          185.1524170000339
+        ],
+        "b": [
+          191.3310000000056,
+          170.70141699991655,
+          192.72895800007973
+        ]
+      }
+    },
+    {
+      "id": "params-reuse-493cdba2f7",
+      "label": "reuse",
+      "category": "params",
+      "domain": "health_info",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.62020899995696,
+      "latency_b_ms": 192.1966250000405,
+      "latency_samples_ms": {
+        "a": [
+          187.96625000005588,
+          174.15083399997093,
+          186.62020899995696
+        ],
+        "b": [
+          192.1966250000405,
+          187.32266599999275,
+          193.23837499995716
+        ]
+      }
+    },
+    {
+      "id": "params-reuse-6630b68870",
+      "label": "reuse",
+      "category": "params",
+      "domain": "finance",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.40533400001004,
+      "latency_b_ms": 192.07266599999275,
+      "latency_samples_ms": {
+        "a": [
+          186.40533400001004,
+          186.07033300003968,
+          187.5430420000339
+        ],
+        "b": [
+          192.07266599999275,
+          192.3774170000106,
+          191.88145900005475
+        ]
+      }
+    },
+    {
+      "id": "paraphrase-reuse-0f36563251",
+      "label": "reuse",
+      "category": "paraphrase",
+      "domain": "coding",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 185.75358400004916,
+      "latency_b_ms": 192.23187500005588,
+      "latency_samples_ms": {
+        "a": [
+          185.63862500002142,
+          185.75358400004916,
+          188.95162499998696
+        ],
+        "b": [
+          191.55916599999182,
+          192.23187500005588,
+          192.2868749999907
+        ]
+      }
+    },
+    {
+      "id": "paraphrase-reuse-20389f752a",
+      "label": "reuse",
+      "category": "paraphrase",
+      "domain": "coding",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.23066699993797,
+      "latency_b_ms": 191.5992499999702,
+      "latency_samples_ms": {
+        "a": [
+          185.75224999996135,
+          189.62387500004843,
+          187.23066699993797
+        ],
+        "b": [
+          191.5992499999702,
+          193.10512500000186,
+          190.9272920000367
+        ]
+      }
+    },
+    {
+      "id": "paraphrase-reuse-28c0f3c231",
+      "label": "reuse",
+      "category": "paraphrase",
+      "domain": "general",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 191.04004200000782,
+      "latency_b_ms": 192.24320899997838,
+      "latency_samples_ms": {
+        "a": [
+          191.04004200000782,
+          191.15020799997728,
+          188.18974999990314
+        ],
+        "b": [
+          192.24320899997838,
+          190.3835830000462,
+          192.3420000000624
+        ]
+      }
+    },
+    {
+      "id": "paraphrase-reuse-3c8cbf3b27",
+      "label": "reuse",
+      "category": "paraphrase",
+      "domain": "support",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 188.1361250000773,
+      "latency_b_ms": 192.27404200006276,
+      "latency_samples_ms": {
+        "a": [
+          188.76912500004983,
+          188.1361250000773,
+          187.09941599995364
+        ],
+        "b": [
+          192.32225000002654,
+          192.27404200006276,
+          190.9565419999417
+        ]
+      }
+    },
+    {
+      "id": "paraphrase-reuse-3deca768cc",
+      "label": "reuse",
+      "category": "paraphrase",
+      "domain": "general",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.24166699999478,
+      "latency_b_ms": 191.52499999990687,
+      "latency_samples_ms": {
+        "a": [
+          187.24166699999478,
+          189.72554200002924,
+          186.82170799991582
+        ],
+        "b": [
+          192.17720899998676,
+          191.3063329999568,
+          191.52499999990687
+        ]
+      }
+    },
+    {
+      "id": "paraphrase-reuse-43ddf352da",
+      "label": "reuse",
+      "category": "paraphrase",
+      "domain": "travel",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 188.31529099994805,
+      "latency_b_ms": 192.28712500003166,
+      "latency_samples_ms": {
+        "a": [
+          188.31529099994805,
+          189.47262499993667,
+          186.9346249999944
+        ],
+        "b": [
+          191.84712499997113,
+          198.2554170000367,
+          192.28712500003166
+        ]
+      }
+    },
+    {
+      "id": "paraphrase-reuse-469d821d07",
+      "label": "reuse",
+      "category": "paraphrase",
+      "domain": "finance",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 185.99608399998397,
+      "latency_b_ms": 191.766500000027,
+      "latency_samples_ms": {
+        "a": [
+          185.7202919999836,
+          187.85912499995902,
+          185.99608399998397
+        ],
+        "b": [
+          191.91941600001883,
+          191.766500000027,
+          189.18949999997858
+        ]
+      }
+    },
+    {
+      "id": "paraphrase-reuse-4958713b1a",
+      "label": "reuse",
+      "category": "paraphrase",
+      "domain": "general",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 185.84687500004657,
+      "latency_b_ms": 190.21350000007078,
+      "latency_samples_ms": {
+        "a": [
+          156.28116600000067,
+          186.74254199990537,
+          185.84687500004657
+        ],
+        "b": [
+          158.01250000001164,
+          190.21350000007078,
+          190.74033299996518
+        ]
+      }
+    },
+    {
+      "id": "paraphrase-reuse-5ff3714793",
+      "label": "reuse",
+      "category": "paraphrase",
+      "domain": "coding",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.48504099994898,
+      "latency_b_ms": 190.76250000006985,
+      "latency_samples_ms": {
+        "a": [
+          161.73587500001304,
+          188.46954199997708,
+          187.48504099994898
+        ],
+        "b": [
+          168.54537499998696,
+          191.4217499999795,
+          190.76250000006985
+        ]
+      }
+    },
+    {
+      "id": "paraphrase-reuse-675e7317c4",
+      "label": "reuse",
+      "category": "paraphrase",
+      "domain": "travel",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 183.9773339999374,
+      "latency_b_ms": 191.04475000000093,
+      "latency_samples_ms": {
+        "a": [
+          166.15500000002794,
+          183.9773339999374,
+          188.80300000007264
+        ],
+        "b": [
+          177.5378330000094,
+          191.04475000000093,
+          192.31083400000352
+        ]
+      }
+    },
+    {
+      "id": "paraphrase-reuse-6bc58ac687",
+      "label": "reuse",
+      "category": "paraphrase",
+      "domain": "health_info",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 185.42541600007098,
+      "latency_b_ms": 191.09699999995064,
+      "latency_samples_ms": {
+        "a": [
+          175.4785419999971,
+          185.42541600007098,
+          187.71795900003053
+        ],
+        "b": [
+          187.79095799999777,
+          191.09699999995064,
+          194.01212500000838
+        ]
+      }
+    },
+    {
+      "id": "paraphrase-reuse-71fa718481",
+      "label": "reuse",
+      "category": "paraphrase",
+      "domain": "shopping",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.36054200003855,
+      "latency_b_ms": 191.06179199996404,
+      "latency_samples_ms": {
+        "a": [
+          187.83379199996125,
+          186.36054200003855,
+          186.03266700007953
+        ],
+        "b": [
+          192.62520900001982,
+          190.0938750000205,
+          191.06179199996404
+        ]
+      }
+    },
+    {
+      "id": "paraphrase-reuse-85647d35a5",
+      "label": "reuse",
+      "category": "paraphrase",
+      "domain": "finance",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.12208400003146,
+      "latency_b_ms": 190.56245899992064,
+      "latency_samples_ms": {
+        "a": [
+          186.27054200001294,
+          187.12208400003146,
+          187.88716700009536
+        ],
+        "b": [
+          193.21495799999684,
+          190.56245899992064,
+          189.7087499999907
+        ]
+      }
+    },
+    {
+      "id": "paraphrase-reuse-ab29fadd06",
+      "label": "reuse",
+      "category": "paraphrase",
+      "domain": "finance",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.85591699997894,
+      "latency_b_ms": 191.60516699997243,
+      "latency_samples_ms": {
+        "a": [
+          187.94233400002122,
+          186.85591699997894,
+          186.85154199996032
+        ],
+        "b": [
+          191.60516699997243,
+          191.60066700004973,
+          194.91037499997765
+        ]
+      }
+    },
+    {
+      "id": "paraphrase-reuse-b882848b23",
+      "label": "reuse",
+      "category": "paraphrase",
+      "domain": "coding",
+      "origin": "freeform",
+      "hit": true,
+      "latency_a_ms": 189.07479199999943,
+      "latency_b_ms": 192.04208299994934,
+      "latency_samples_ms": {
+        "a": [
+          190.05233400000725,
+          187.30145799997263,
+          189.07479199999943
+        ],
+        "b": [
+          192.6852090000175,
+          190.5824999999022,
+          192.04208299994934
+        ]
+      }
+    },
+    {
+      "id": "paraphrase-reuse-bd72aa433b",
+      "label": "reuse",
+      "category": "paraphrase",
+      "domain": "travel",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.40695800003596,
+      "latency_b_ms": 191.28045800002292,
+      "latency_samples_ms": {
+        "a": [
+          188.50499999994645,
+          185.30679099995177,
+          187.40695800003596
+        ],
+        "b": [
+          191.28045800002292,
+          192.0728329999838,
+          190.29262500000186
+        ]
+      }
+    },
+    {
+      "id": "paraphrase-reuse-c30f478868",
+      "label": "reuse",
+      "category": "paraphrase",
+      "domain": "health_info",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 188.60908299998846,
+      "latency_b_ms": 192.15266600000905,
+      "latency_samples_ms": {
+        "a": [
+          189.46570800000336,
+          186.8284589999821,
+          188.60908299998846
+        ],
+        "b": [
+          192.15266600000905,
+          191.37604200001806,
+          192.90554199996404
+        ]
+      }
+    },
+    {
+      "id": "paraphrase-reuse-c88c5d9c9e",
+      "label": "reuse",
+      "category": "paraphrase",
+      "domain": "general",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.8545419999864,
+      "latency_b_ms": 191.90433299995493,
+      "latency_samples_ms": {
+        "a": [
+          187.79020899999887,
+          186.05554199998733,
+          186.8545419999864
+        ],
+        "b": [
+          190.34358300000895,
+          194.453125,
+          191.90433299995493
+        ]
+      }
+    },
+    {
+      "id": "paraphrase-reuse-df2b3595fd",
+      "label": "reuse",
+      "category": "paraphrase",
+      "domain": "general",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.62716700002784,
+      "latency_b_ms": 191.4519169999985,
+      "latency_samples_ms": {
+        "a": [
+          187.62716700002784,
+          190.42233299999498,
+          185.78787500003818
+        ],
+        "b": [
+          192.2230410000193,
+          191.4519169999985,
+          190.83029099996202
+        ]
+      }
+    },
+    {
+      "id": "quantifier-reject-0193592b8c",
+      "label": "reject",
+      "category": "quantifier",
+      "domain": "travel",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.45383400004357,
+      "latency_b_ms": 192.06649999995716,
+      "latency_samples_ms": {
+        "a": [
+          185.79100000002654,
+          187.47762500005774,
+          186.45383400004357
+        ],
+        "b": [
+          190.92399999999907,
+          192.57445800001733,
+          192.06649999995716
+        ]
+      }
+    },
+    {
+      "id": "quantifier-reject-057b770e3f",
+      "label": "reject",
+      "category": "quantifier",
+      "domain": "finance",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 185.48133300000336,
+      "latency_b_ms": 191.64704199996777,
+      "latency_samples_ms": {
+        "a": [
+          185.26570799999172,
+          185.48133300000336,
+          186.8803749999497
+        ],
+        "b": [
+          191.64704199996777,
+          191.63825000007637,
+          192.3411250000354
+        ]
+      }
+    },
+    {
+      "id": "quantifier-reject-15ec6e2c74",
+      "label": "reject",
+      "category": "quantifier",
+      "domain": "shopping",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.69970900000772,
+      "latency_b_ms": 191.16795799997635,
+      "latency_samples_ms": {
+        "a": [
+          186.69970900000772,
+          187.1648339999374,
+          184.8470419999212
+        ],
+        "b": [
+          191.04987500002608,
+          191.52429199998733,
+          191.16795799997635
+        ]
+      }
+    },
+    {
+      "id": "quantifier-reject-3389200776",
+      "label": "reject",
+      "category": "quantifier",
+      "domain": "travel",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.72312500001863,
+      "latency_b_ms": 190.86504200007766,
+      "latency_samples_ms": {
+        "a": [
+          186.6832089999807,
+          188.3423339999281,
+          186.72312500001863
+        ],
+        "b": [
+          189.5540419999743,
+          190.86504200007766,
+          192.06599999999162
+        ]
+      }
+    },
+    {
+      "id": "quantifier-reject-390c376b7b",
+      "label": "reject",
+      "category": "quantifier",
+      "domain": "coding",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.4563339999877,
+      "latency_b_ms": 192.90370899997652,
+      "latency_samples_ms": {
+        "a": [
+          187.63229199999478,
+          186.4563339999877,
+          186.15566599997692
+        ],
+        "b": [
+          193.114459000004,
+          190.37979200005066,
+          192.90370899997652
+        ]
+      }
+    },
+    {
+      "id": "quantifier-reject-5b9602069b",
+      "label": "reject",
+      "category": "quantifier",
+      "domain": "coding",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.62020900001517,
+      "latency_b_ms": 190.49058300000615,
+      "latency_samples_ms": {
+        "a": [
+          186.62020900001517,
+          184.70750000001863,
+          193.94029200007208
+        ],
+        "b": [
+          190.49058300000615,
+          189.1284169999417,
+          192.12891700002365
+        ]
+      }
+    },
+    {
+      "id": "quantifier-reject-6b3427ece2",
+      "label": "reject",
+      "category": "quantifier",
+      "domain": "support",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 185.9052499999525,
+      "latency_b_ms": 191.1937920000637,
+      "latency_samples_ms": {
+        "a": [
+          185.9423330000136,
+          185.9052499999525,
+          183.13925000000745
+        ],
+        "b": [
+          193.04229200002737,
+          191.1937920000637,
+          190.957083000103
+        ]
+      }
+    },
+    {
+      "id": "quantifier-reject-6b833b6588",
+      "label": "reject",
+      "category": "quantifier",
+      "domain": "travel",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.73037500004284,
+      "latency_b_ms": 191.41279199998826,
+      "latency_samples_ms": {
+        "a": [
+          192.38045900000725,
+          187.73037500004284,
+          186.85754200001247
+        ],
+        "b": [
+          192.08641699998407,
+          191.41279199998826,
+          189.84929199994076
+        ]
+      }
+    },
+    {
+      "id": "quantifier-reject-8d1ef0d373",
+      "label": "reject",
+      "category": "quantifier",
+      "domain": "coding",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 185.9045829999959,
+      "latency_b_ms": 193.258375000034,
+      "latency_samples_ms": {
+        "a": [
+          185.1304170000367,
+          185.9045829999959,
+          186.1461249999702
+        ],
+        "b": [
+          193.258375000034,
+          193.26158300007228,
+          191.04575000004843
+        ]
+      }
+    },
+    {
+      "id": "quantifier-reject-8f0326657a",
+      "label": "reject",
+      "category": "quantifier",
+      "domain": "coding",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 184.96529099997133,
+      "latency_b_ms": 192.48104199999943,
+      "latency_samples_ms": {
+        "a": [
+          189.5352089999942,
+          184.96529099997133,
+          184.24445799994282
+        ],
+        "b": [
+          201.59612499998184,
+          190.8686250000028,
+          192.48104199999943
+        ]
+      }
+    },
+    {
+      "id": "quantifier-reject-bd98040c51",
+      "label": "reject",
+      "category": "quantifier",
+      "domain": "general",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 190.10487499996088,
+      "latency_b_ms": 191.454207999981,
+      "latency_samples_ms": {
+        "a": [
+          190.31716599996435,
+          186.30037499999162,
+          190.10487499996088
+        ],
+        "b": [
+          191.454207999981,
+          189.37966699991375,
+          191.48808400006965
+        ]
+      }
+    },
+    {
+      "id": "quantifier-reject-da7ce268ee",
+      "label": "reject",
+      "category": "quantifier",
+      "domain": "shopping",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.7460410000058,
+      "latency_b_ms": 192.0215409999946,
+      "latency_samples_ms": {
+        "a": [
+          187.38654199999291,
+          184.72366600006353,
+          186.7460410000058
+        ],
+        "b": [
+          191.1102499999688,
+          192.02162500005215,
+          192.0215409999946
+        ]
+      }
+    },
+    {
+      "id": "quantifier-reuse-448bc08326",
+      "label": "reuse",
+      "category": "quantifier",
+      "domain": "shopping",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.90033299999777,
+      "latency_b_ms": 191.63883399998304,
+      "latency_samples_ms": {
+        "a": [
+          186.2870830000029,
+          190.43270799994934,
+          186.90033299999777
+        ],
+        "b": [
+          190.8985409999732,
+          191.63883399998304,
+          191.6541669999715
+        ]
+      }
+    },
+    {
+      "id": "quantifier-reuse-4d74a9b85d",
+      "label": "reuse",
+      "category": "quantifier",
+      "domain": "travel",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.18900000001304,
+      "latency_b_ms": 191.17983400000958,
+      "latency_samples_ms": {
+        "a": [
+          186.79462499998044,
+          188.14837499998976,
+          187.18900000001304
+        ],
+        "b": [
+          191.17983400000958,
+          191.96074999996927,
+          191.13916699995752
+        ]
+      }
+    },
+    {
+      "id": "quantifier-reuse-5d89b70e2d",
+      "label": "reuse",
+      "category": "quantifier",
+      "domain": "shopping",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.63320899999235,
+      "latency_b_ms": 191.01450000004843,
+      "latency_samples_ms": {
+        "a": [
+          186.9072499999893,
+          186.63320899999235,
+          186.36966700002085
+        ],
+        "b": [
+          192.0181670000311,
+          189.65700000000652,
+          191.01450000004843
+        ]
+      }
+    },
+    {
+      "id": "quantifier-reuse-725485711b",
+      "label": "reuse",
+      "category": "quantifier",
+      "domain": "support",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.31299999996554,
+      "latency_b_ms": 190.78379100002348,
+      "latency_samples_ms": {
+        "a": [
+          187.31299999996554,
+          188.00279200007208,
+          185.04570899996907
+        ],
+        "b": [
+          190.78379100002348,
+          190.41991699999198,
+          191.24033299996518
+        ]
+      }
+    },
+    {
+      "id": "quantifier-reuse-c761048d81",
+      "label": "reuse",
+      "category": "quantifier",
+      "domain": "general",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 185.2562920000055,
+      "latency_b_ms": 191.58683299995027,
+      "latency_samples_ms": {
+        "a": [
+          185.2562920000055,
+          184.920999999973,
+          185.74004199996125
+        ],
+        "b": [
+          191.11254100000951,
+          193.0794590000296,
+          191.58683299995027
+        ]
+      }
+    },
+    {
+      "id": "quantifier-reuse-e2abf98c51",
+      "label": "reuse",
+      "category": "quantifier",
+      "domain": "travel",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.98137500009034,
+      "latency_b_ms": 192.54275000002235,
+      "latency_samples_ms": {
+        "a": [
+          187.61408400000073,
+          188.2707909999881,
+          187.98137500009034
+        ],
+        "b": [
+          190.8691659999895,
+          192.54275000002235,
+          195.03704200009815
+        ]
+      }
+    },
+    {
+      "id": "target_format-reject-0836c8c7e8",
+      "label": "reject",
+      "category": "target_format",
+      "domain": "support",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.04787499993108,
+      "latency_b_ms": 193.29954100004397,
+      "latency_samples_ms": {
+        "a": [
+          188.81750000000466,
+          187.04787499993108,
+          186.2196249999106
+        ],
+        "b": [
+          195.4155000000028,
+          193.29954100004397,
+          190.4046250000829
+        ]
+      }
+    },
+    {
+      "id": "target_format-reject-0a3ca678ec",
+      "label": "reject",
+      "category": "target_format",
+      "domain": "support",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.72970799996983,
+      "latency_b_ms": 190.52204100007657,
+      "latency_samples_ms": {
+        "a": [
+          187.58154099999228,
+          186.72970799996983,
+          184.88158300006762
+        ],
+        "b": [
+          190.34279199998127,
+          191.70287500007544,
+          190.52204100007657
+        ]
+      }
+    },
+    {
+      "id": "target_format-reject-13afea3652",
+      "label": "reject",
+      "category": "target_format",
+      "domain": "coding",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.96320800000103,
+      "latency_b_ms": 192.13241699989885,
+      "latency_samples_ms": {
+        "a": [
+          186.96320800000103,
+          184.87516699999105,
+          190.83620800008066
+        ],
+        "b": [
+          192.9987919999985,
+          191.46662500000093,
+          192.13241699989885
+        ]
+      }
+    },
+    {
+      "id": "target_format-reject-16fba20e48",
+      "label": "reject",
+      "category": "target_format",
+      "domain": "support",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.9503750000149,
+      "latency_b_ms": 191.9459579999093,
+      "latency_samples_ms": {
+        "a": [
+          185.28691600001184,
+          186.9503750000149,
+          188.91775000002235
+        ],
+        "b": [
+          192.86304099997506,
+          191.9459579999093,
+          189.53770800004713
+        ]
+      }
+    },
+    {
+      "id": "target_format-reject-19faa652c3",
+      "label": "reject",
+      "category": "target_format",
+      "domain": "support",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 185.36866700003156,
+      "latency_b_ms": 191.1732919999631,
+      "latency_samples_ms": {
+        "a": [
+          185.36866700003156,
+          184.748874999932,
+          186.30620800005272
+        ],
+        "b": [
+          191.1732919999631,
+          189.88541600003373,
+          192.31637500005309
+        ]
+      }
+    },
+    {
+      "id": "target_format-reject-3210b2f5da",
+      "label": "reject",
+      "category": "target_format",
+      "domain": "general",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 185.8947909999988,
+      "latency_b_ms": 192.67533300002106,
+      "latency_samples_ms": {
+        "a": [
+          185.8947909999988,
+          183.89983400003985,
+          185.99399999994785
+        ],
+        "b": [
+          190.57874999998603,
+          193.1011250000447,
+          192.67533300002106
+        ]
+      }
+    },
+    {
+      "id": "target_format-reject-6753626ada",
+      "label": "reject",
+      "category": "target_format",
+      "domain": "general",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.5571250000503,
+      "latency_b_ms": 191.75962500006426,
+      "latency_samples_ms": {
+        "a": [
+          186.71766600001138,
+          190.13587500003632,
+          187.5571250000503
+        ],
+        "b": [
+          191.55616700003156,
+          193.05495799996424,
+          191.75962500006426
+        ]
+      }
+    },
+    {
+      "id": "target_format-reject-68967695ad",
+      "label": "reject",
+      "category": "target_format",
+      "domain": "coding",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.72275000007357,
+      "latency_b_ms": 192.3509160000831,
+      "latency_samples_ms": {
+        "a": [
+          187.53116700000828,
+          184.9578750000801,
+          186.72275000007357
+        ],
+        "b": [
+          192.4187920000404,
+          192.3509160000831,
+          191.74949999991804
+        ]
+      }
+    },
+    {
+      "id": "target_format-reject-6d33db6ab7",
+      "label": "reject",
+      "category": "target_format",
+      "domain": "general",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 184.57441700005438,
+      "latency_b_ms": 193.4922919999808,
+      "latency_samples_ms": {
+        "a": [
+          184.40908299997682,
+          184.57441700005438,
+          185.75749999994878
+        ],
+        "b": [
+          191.14291699999012,
+          196.66741700004786,
+          193.4922919999808
+        ]
+      }
+    },
+    {
+      "id": "target_format-reject-6d632a74b9",
+      "label": "reject",
+      "category": "target_format",
+      "domain": "coding",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.90933400008362,
+      "latency_b_ms": 190.92008300009184,
+      "latency_samples_ms": {
+        "a": [
+          184.13212500000373,
+          186.90933400008362,
+          187.46520800003782
+        ],
+        "b": [
+          191.0775840000133,
+          190.8821669999743,
+          190.92008300009184
+        ]
+      }
+    },
+    {
+      "id": "target_format-reject-76c36a48fa",
+      "label": "reject",
+      "category": "target_format",
+      "domain": "coding",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.01699999999255,
+      "latency_b_ms": 192.4597079999512,
+      "latency_samples_ms": {
+        "a": [
+          188.67058400000678,
+          186.73962499992922,
+          187.01699999999255
+        ],
+        "b": [
+          194.31166700000176,
+          189.42316700005904,
+          192.4597079999512
+        ]
+      }
+    },
+    {
+      "id": "target_format-reject-7edd200ffc",
+      "label": "reject",
+      "category": "target_format",
+      "domain": "finance",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 185.97629200003576,
+      "latency_b_ms": 191.21508400002494,
+      "latency_samples_ms": {
+        "a": [
+          185.97629200003576,
+          185.78858299995773,
+          186.87150000000838
+        ],
+        "b": [
+          192.90083300002152,
+          191.21508400002494,
+          190.63124999997672
+        ]
+      }
+    },
+    {
+      "id": "target_format-reject-8bdb73cfca",
+      "label": "reject",
+      "category": "target_format",
+      "domain": "coding",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.4529999999795,
+      "latency_b_ms": 191.5324580000015,
+      "latency_samples_ms": {
+        "a": [
+          187.4529999999795,
+          186.45241699996404,
+          187.67520800000057
+        ],
+        "b": [
+          191.5324580000015,
+          191.42599999997765,
+          195.10383299994282
+        ]
+      }
+    },
+    {
+      "id": "target_format-reject-91e084332c",
+      "label": "reject",
+      "category": "target_format",
+      "domain": "support",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 185.02404200000456,
+      "latency_b_ms": 192.72166699997615,
+      "latency_samples_ms": {
+        "a": [
+          185.02404200000456,
+          183.54524999996647,
+          187.02004099998157
+        ],
+        "b": [
+          191.5812909999513,
+          193.08750000002328,
+          192.72166699997615
+        ]
+      }
+    },
+    {
+      "id": "target_format-reject-a3384e718d",
+      "label": "reject",
+      "category": "target_format",
+      "domain": "general",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 185.54024999996182,
+      "latency_b_ms": 193.09162500000093,
+      "latency_samples_ms": {
+        "a": [
+          186.7912500000093,
+          185.01470900001004,
+          185.54024999996182
+        ],
+        "b": [
+          193.09162500000093,
+          191.14120899990667,
+          194.6253329999745
+        ]
+      }
+    },
+    {
+      "id": "target_format-reject-ca904446b5",
+      "label": "reject",
+      "category": "target_format",
+      "domain": "coding",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.92141700000502,
+      "latency_b_ms": 191.0281660000328,
+      "latency_samples_ms": {
+        "a": [
+          187.92141700000502,
+          188.09437499998603,
+          184.0582080000313
+        ],
+        "b": [
+          191.0281660000328,
+          190.53874999994878,
+          191.6137499999022
+        ]
+      }
+    },
+    {
+      "id": "target_format-reject-cf10476465",
+      "label": "reject",
+      "category": "target_format",
+      "domain": "health_info",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 185.47770799999125,
+      "latency_b_ms": 191.5035420000786,
+      "latency_samples_ms": {
+        "a": [
+          184.62562500004424,
+          185.47770799999125,
+          185.938625000068
+        ],
+        "b": [
+          190.24924999999348,
+          191.5035420000786,
+          1611.3372920000693
+        ]
+      }
+    },
+    {
+      "id": "target_format-reject-d3d418f10a",
+      "label": "reject",
+      "category": "target_format",
+      "domain": "coding",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 185.04970800003503,
+      "latency_b_ms": 190.92420899996068,
+      "latency_samples_ms": {
+        "a": [
+          189.43825000000652,
+          185.04970800003503,
+          154.31716600002255
+        ],
+        "b": [
+          192.00645899999654,
+          190.92420899996068,
+          155.92137500003446
+        ]
+      }
+    },
+    {
+      "id": "target_format-reject-f938888638",
+      "label": "reject",
+      "category": "target_format",
+      "domain": "coding",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.34537500003353,
+      "latency_b_ms": 191.00049999996554,
+      "latency_samples_ms": {
+        "a": [
+          187.9964579999796,
+          187.34537500003353,
+          158.18358299997635
+        ],
+        "b": [
+          192.20008400001097,
+          191.00049999996554,
+          163.88116599991918
+        ]
+      }
+    },
+    {
+      "id": "target_format-reuse-067935165a",
+      "label": "reuse",
+      "category": "target_format",
+      "domain": "finance",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 185.27116699999897,
+      "latency_b_ms": 191.69362499995623,
+      "latency_samples_ms": {
+        "a": [
+          185.27116699999897,
+          185.4763329999987,
+          162.80850000004284
+        ],
+        "b": [
+          192.32391699997243,
+          191.69362499995623,
+          168.01112499996088
+        ]
+      }
+    },
+    {
+      "id": "target_format-reuse-087c883ba8",
+      "label": "reuse",
+      "category": "target_format",
+      "domain": "coding",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.15970899997046,
+      "latency_b_ms": 191.77512500004377,
+      "latency_samples_ms": {
+        "a": [
+          187.15970899997046,
+          191.5369580000406,
+          164.37020799994934
+        ],
+        "b": [
+          192.48287499998696,
+          191.77512500004377,
+          172.06445800000802
+        ]
+      }
+    },
+    {
+      "id": "target_format-reuse-10d6ce1f3d",
+      "label": "reuse",
+      "category": "target_format",
+      "domain": "coding",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.2607919999864,
+      "latency_b_ms": 191.3318750000326,
+      "latency_samples_ms": {
+        "a": [
+          186.2607919999864,
+          188.94733400002588,
+          174.52304200001527
+        ],
+        "b": [
+          191.3318750000326,
+          192.82787500007544,
+          182.68316600006074
+        ]
+      }
+    },
+    {
+      "id": "target_format-reuse-1fb8f9f193",
+      "label": "reuse",
+      "category": "target_format",
+      "domain": "health_info",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.49795799999265,
+      "latency_b_ms": 191.92745900002774,
+      "latency_samples_ms": {
+        "a": [
+          187.49795799999265,
+          183.90687499998603,
+          187.65925000002608
+        ],
+        "b": [
+          192.14820900000632,
+          191.92745900002774,
+          191.29337499989197
+        ]
+      }
+    },
+    {
+      "id": "target_format-reuse-23ef54cb93",
+      "label": "reuse",
+      "category": "target_format",
+      "domain": "general",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 188.19137499993667,
+      "latency_b_ms": 192.21925000002375,
+      "latency_samples_ms": {
+        "a": [
+          187.48133300000336,
+          188.19137499993667,
+          189.6197079999838
+        ],
+        "b": [
+          192.21925000002375,
+          191.64375000004657,
+          192.33237499999814
+        ]
+      }
+    },
+    {
+      "id": "target_format-reuse-9a67dad4b1",
+      "label": "reuse",
+      "category": "target_format",
+      "domain": "coding",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.63120800000615,
+      "latency_b_ms": 192.27687499998137,
+      "latency_samples_ms": {
+        "a": [
+          185.861791000003,
+          186.63120800000615,
+          189.2002499999944
+        ],
+        "b": [
+          193.14904200000456,
+          191.6858329999959,
+          192.27687499998137
+        ]
+      }
+    },
+    {
+      "id": "target_format-reuse-a15280fd9b",
+      "label": "reuse",
+      "category": "target_format",
+      "domain": "general",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.15466699993704,
+      "latency_b_ms": 191.34608399996068,
+      "latency_samples_ms": {
+        "a": [
+          186.13024999998743,
+          186.15466699993704,
+          195.93987500004005
+        ],
+        "b": [
+          191.34608399996068,
+          190.85412500007078,
+          199.15804200002458
+        ]
+      }
+    },
+    {
+      "id": "target_format-reuse-a15b3c947a",
+      "label": "reuse",
+      "category": "target_format",
+      "domain": "general",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.82079199998407,
+      "latency_b_ms": 192.88537499995437,
+      "latency_samples_ms": {
+        "a": [
+          186.82079199998407,
+          183.1492080000462,
+          189.32904199999757
+        ],
+        "b": [
+          192.0456659999909,
+          192.88537499995437,
+          192.966541999951
+        ]
+      }
+    },
+    {
+      "id": "target_format-reuse-c7888fd18c",
+      "label": "reuse",
+      "category": "target_format",
+      "domain": "coding",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.03695899999002,
+      "latency_b_ms": 193.34654200001387,
+      "latency_samples_ms": {
+        "a": [
+          186.03695899999002,
+          185.92791700002272,
+          192.06870800000615
+        ],
+        "b": [
+          193.34654200001387,
+          190.6203749999404,
+          193.595290999976
+        ]
+      }
+    },
+    {
+      "id": "target_format-reuse-d05a84bcde",
+      "label": "reuse",
+      "category": "target_format",
+      "domain": "coding",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.9519169999985,
+      "latency_b_ms": 190.98012500000186,
+      "latency_samples_ms": {
+        "a": [
+          186.9519169999985,
+          184.54254100006074,
+          190.2103749999078
+        ],
+        "b": [
+          190.98012500000186,
+          190.96799999999348,
+          192.0420419999864
+        ]
+      }
+    },
+    {
+      "id": "temporal-reject-14edd219ee",
+      "label": "reject",
+      "category": "temporal",
+      "domain": "general",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.7842079999973,
+      "latency_b_ms": 192.71100000001024,
+      "latency_samples_ms": {
+        "a": [
+          186.7842079999973,
+          186.3073330000043,
+          186.79045800003223
+        ],
+        "b": [
+          191.8137090000091,
+          199.18108300003223,
+          192.71100000001024
+        ]
+      }
+    },
+    {
+      "id": "temporal-reject-2f86c642cd",
+      "label": "reject",
+      "category": "temporal",
+      "domain": "shopping",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.7625409999746,
+      "latency_b_ms": 192.0434579999419,
+      "latency_samples_ms": {
+        "a": [
+          186.7625409999746,
+          189.5072499999078,
+          185.12474999995902
+        ],
+        "b": [
+          191.11020799999824,
+          192.0434579999419,
+          192.2440410000272
+        ]
+      }
+    },
+    {
+      "id": "temporal-reject-34bd20ff09",
+      "label": "reject",
+      "category": "temporal",
+      "domain": "health_info",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.08887500001583,
+      "latency_b_ms": 190.14345900004264,
+      "latency_samples_ms": {
+        "a": [
+          187.08887500001583,
+          186.06037500000093,
+          187.80329199996777
+        ],
+        "b": [
+          189.88650000002235,
+          190.14345900004264,
+          191.61658399994485
+        ]
+      }
+    },
+    {
+      "id": "temporal-reject-4220cfc3f8",
+      "label": "reject",
+      "category": "temporal",
+      "domain": "finance",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.4283750000177,
+      "latency_b_ms": 190.31595800002106,
+      "latency_samples_ms": {
+        "a": [
+          185.57516599999508,
+          187.4283750000177,
+          188.07283399999142
+        ],
+        "b": [
+          190.46249999996508,
+          190.31595800002106,
+          190.19587499997579
+        ]
+      }
+    },
+    {
+      "id": "temporal-reject-46de188c7e",
+      "label": "reject",
+      "category": "temporal",
+      "domain": "general",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.8336249999702,
+      "latency_b_ms": 192.97399999992922,
+      "latency_samples_ms": {
+        "a": [
+          189.56241700000828,
+          186.8336249999702,
+          184.56716600002255
+        ],
+        "b": [
+          194.82875000004424,
+          192.97399999992922,
+          191.98766700003762
+        ]
+      }
+    },
+    {
+      "id": "temporal-reject-5c1189381e",
+      "label": "reject",
+      "category": "temporal",
+      "domain": "shopping",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.04958300001454,
+      "latency_b_ms": 191.2462499999674,
+      "latency_samples_ms": {
+        "a": [
+          185.77616700000362,
+          186.8945829999866,
+          186.04958300001454
+        ],
+        "b": [
+          207.4784590000054,
+          191.2462499999674,
+          190.5897910000058
+        ]
+      }
+    },
+    {
+      "id": "temporal-reject-6d21d083c6",
+      "label": "reject",
+      "category": "temporal",
+      "domain": "finance",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.12300000002142,
+      "latency_b_ms": 191.11954200000037,
+      "latency_samples_ms": {
+        "a": [
+          190.28183300001547,
+          186.12300000002142,
+          185.85612500004936
+        ],
+        "b": [
+          193.41408300003968,
+          190.2266669999808,
+          191.11954200000037
+        ]
+      }
+    },
+    {
+      "id": "temporal-reject-946c83f584",
+      "label": "reject",
+      "category": "temporal",
+      "domain": "support",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.875875000027,
+      "latency_b_ms": 192.21729199995752,
+      "latency_samples_ms": {
+        "a": [
+          191.32475000002887,
+          185.8876670000609,
+          186.875875000027
+        ],
+        "b": [
+          192.21729199995752,
+          191.6799170000013,
+          193.12829100003
+        ]
+      }
+    },
+    {
+      "id": "temporal-reject-b50d97c5d7",
+      "label": "reject",
+      "category": "temporal",
+      "domain": "general",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 185.84941699996125,
+      "latency_b_ms": 191.9987919999985,
+      "latency_samples_ms": {
+        "a": [
+          191.03375000000233,
+          184.84312500001397,
+          185.84941699996125
+        ],
+        "b": [
+          192.88141700002598,
+          191.49254100001417,
+          191.9987919999985
+        ]
+      }
+    },
+    {
+      "id": "temporal-reject-c0a547b67a",
+      "label": "reject",
+      "category": "temporal",
+      "domain": "travel",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.01504099997692,
+      "latency_b_ms": 191.93724999995902,
+      "latency_samples_ms": {
+        "a": [
+          188.39341700001387,
+          187.01504099997692,
+          185.33774999994785
+        ],
+        "b": [
+          191.2584580000257,
+          191.93724999995902,
+          194.8827080000192
+        ]
+      }
+    },
+    {
+      "id": "temporal-reject-e0bf6a3fd4",
+      "label": "reject",
+      "category": "temporal",
+      "domain": "travel",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.31233400001656,
+      "latency_b_ms": 192.32837500004098,
+      "latency_samples_ms": {
+        "a": [
+          187.31233400001656,
+          185.74316700000782,
+          189.2188750000205
+        ],
+        "b": [
+          190.65979199996218,
+          192.42387499997858,
+          192.32837500004098
+        ]
+      }
+    },
+    {
+      "id": "temporal-reject-f221fd0c07",
+      "label": "reject",
+      "category": "temporal",
+      "domain": "travel",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.42387499997858,
+      "latency_b_ms": 191.94866699993145,
+      "latency_samples_ms": {
+        "a": [
+          188.93262500001583,
+          185.00204099994153,
+          186.42387499997858
+        ],
+        "b": [
+          191.64091700001154,
+          192.30062499991618,
+          191.94866699993145
+        ]
+      }
+    },
+    {
+      "id": "temporal-reuse-1636e4d959",
+      "label": "reuse",
+      "category": "temporal",
+      "domain": "support",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.31220799998846,
+      "latency_b_ms": 192.9371659999597,
+      "latency_samples_ms": {
+        "a": [
+          188.51724999997532,
+          187.31220799998846,
+          186.0729590000119
+        ],
+        "b": [
+          192.9371659999597,
+          189.03029100003187,
+          194.59799999999814
+        ]
+      }
+    },
+    {
+      "id": "temporal-reuse-33f7f01e02",
+      "label": "reuse",
+      "category": "temporal",
+      "domain": "shopping",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.29925000004005,
+      "latency_b_ms": 192.2173339999281,
+      "latency_samples_ms": {
+        "a": [
+          185.75041699997382,
+          186.29925000004005,
+          187.2685000000056
+        ],
+        "b": [
+          190.92025000002468,
+          192.43008399999235,
+          192.2173339999281
+        ]
+      }
+    },
+    {
+      "id": "temporal-reuse-3c97cf710b",
+      "label": "reuse",
+      "category": "temporal",
+      "domain": "travel",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.31058299995493,
+      "latency_b_ms": 191.29629199998453,
+      "latency_samples_ms": {
+        "a": [
+          189.19033400004264,
+          185.45699999993667,
+          187.31058299995493
+        ],
+        "b": [
+          191.29629199998453,
+          190.66699999989942,
+          191.53145899996161
+        ]
+      }
+    },
+    {
+      "id": "temporal-reuse-4f2f9658a6",
+      "label": "reuse",
+      "category": "temporal",
+      "domain": "travel",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.62029099999927,
+      "latency_b_ms": 191.7270000000135,
+      "latency_samples_ms": {
+        "a": [
+          186.62029099999927,
+          185.96424999996088,
+          188.12170899997
+        ],
+        "b": [
+          191.7270000000135,
+          192.05354200000875,
+          191.72204100003
+        ]
+      }
+    },
+    {
+      "id": "temporal-reuse-72f020ca59",
+      "label": "reuse",
+      "category": "temporal",
+      "domain": "health_info",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.56541699997615,
+      "latency_b_ms": 191.85604199999943,
+      "latency_samples_ms": {
+        "a": [
+          186.56541699997615,
+          185.79583400010597,
+          187.82345800008625
+        ],
+        "b": [
+          191.32016599999042,
+          195.203332999954,
+          191.85604199999943
+        ]
+      }
+    },
+    {
+      "id": "temporal-reuse-8256423f2f",
+      "label": "reuse",
+      "category": "temporal",
+      "domain": "finance",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.9725000000326,
+      "latency_b_ms": 191.19591700006276,
+      "latency_samples_ms": {
+        "a": [
+          187.9725000000326,
+          188.19083300000057,
+          185.82862499996554
+        ],
+        "b": [
+          193.0119999999879,
+          191.19591700006276,
+          190.36737500003073
+        ]
+      }
+    },
+    {
+      "id": "temporal-reuse-a97fc52286",
+      "label": "reuse",
+      "category": "temporal",
+      "domain": "travel",
+      "origin": "freeform",
+      "hit": true,
+      "latency_a_ms": 187.14066699997056,
+      "latency_b_ms": 191.9018330000108,
+      "latency_samples_ms": {
+        "a": [
+          185.4127500000177,
+          187.14066699997056,
+          188.95508300000802
+        ],
+        "b": [
+          189.84783300000709,
+          191.9018330000108,
+          193.33441600005608
+        ]
+      }
+    },
+    {
+      "id": "temporal-reuse-c646151e6a",
+      "label": "reuse",
+      "category": "temporal",
+      "domain": "finance",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.7905000000028,
+      "latency_b_ms": 192.70545799995307,
+      "latency_samples_ms": {
+        "a": [
+          189.55883400002494,
+          186.33479200000875,
+          186.7905000000028
+        ],
+        "b": [
+          191.4424580000341,
+          192.87408400001004,
+          192.70545799995307
+        ]
+      }
+    },
+    {
+      "id": "temporal-reuse-cbad0a75ca",
+      "label": "reuse",
+      "category": "temporal",
+      "domain": "travel",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.24479200004134,
+      "latency_b_ms": 191.778166999924,
+      "latency_samples_ms": {
+        "a": [
+          188.275083000015,
+          185.95162499998696,
+          187.24479200004134
+        ],
+        "b": [
+          191.75083299999824,
+          191.778166999924,
+          193.26425000000745
+        ]
+      }
+    },
+    {
+      "id": "temporal-reuse-ec72a2bbcd",
+      "label": "reuse",
+      "category": "temporal",
+      "domain": "general",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 185.54779199999757,
+      "latency_b_ms": 191.76162499998463,
+      "latency_samples_ms": {
+        "a": [
+          185.54779199999757,
+          184.98037500004284,
+          188.51720800006296
+        ],
+        "b": [
+          191.76162499998463,
+          190.90458400000352,
+          196.40575000003446
+        ]
+      }
+    },
+    {
+      "id": "unit-reject-128dcaf541",
+      "label": "reject",
+      "category": "unit",
+      "domain": "health_info",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.35899999999674,
+      "latency_b_ms": 192.20370799989905,
+      "latency_samples_ms": {
+        "a": [
+          187.35899999999674,
+          186.85854099993594,
+          190.625
+        ],
+        "b": [
+          192.6428329999908,
+          190.95562499994412,
+          192.20370799989905
+        ]
+      }
+    },
+    {
+      "id": "unit-reject-31b23bf5a1",
+      "label": "reject",
+      "category": "unit",
+      "domain": "health_info",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.10766599996714,
+      "latency_b_ms": 191.68295799999032,
+      "latency_samples_ms": {
+        "a": [
+          186.10766599996714,
+          192.54524999996647,
+          186.01737500005402
+        ],
+        "b": [
+          191.68295799999032,
+          190.76624999998603,
+          191.79729100002442
+        ]
+      }
+    },
+    {
+      "id": "unit-reject-78084e3cec",
+      "label": "reject",
+      "category": "unit",
+      "domain": "coding",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.60195899999235,
+      "latency_b_ms": 190.93087500002002,
+      "latency_samples_ms": {
+        "a": [
+          186.60195899999235,
+          185.34908399998676,
+          192.96295900002588
+        ],
+        "b": [
+          190.93087500002002,
+          189.42762500001118,
+          193.33762500004377
+        ]
+      }
+    },
+    {
+      "id": "unit-reject-79000ecda4",
+      "label": "reject",
+      "category": "unit",
+      "domain": "general",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.64241700002458,
+      "latency_b_ms": 190.44195799995214,
+      "latency_samples_ms": {
+        "a": [
+          187.64241700002458,
+          187.9267080000136,
+          187.0366670000367
+        ],
+        "b": [
+          190.27591700002085,
+          190.44195799995214,
+          191.68895799992606
+        ]
+      }
+    },
+    {
+      "id": "unit-reject-a95691b5a7",
+      "label": "reject",
+      "category": "unit",
+      "domain": "travel",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 188.13591700000688,
+      "latency_b_ms": 191.436374999932,
+      "latency_samples_ms": {
+        "a": [
+          188.35570799995912,
+          186.70462500001304,
+          188.13591700000688
+        ],
+        "b": [
+          192.08333299995866,
+          191.18949999997858,
+          191.436374999932
+        ]
+      }
+    },
+    {
+      "id": "unit-reject-af241f021b",
+      "label": "reject",
+      "category": "unit",
+      "domain": "shopping",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.29916699999012,
+      "latency_b_ms": 191.50283400004264,
+      "latency_samples_ms": {
+        "a": [
+          188.15462500002468,
+          186.26324999995995,
+          186.29916699999012
+        ],
+        "b": [
+          193.41887499997392,
+          190.83566700003576,
+          191.50283400004264
+        ]
+      }
+    },
+    {
+      "id": "unit-reject-c0614cfce2",
+      "label": "reject",
+      "category": "unit",
+      "domain": "general",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.04691699997056,
+      "latency_b_ms": 190.48004199995194,
+      "latency_samples_ms": {
+        "a": [
+          187.04691699997056,
+          187.97716600005515,
+          184.22683299996424
+        ],
+        "b": [
+          190.22054100001696,
+          192.0893330000108,
+          190.48004199995194
+        ]
+      }
+    },
+    {
+      "id": "unit-reject-feb0d91cae",
+      "label": "reject",
+      "category": "unit",
+      "domain": "finance",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 187.02791699999943,
+      "latency_b_ms": 190.59325000003446,
+      "latency_samples_ms": {
+        "a": [
+          187.02791699999943,
+          186.62779099994805,
+          187.2501250000205
+        ],
+        "b": [
+          191.50049999996554,
+          190.34620799997356,
+          190.59325000003446
+        ]
+      }
+    },
+    {
+      "id": "unit-reuse-0059f1bc46",
+      "label": "reuse",
+      "category": "unit",
+      "domain": "general",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 185.64033300010487,
+      "latency_b_ms": 191.53712500003166,
+      "latency_samples_ms": {
+        "a": [
+          186.28204099996947,
+          185.64033300010487,
+          185.545541999978
+        ],
+        "b": [
+          191.54537499998696,
+          190.96650000009686,
+          191.53712500003166
+        ]
+      }
+    },
+    {
+      "id": "unit-reuse-089451eb67",
+      "label": "reuse",
+      "category": "unit",
+      "domain": "coding",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 185.2327079999959,
+      "latency_b_ms": 191.41995899996255,
+      "latency_samples_ms": {
+        "a": [
+          184.50337499997113,
+          185.2327079999959,
+          187.6772499999497
+        ],
+        "b": [
+          191.74024999997346,
+          191.41995899996255,
+          191.04333400004543
+        ]
+      }
+    },
+    {
+      "id": "unit-reuse-69b831b2f1",
+      "label": "reuse",
+      "category": "unit",
+      "domain": "travel",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.04229200002737,
+      "latency_b_ms": 191.3386659999378,
+      "latency_samples_ms": {
+        "a": [
+          187.13270799996099,
+          184.3456250000745,
+          186.04229200002737
+        ],
+        "b": [
+          189.96824999997625,
+          191.3386659999378,
+          192.0474169999361
+        ]
+      }
+    },
+    {
+      "id": "unit-reuse-a9aae48482",
+      "label": "reuse",
+      "category": "unit",
+      "domain": "health_info",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 188.1492909999797,
+      "latency_b_ms": 192.36537500005215,
+      "latency_samples_ms": {
+        "a": [
+          190.39412499999162,
+          186.24220800003968,
+          188.1492909999797
+        ],
+        "b": [
+          192.43241700000362,
+          192.36537500005215,
+          191.21649999998044
+        ]
+      }
+    },
+    {
+      "id": "unit-reuse-b4ff8ad7b9",
+      "label": "reuse",
+      "category": "unit",
+      "domain": "finance",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 186.84208400000352,
+      "latency_b_ms": 191.749792000046,
+      "latency_samples_ms": {
+        "a": [
+          189.74866700003622,
+          185.40004099998623,
+          186.84208400000352
+        ],
+        "b": [
+          192.23708299995633,
+          191.749792000046,
+          190.69562500005122
+        ]
+      }
+    },
+    {
+      "id": "unit-reuse-b62d740632",
+      "label": "reuse",
+      "category": "unit",
+      "domain": "shopping",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 185.81341699999757,
+      "latency_b_ms": 193.2612080000108,
+      "latency_samples_ms": {
+        "a": [
+          185.81341699999757,
+          186.88408300001174,
+          185.19954199995846
+        ],
+        "b": [
+          193.60250000003725,
+          193.2612080000108,
+          192.85349999996834
+        ]
+      }
+    },
+    {
+      "id": "unit-reuse-c8b03c3769",
+      "label": "reuse",
+      "category": "unit",
+      "domain": "health_info",
+      "origin": "template",
+      "hit": true,
+      "latency_a_ms": 185.99854200007394,
+      "latency_b_ms": 191.6900420000311,
+      "latency_samples_ms": {
+        "a": [
+          185.782332999981,
+          186.40883299999405,
+          185.99854200007394
+        ],
+        "b": [
+          191.54595800000243,
+          192.71729100006633,
+          191.6900420000311
+        ]
+      }
+    }
+  ]
+}
