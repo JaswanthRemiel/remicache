@@ -1,0 +1,50 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { MODELS, modelFile } from './models.js';
+import { createCrossEncoderVerifier, scoreFromLogits } from './verifier.js';
+
+describe('scoreFromLogits', () => {
+  it('binary models: sigmoid of the single logit, averaged over orders', () => {
+    expect(scoreFromLogits('binary', [0], 1)).toBeCloseTo(0.5);
+    expect(scoreFromLogits('binary', [10], 1)).toBeGreaterThan(0.99);
+    expect(scoreFromLogits('binary', [2, -2], 2)).toBeCloseTo(0.5);
+  });
+  it('NLI models: entailment probability, the minimum over both directions', () => {
+    // rows: [contradiction, entailment, neutral]
+    const entailsBoth = [-5, 5, -5, -5, 5, -5];
+    const contradicts = [5, -5, -5, -5, 5, -5];
+    expect(scoreFromLogits('nli', entailsBoth, 2, 1)).toBeGreaterThan(0.99);
+    expect(scoreFromLogits('nli', contradicts, 2, 1)).toBeLessThan(0.01);
+  });
+});
+
+describe('model registry', () => {
+  it('picks the ARM file on arm64 and the AVX2 file on x64, and fails closed elsewhere', () => {
+    const spec = MODELS['quora-distilroberta'];
+    expect(modelFile(spec, 'arm64')).toBe('model_qint8_arm64');
+    expect(modelFile(spec, 'x64')).toBe('model_quint8_avx2');
+    expect(() => modelFile(spec, 'ia32')).toThrow(/no model file/);
+  });
+  it('every model is pinned to a full commit and is at most 150 MB', () => {
+    for (const m of Object.values(MODELS)) {
+      expect(m.revision).toMatch(/^[0-9a-f]{40}$/);
+      expect(m.sizeMb).toBeLessThanOrEqual(150);
+    }
+  });
+});
+
+// Runs only where the model is already cached (locally after `bench verifier-scores`, and in CI,
+// which caches it). Never downloads in the unit test run.
+const cacheDir = join(import.meta.dirname, '..', '..', '..', '.cache', 'models');
+const cached = (key: keyof typeof MODELS) =>
+  existsSync(join(cacheDir, MODELS[key].id, 'onnx', `${modelFile(MODELS[key])}.onnx`));
+
+describe.skipIf(!cached('quora-distilroberta'))('real model (cached only)', () => {
+  it('scores a duplicate above a different question', async () => {
+    const v = await createCrossEncoderVerifier({ model: 'quora-distilroberta', cacheDir });
+    const same = await v.score('How do I learn Python?', 'What is the best way to learn Python?');
+    const diff = await v.score('How do I learn Python?', 'How do I learn Java?');
+    expect(same).toBeGreaterThan(diff);
+  });
+});

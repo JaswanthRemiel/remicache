@@ -38,7 +38,22 @@ candidates for v0.2.
 
 | `GPTCache/paraphrase-albert-onnx` (used by GPTCache's `Onnx()` default, M3) | MIT | Yes, HF card tags | ONNX export of `sentence-transformers/paraphrase-albert-small-v2` |
 
-ONNX availability of the cross-encoders is not yet checked (needed in M5).
+### M5 verifier candidates (checked 2026-11-29, before downloading)
+
+Licence and training data from each repo's model card metadata and README at the pinned commit.
+Every repo ships ONNX exports, including `onnx/model_qint8_arm64.onnx` (ARM) and
+`onnx/model_quint8_avx2.onnx` (x86 AVX2); `@remicache/verifier` picks one per CPU architecture.
+
+| Model (pinned commit)                                | Licence    | Verified?                   | Training data                                                        | Base model                        | File(s) used, size              | Contamination note                                                                                                                                                                                                                                    |
+| ---------------------------------------------------- | ---------- | --------------------------- | -------------------------------------------------------------------- | --------------------------------- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cross-encoder/quora-distilroberta-base` @ `f62e7a4` | Apache-2.0 | Yes, card metadata + README | Quora Duplicate Questions (`sentence-transformers/quora-duplicates`) | `distilbert/distilroberta-base`   | int8, 82.8 MB each (ARM, AVX2)  | Our pairs are written for this project, not drawn from QQP. QQP teaches "same question", which is our task, so it is a fit, not a leak. The card warns it scores "learn Java" vs "learn Python" low (not duplicates), which is the behaviour we want. |
+| `cross-encoder/stsb-TinyBERT-L4` @ `1f47848`         | Apache-2.0 | Yes, card metadata + README | STS benchmark (`sentence-transformers/stsb`)                         | TinyBERT (not stated in metadata) | fp32 57.5 MB; int8 14.7 MB each | No overlap with our pairs. STS-B scores similarity, not sameness, so near-duplicates with a changed detail may still score high.                                                                                                                      |
+| `cross-encoder/nli-deberta-v3-xsmall` @ `a150876`    | Apache-2.0 | Yes, card metadata + README | SNLI + MultiNLI                                                      | `microsoft/deberta-v3-xsmall`     | int8, 87.4 MB each              | No overlap with our pairs. Used as "same question" = entailment in both directions; labels from `config.json` `id2label` (contradiction, entailment, neutral).                                                                                        |
+
+The fp32 exports of the distilroberta and DeBERTa models (284–329 MB) and their fp16 O4 exports
+(151–164 MB) exceed the 150 MB budget, so only their int8 files are candidates. Total download for
+the comparison: about 427 MB (all candidate files, both architectures, for the ARM-vs-AVX2 score
+check).
 
 ## Systems under test
 
