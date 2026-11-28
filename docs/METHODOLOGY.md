@@ -61,6 +61,33 @@ the SSE deltas.
 - **Settle pause**: for systems that write their cache asynchronously after responding (LiteLLM,
   OmniRoute), the runner waits 300 ms, untimed, between A and B. In real traffic, repeated
   questions are seconds apart. The pause is recorded in each result's config.
+- **reference+remicache** (M4): the reference cache wrapped with the `remicache` checker v0.1.
+  When the nearest entry reaches the threshold, the checker compares the two requests and the
+  answer is reused only if it says `reuse`; otherwise the request goes upstream. Only the nearest
+  entry is checked (isolated mode stores one entry per pair). Threshold 0 sends every nearest
+  entry to the checker, which measures the checker on its own. The checker sees only the two
+  plain requests: it imports nothing from the bench or the dataset generators (an isolation test
+  enforces this). It runs, cheapest first, stopping at the first rejection:
+  1. **Policy gate:** temperature must be explicitly 0 (missing or > 0 is rejected by default),
+     no cached tool-call responses, no never-cache routes.
+  2. **Context guard:** model, system prompt, tools and params must match (system prompt and
+     earlier turns after whitespace and case normalization; params with explicit defaults such as
+     `top_p: 1` dropped). Only the final user message may differ.
+  3. **Structural guards** on the two final user messages, after lowercasing, expanding
+     contractions and chat shorthand ("tmrw" → "tomorrow"), merging known phrases and correcting
+     1-edit misspellings of unknown words: numbers, units and currencies, negation (including
+     un-/non- prefixes and opposite words such as safe/risky), quantifiers and bounds,
+     comparatives, direction (from/to and "than" roles), temporal expressions, target and format
+     (programming language, output format, natural language, tone, length), and entities.
+  - **Entities without an NLP model:** a word counts as an entity if it is in a hand-written list
+    of names and aliases, has a telling shape (letters with digits, inner capitals, dotted names),
+    is capitalized mid-sentence, or is missing from a common-English word list (ESDB, formerly
+    SCOWL, size 50). Everyday words never count, so synonym swaps don't trip this guard. Entity
+    sets must match in both directions.
+  - **Typo tolerance** (on by default): an unknown word of 5+ letters matches a word one edit away
+    with the same first letter, unless both are real words; never for numbers.
+  - The word lists (names, units, shorthand, opposites) are written from general knowledge, not
+    from the dataset. Changes driven by dev results are logged in `docs/DECISIONS.md`.
 
 ## Metrics
 
@@ -114,6 +141,9 @@ records:
   look at test results is logged in `docs/DECISIONS.md`.
 - External tools (M3) are run at their documented defaults and at a threshold tuned on `dev`, with
   pinned versions.
+- The checker (M4) was developed on `dev` only. Templated dev pairs were inspected one by one;
+  freeform dev pairs only as aggregates, so they stay a check on whether the guards generalize
+  beyond the seed phrasing. Every dev-driven change is logged in `docs/DECISIONS.md`.
 
 ## Known limitations (so far)
 
@@ -123,3 +153,17 @@ records:
   comes in M6.
 - The mock upstream answers instantly, so latency numbers reflect the cache's own overhead plus
   local HTTP, not LLM time.
+- **reference+remicache (checker v0.1)** rejects or misses by design or by rule limits:
+  - Any system prompt difference is rejected (fail closed), including the one-sentence cached →
+    default new pair that the dataset labels `reuse`.
+  - Earlier turns must match after whitespace and case normalization: histories that differ by
+    typos or extra turns ("thanks") are rejected.
+  - Requests without a temperature are never reused by default (`allowMissingTemperature`).
+  - Abbreviation vs full form is rejected (for example "LTCG" vs "long term capital gains"), as
+    are aliases missing from the word lists ("acetaminophen" vs "paracetamol").
+  - Synonyms that change a guarded word are rejected ("peak" vs "highest", "beat" vs "better").
+  - Units aren't converted ("5 km" vs "5000 m" is rejected).
+  - Swapped everyday nouns ("cats" vs "dogs", "debit" vs "credit") aren't caught: telling a
+    synonym from a different noun needs a language model, which is the M5 verifier's job.
+  - Typo tolerance can merge two unfamiliar names one edit apart (for example some drug names), or
+    treat a name one edit from a common word as that word.

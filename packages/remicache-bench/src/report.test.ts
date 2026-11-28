@@ -121,6 +121,43 @@ describe('report', () => {
     expect(md).toMatch(/!\[True hit rate vs false hit rate\]\(charts\/c\.svg\)/);
   });
 
+  it('shows checker ablations only in the Ablation section, with checker latency', () => {
+    const variant = (threshold: number, disabled: string[], hits: boolean[]): ResultFile => {
+      const r = result(threshold, '2026-01-03T00:00:00Z', hits);
+      const name = ['reference+remicache', ...disabled.map((d) => `no-${d}`)].join('-');
+      r.system = {
+        name,
+        label: `${name}-t${threshold.toFixed(2)}`,
+        config: { threshold, checker: { disabled } },
+      };
+      r.outcomes = r.outcomes.map((x) => ({
+        ...x,
+        checker: {
+          verdict: x.hit ? 'reuse' : 'reject',
+          stage: 'guards',
+          reasons: [],
+          latency_ms: [0.25],
+        },
+      }));
+      return r;
+    };
+    const md = renderMarkdown(
+      [
+        ...runs,
+        variant(0, [], [true, false, false]),
+        variant(0.8, [], [true, false, false]),
+        variant(0, ['numbers'], [true, true, false]),
+      ],
+      {},
+    );
+    const summary = md.slice(md.indexOf('## Summary'), md.indexOf('## Operating points'));
+    expect(summary).toMatch(/reference\+remicache-t0\.00/);
+    expect(summary).not.toMatch(/no-numbers/);
+    expect(md).toMatch(/\| \*\*all on\*\* \|/);
+    expect(md).toMatch(/\| no numbers \| .* \| 100\.0% \| 50\.0% \| \+0\.0 \| \+50\.0 \|/);
+    expect(md).toMatch(/\| reference\+remicache-t0\.00 \| 0\.250 \| 0\.250 \| 3 \|/);
+  });
+
   it('renders well-formed SVG with one point per run and one bar per category', () => {
     const curve = curveSvg(runs, 'Sweep');
     expect(curve.match(/<circle/g)).toHaveLength(2);

@@ -1,13 +1,15 @@
 # Project status and handoff
 
-Last updated: 2026-11-28. A fresh session should be able to continue from this file alone, using
+Last updated: 2026-11-29. A fresh session should be able to continue from this file alone, using
 the pointers below for detail.
 
 ## Where things stand
 
 - **Done:** M0 (scaffold), M1 (dataset), M2 (runner, reference cache, report), M3 (external
-  baselines, rerun on the frozen dataset). Dataset **v0.1 is frozen** (git tag `dataset-v0.1`).
-- **Next:** M4, checker v0.1 (policy gate, context guard, structural guards). **Not started.** It
+  baselines, rerun on the frozen dataset), **M4 (checker v0.1: policy gate, context guard,
+  structural guards; dev results, ablation, latency), awaiting the maintainer's review.** Dataset
+  **v0.1 is frozen** (git tag `dataset-v0.1`).
+- **Next:** M5 (verifier, similarity bands, presets, final test evaluation). **Not started.** It
   starts only when the maintainer says so.
 - Nothing is pushed by Claude. The maintainer pushes (`git push`, plus `git push origin
 dataset-v0.1` for the tag) and shares the CI result.
@@ -37,14 +39,14 @@ dataset-v0.1` for the tag) and shares the CI result.
 
 ## Repository map
 
-| path                                    | contents                                                                                                                                                                               |
-| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `packages/remicache`                    | The checker (M4+). Currently an empty shell plus the isolation test. Must stay lightweight.                                                                                            |
-| `packages/remicache-bench`              | npm `remicache-bench`: dataset schema and validator, runner, metrics, report, mock upstream, reference cache, embedder and embeddings endpoint, system adapters (`src/systems/`), CLI. |
-| `datasets/`                             | Private workspace package: generators, seeds, freeform pairs, build, validator, blind-audit tool, `build/v0.1` (frozen), `audit/`.                                                     |
-| `adapters/gptcache`, `adapters/litellm` | Python sidecars (venvs gitignored; exact versions in `requirements.lock`). LiteLLM needs Qdrant v1.20.0 on port 6333, which the maintainer runs in Docker.                             |
-| `external/omniroute`                    | OmniRoute 3.8.54 installed outside the workspace (gitignored, about 2.6 GB; install scripts not run).                                                                                  |
-| `results/`                              | Current result files (`*.json`), `report.md`, `charts/`, `archive/` (superseded runs), `verification/`.                                                                                |
+| path                                    | contents                                                                                                                                                                                                                             |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `packages/remicache`                    | The checker: `src/checker.ts` (pipeline), `policy.ts`, `context.ts`, `guards/` (9 structural guards), `text/` (tokenizer, number parser, lexicons, lazy word list). `data/words.txt` is ESDB/SCOWL size 50. No runtime dependencies. |
+| `packages/remicache-bench`              | npm `remicache-bench`: dataset schema and validator, runner, metrics, report, mock upstream, reference cache, embedder and embeddings endpoint, system adapters (`src/systems/`), CLI.                                               |
+| `datasets/`                             | Private workspace package: generators, seeds, freeform pairs, build, validator, blind-audit tool, `build/v0.1` (frozen), `audit/`.                                                                                                   |
+| `adapters/gptcache`, `adapters/litellm` | Python sidecars (venvs gitignored; exact versions in `requirements.lock`). LiteLLM needs Qdrant v1.20.0 on port 6333, which the maintainer runs in Docker.                                                                           |
+| `external/omniroute`                    | OmniRoute 3.8.54 installed outside the workspace (gitignored, about 2.6 GB; install scripts not run).                                                                                                                                |
+| `results/`                              | Current result files (`*.json`), `report.md`, `charts/`, `archive/` (superseded runs), `verification/`.                                                                                                                              |
 
 Tooling: pnpm via `corepack pnpm` (pnpm isn't on PATH), TypeScript 6 strict, ESLint, Prettier,
 Vitest, Node ≥ 22. Checks: `corepack pnpm lint`, `corepack pnpm test` (also typechecks),
@@ -93,15 +95,22 @@ and 24, plus a 40-pair benchmark smoke test on Node 24. Long benchmark runs: sta
   2026-11-26).
 - Splits: by seed; freeform about 25/75; separate streams per freeform source; deleted drafts kept
   as placeholders; near-duplicate inheritance at pair similarity ≥ 0.90 (2026-11-26).
+- M4 checker (2026-11-28 and 2026-11-29): no exceptions in the context guard (any system prompt
+  difference is rejected; earlier turns must match after whitespace and case normalization);
+  missing temperature rejected by default (`allowMissingTemperature`; **the README must say so
+  prominently**); API `check({ incoming, cached, similarity?, meta? })`; presets and similarity
+  bands moved to M5; word list ESDB size 50 (chosen over 35); typo tolerance on by default; only the
+  nearest candidate is checked (M6: consider next-nearest). The dev loop and every rule it added are
+  logged there.
 - M4 constraint: `remicache` stays lightweight. No ML runtime or native modules; the verifier is an
   optional peer dependency or a separate package. Only `remicache-bench` depends on Transformers.js
   (2026-11-25, post-M2).
 
 ## Current results (dev split, dataset v0.1)
 
-All numbers come from `results/report.md` (26 runs, regenerated 2026-11-28 on frozen v0.1 dev, 301
-pairs; every run has `git_dirty: false`, 0 errors). Superseded M3 runs on the pre-freeze dev split
-are in `results/archive/m3-pre-v0.1-freeze/`.
+All numbers come from `results/report.md` (117 runs on frozen v0.1 dev, 301 pairs: 26 M3 runs plus
+91 M4 runs; every run has `git_dirty: false`, 0 errors). Superseded M3 runs on the pre-freeze dev
+split are in `results/archive/m3-pre-v0.1-freeze/`.
 
 False hit rate at a fixed true hit rate (interpolated over each threshold sweep; no CIs):
 
@@ -112,6 +121,18 @@ False hit rate at a fixed true hit rate (interpolated over each threshold sweep;
 | LiteLLM 1.110.3                              |       58.6% |       63.8% |       73.9% |                    64.7% |
 | OmniRoute 3.8.54, vector cache on            |       59.1% |       65.0% |       74.4% |                    66.5% |
 | OmniRoute 3.8.54, default (vector cache off) | not reached |           – |           – |                        – |
+| **reference+remicache (checker v0.1)**       |        2.3% |        4.6% | not reached |                     4.1% |
+
+- **M4:** the checker cuts the reference's false hit rate from 59.6% to 2.3% at 80% true hits. It
+  doesn't reach 90% true hits: on its own (threshold 0) it gets 88.1% true hits and 5.1% false
+  hits. Checker latency p99 is 0.55–0.86 ms per decision (target: low single-digit ms).
+- **Ablation** (checker alone, change in false hit rate when a part is off): numbers +24.0 points,
+  entities +11.4, context +10.3, negation +8.6, target/format +7.4, direction +6.9, quantifiers
+  +6.9, comparatives +4.6 (and true hits +4.8), temporal +4.6, units +4.6. **Policy gate and typo
+  tolerance: no change on dev** (every request sets `temperature: 0`; the pairs have almost no
+  typos).
+- **Overfitting signal:** checker alone, templated 90% true / 4% false hits vs freeform 50% (3/6)
+  / 18% (2/11). Small samples, but the guards fit the templated phrasing better.
 
 - The picture is the same as before the freeze: operating points moved by at most ±3 points.
 - **Every semantic cache serves the wrong answer to most `reject` pairs at useful true hit rates.**
@@ -128,40 +149,25 @@ False hit rate at a fixed true hit rate (interpolated over each threshold sweep;
   GPTCache about 190 ms (Python sidecar with ONNX embedding). OmniRoute's miss latency reflects its
   default rate limiter (p99 up to 39 s), not cache overhead.
 
-## Plan for M4: checker v0.1 (policy, context, structural guards)
+## Plan for M5: verifier, bands, presets, final evaluation
 
-Goal (SPEC §6 and §8): `createChecker(options).check(incoming, cached, similarity?)` returns
-`{ verdict, stage, reasons[], similarity?, latencyMs }`. Done when reference + checker results on
-`dev` exist, with an ablation table and latency numbers. The verifier is M5, not M4.
+Goal (SPEC §6.2 steps 4–5, §8): add similarity bands (above the high band → reuse, below the low
+band → reject, between → verifier) and a small local cross-encoder verifier for the gray zone,
+with a latency budget and fail-closed behaviour; tune presets (`strict | balanced | lenient`) on
+`dev`. Done when the final evaluation on `test` has run once for all systems, with results saved
+and logged in DECISIONS.md.
 
-1. **API and package shape** in `packages/remicache`: types (`RequestShape`, `Decision`,
-   `CheckerOptions` with presets `strict | balanced | lenient` and per-guard toggles), with no
-   runtime dependencies. Fail closed: any error or latency-budget overrun means `reject`. Every
-   rejection carries reason codes.
-2. **Policy gate:** temperature > 0 (unless allowed), tool-call responses (unless allowed),
-   never-cache routes.
-3. **Context guard:** model, system prompt, tools, sampling params and earlier turns must match by
-   normalized hash. Only the final user message may differ. Normalization must keep the dataset's
-   form-only `reuse` cases passing (trailing newline in the system prompt, explicit default
-   `top_p: 1`). The one-sentence direction exception needs a decision: the context guard as
-   specified rejects any system-prompt difference. Ask the maintainer before special-casing it.
-4. **Structural guards** on the final user messages: numbers (digits, words, separators, Indian
-   lakh/crore, %, ranges, k suffix), units and currencies, negation (contractions, implicit
-   negators), entities (names, places, products, versions, languages), direction ("X to Y"),
-   comparatives and superlatives, temporal expressions, quantifiers, and target or format. Avoid
-   false rejections: "5" vs "five", "Bombay" vs "Mumbai", and reordering that keeps the meaning.
-5. **Tests:** a unit test per guard with tricky positive and negative examples written
-   independently of the dataset, plus property-based tests for number and unit parsing.
-6. **Bench integration:** wrap the reference cache with the checker (a new system, e.g.
-   `reference+checker`), run the dev sweep, and add an **ablation table** (each guard off in turn)
-   and latency (guards only: target low single-digit ms p99).
-7. **Overfitting guard:** develop on `dev` only. Watch templated vs freeform results (the report
-   has a section for this). The freeform pairs and the 14 one-side near-duplicate warnings are the
-   best signal of whether guards generalize beyond the seed phrasing.
+1. **Verifier packaging:** an optional peer dependency or a separate package, so `remicache`
+   stays free of ML runtimes (2026-11-25 decision). Candidates and licences are in
+   `datasets/LICENSES.md`; ONNX availability isn't checked yet. Ask before downloads over ~500 MB.
+   Contamination: QQP- or STS-B-trained cross-encoders need noting.
+2. **Where it helps on dev:** the M4 misses it could address are swapped everyday nouns (cats vs
+   dogs, debit vs credit) and synonyms that the rule guards reject ("peak" vs "highest").
+3. **Presets and bands** tuned on `dev` only; keep reporting templated vs freeform.
+4. **Final run:** `bench run --split test --final` for every system, once.
 
-Open questions for the maintainer before or during M4: the one-sentence exception in the context
-guard (step 3); whether the checker sees only the final user message for wording guards (SPEC says
-yes); how to name and package the bench system that wraps the checker.
+Open questions for the maintainer: verifier packaging and model choice; whether the verifier may
+overrule a structural-guard rejection (SPEC: verifier only in the gray zone, after the guards).
 
 ## Known issues and limitations
 
@@ -170,3 +176,8 @@ yes); how to name and package the bench system that wraps the checker.
 - OmniRoute's miss latency is dominated by its default rate limiter.
 - LiteLLM was tested non-streaming only.
 - 14 one-side near-duplicate warnings remain, all reviewed and kept.
+- Checker v0.1 limitations (METHODOLOGY "Known limitations"): system prompt differences and
+  histories with typos or extra turns are rejected by design; abbreviations ("LTCG"), missing
+  aliases and guarded-word synonyms are rejected; swapped everyday nouns aren't caught; no unit
+  conversion; typo tolerance may merge two unfamiliar names one edit apart.
+- The README (M7) must say that requests without a temperature are never reused by default.

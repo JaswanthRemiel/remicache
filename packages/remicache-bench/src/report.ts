@@ -373,7 +373,9 @@ const STYLE = `<style>
 </style>`;
 const MAX_SERIES = 5; // palette slots validated adjacent-pair in both modes (dataviz reference palette)
 // Color follows the system, not its sort position, so adding a system doesn't repaint the others.
-const SLOT_ORDER = ['reference', 'gptcache', 'litellm', 'omniroute', 'omniroute-default'];
+// omniroute-default (one point near the origin: exact-match cache only) gave its slot to the
+// checker in M4; it stays in every table.
+const SLOT_ORDER = ['reference', 'reference+remicache', 'gptcache', 'litellm', 'omniroute'];
 
 /**
  * True hit rate (y) vs false hit rate (x): one series per system family, one point per swept
