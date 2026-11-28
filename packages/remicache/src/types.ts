@@ -29,6 +29,10 @@ export interface Decision {
   stage: Stage;
   reasons: Reason[];
   similarity?: number;
+  /** Set when the verifier ran: its name and score (higher = same question). */
+  verifier?: { name: string; score: number };
+  /** Non-fatal notes, e.g. a preset that wanted a verifier when none is configured. */
+  warnings?: string[];
   latencyMs: number;
 }
 
@@ -56,7 +60,43 @@ export interface PolicyOptions {
   neverCacheRoutes?: string[];
 }
 
+export type Preset = 'strict' | 'balanced' | 'lenient';
+export const PRESET_NAMES: readonly Preset[] = ['strict', 'balanced', 'lenient'];
+
+/**
+ * A gray-zone verifier: compares the two final user messages directly. Implementations live
+ * outside this package (e.g. @remicache/verifier), so remicache stays dependency-free.
+ */
+export interface Verifier {
+  /** Stable description, e.g. "cross-encoder/quora-distilroberta-base@f62e7a4 (qint8_arm64)". */
+  name: string;
+  /** Probability-like score in [0, 1]: higher means the same question. */
+  score(cached: string, incoming: string): Promise<number>;
+  /** Score at or above which the questions count as the same, per preset (tuned for the model). */
+  thresholds: Record<Preset, number>;
+}
+
+/** Similarity bands for the gray-zone mode. */
+export interface Bands {
+  /** Below this similarity: reject without calling the verifier. */
+  low?: number;
+  /** At or above this similarity: reuse without calling the verifier (gray mode only). */
+  high?: number;
+}
+
 export interface CheckerOptions {
+  /**
+   * Bundles of verifier mode, bands and verifier threshold. Presets never change the policy gate,
+   * the context guard or the structural guards. Explicit options override the preset.
+   */
+  preset?: Preset;
+  /** Runs after the guards and can only turn a reuse into a reject, never the reverse. */
+  verifier?: Verifier;
+  /** 'gray': verifier only between the bands; 'all': on every pair that passes the guards. */
+  verifierMode?: 'gray' | 'all';
+  bands?: Bands;
+  /** Overrides the verifier's threshold for the preset. */
+  verifierThreshold?: number;
   policy?: PolicyOptions;
   /** Context guard (model, system prompt, tools, params, earlier turns). Default true. */
   context?: boolean;
@@ -64,7 +104,7 @@ export interface CheckerOptions {
   guards?: Partial<Record<GuardName, boolean>>;
   /** Tolerate 1-edit misspellings of unknown words of 5+ letters (never numbers). Default true. */
   typoTolerance?: boolean;
-  /** Reject if a check takes longer than this. Default 50 ms. */
+  /** Reject if a check takes longer than this. Default 50 ms, or 100 ms with a verifier. */
   latencyBudgetMs?: number;
 }
 
@@ -80,7 +120,7 @@ export interface CheckInput {
   incoming: RequestShape;
   /** The request whose answer is cached. */
   cached: RequestShape;
-  /** Similarity the cache computed between the two, passed through to the decision. */
+  /** Similarity the cache computed between the two (used by the bands; passed through). */
   similarity?: number;
   meta?: CheckMeta;
 }
