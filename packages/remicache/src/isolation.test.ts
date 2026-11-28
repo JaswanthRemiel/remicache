@@ -9,11 +9,17 @@ import { describe, expect, it } from 'vitest';
 const srcDir = dirname(fileURLToPath(import.meta.url));
 const pkg = JSON.parse(readFileSync(join(srcDir, '..', 'package.json'), 'utf8')) as {
   dependencies?: Record<string, string>;
+  devDependencies?: Record<string, string>;
 };
 const allowedBare = new Set(Object.keys(pkg.dependencies ?? {}));
+// Test files may also use devDependencies (vitest, fast-check); runtime code may not.
+const allowedInTests = new Set(['vitest', ...Object.keys(pkg.devDependencies ?? {})]);
 
-// Matches static imports/exports, dynamic import() and require().
-const SPECIFIER = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*)['"]([^'"]+)['"]/g;
+// Matches static imports/exports (a `from '…'` only in a statement starting with import or
+// export, so strings like ['to', 'from'] in code don't count), bare imports, dynamic import()
+// and require().
+const SPECIFIER =
+  /(?:^\s*(?:import|export)\b[^;'"]*?\bfrom\s*|^\s*import\s+|\bimport\s*\(\s*|\brequire\s*\(\s*)['"]([^'"]+)['"]/gm;
 
 export function forbiddenImports(file: string, code: string): string[] {
   const bad: string[] = [];
@@ -25,7 +31,8 @@ export function forbiddenImports(file: string, code: string): string[] {
       continue;
     }
     const name = spec.startsWith('@') ? spec.split('/').slice(0, 2).join('/') : spec.split('/')[0];
-    const isTestOnly = file.endsWith('.test.ts') && name === 'vitest';
+    const isTestOnly =
+      /\.test(-util)?\.ts$/.test(file) && name !== undefined && allowedInTests.has(name);
     if (name === undefined || (!allowedBare.has(name) && !isTestOnly)) bad.push(spec);
   }
   return bad;
@@ -53,12 +60,22 @@ describe('remicache package isolation', () => {
       "const g = await import('../../../remicache-bench/src/index.js');",
       "import { ok } from './ok.js';",
       "import { readFileSync } from 'node:fs';",
+      "import fc from 'fast-check';", // a devDependency: allowed in tests only, so flagged here
+      "const roles = { from: ['flow', 'from'], to: ['flow', 'to'] };", // not an import
+      'import {',
+      '  a,',
+      "} from '../../../remicache-bench/src/multi.js';",
     ].join('\n');
     expect(forbiddenImports(f, code)).toEqual([
       '../../../../datasets/generators/number.js',
       '../../seeds.json',
       'remicache-bench',
       '../../../remicache-bench/src/index.js',
+      'fast-check',
+      '../../../remicache-bench/src/multi.js',
     ]);
+    expect(
+      forbiddenImports(join(srcDir, 'guards', 'x.test.ts'), "import fc from 'fast-check';"),
+    ).toEqual([]);
   });
 });

@@ -199,3 +199,36 @@ One or two lines of reasoning per non-obvious choice. Newest at the bottom.
 
 - **Frozen** as git tag `dataset-v0.1`: 630 pairs (dev 301, test 329). `manifest.json` sha256 `5f99c6b7de6b853268f8e8faf54dfe2bffbc41a90524e9a7110c7a4c47245461`; data file hashes are in DATASHEET.md and the manifest. Validation passes (no pending drafts; 14 one-side near-duplicate warnings, as reviewed).
 - Any later data change is a new dataset version.
+
+## 2026-11-28 (M4 plan)
+
+- **Context guard has no exceptions** (maintainer decision). Any system prompt difference after whitespace and case normalization is `reject`, including the one-sentence cached → default new pair that the dataset labels `reuse`. Known limitation; on dev this costs 1 reuse pair (`params-reuse-1e83aa6b49`).
+- **Earlier turns must match after whitespace and case normalization.** Histories that differ by typos or extra turns ("thanks") are rejected. Known limitation; on dev this costs 1 reuse pair (`context-reuse-9d734316bf`). No typo tolerance in the context guard.
+- **Wording guards look only at the final user message.**
+- **Bench system name:** `reference+remicache`. Ablations are labeled `reference+remicache-no-<guard>`.
+- **Missing temperature is rejected by default** (fail closed); `allowMissingTemperature` opts out. The README must say prominently that requests without a temperature are never reused by default. No effect on dev: every request sets `temperature: 0`.
+- **Public API takes one options object:** `check({ incoming, cached, similarity?, meta? })`, so M5 can add fields without breaking callers. `meta` carries `route` and `cachedResponseHadToolCalls` for the policy gate.
+- **Presets and similarity bands move to M5**, where they are tuned on dev together with the verifier.
+- **`fast-check` is a devDependency** for property-based tests. The isolation test allows devDependencies in `*.test.ts` files only.
+- **Only the nearest candidate is checked.** In isolated mode the cache holds one entry per pair, so this changes nothing in M4. For M6 realistic mode: consider checking the next-nearest candidates when the nearest is rejected.
+- **Public types accept `undefined` for optional fields** (`model?: string | undefined`), so callers compiled with `exactOptionalPropertyTypes` can pass their requests as they are. A non-numeric `temperature` is rejected (`TEMPERATURE_INVALID`, fail closed).
+
+## 2026-11-29 (M4 checker v0.1)
+
+- **Word list: ESDB (formerly SCOWL) size 50**, lowercase alphabetic entries, US and British spellings (`A,B,Z`, variant level 2), from `en-wl/wordlist` branch `v2` commit `1e5b7d3`. Licence checked from the repo's `Copyright` file (MIT-like; the notice ships in `packages/remicache/data/WORDS-LICENSE.txt`; recorded in `datasets/LICENSES.md`). It loads on the first `check()`, not on import (import 7 ms; first check about 8 ms extra, outside the timed part).
+  - **Size 35 vs 50 on dev, templated pairs only, checker as first written:** threshold 0: true hits 98/120 both; false hits 25/164 (35) vs 27/164 (50). Threshold 0.80: 92/120 both; 21 vs 23. The 2 extra false hits with size 50 come from "tuple" and "unopened" being missing from size 35, which made the entity and direction guards treat them as names and reject by accident.
+  - **Chose 50** because the dev difference is luck, not a rule, and size 35 lacks everyday words (laptop, app, website, online, smartphone) that would cause false rejections the templated dev pairs don't exercise. Package size: 227 kB packed, 810 kB unpacked.
+- **Dev loop** (checker alone, threshold 0, dev split, `test.jsonl` not opened). Templated pairs were inspected one by one; freeform pairs only as aggregates.
+
+  | round                         | templated true hits | templated false hits | freeform true hits | freeform false hits |
+  | ----------------------------- | ------------------: | -------------------: | -----------------: | ------------------: |
+  | 1 (as first written, size 50) |              98/120 |               27/164 |                3/6 |                2/11 |
+  | 2                             |             106/120 |                8/164 |                3/6 |                2/11 |
+  | 3                             |             107/120 |                7/164 |                3/6 |                2/11 |
+  | 4 (final)                     |             108/120 |                7/164 |                3/6 |                2/11 |
+
+  Changes, each a general rule with a unit test:
+  - **Bugs fixed:** hyphenated words are split ("3-day", "worst-case", "non-inverter") unless a lexicon knows the whole; number words before am/pm are times ("nine am"); "one and a half" = 1.5; "degrees C/F" are Celsius/Fahrenheit, not the C language; units count after any number mention, not only digits; micro and milli units added (mcg, microseconds, milliseconds); "earlier" and "sooner" are time words, not comparatives; "during" doesn't change the time referred to; "evening" and "night" are one part of the day (as "tonight" = "this evening" already was); "more than" or "less than" without a number isn't a numeric bound; "each night" / "every day" are frequencies, not quantifiers; the "than" subject search skips numbers ("Pixel 9 better than").
+  - **Direction guard generalized:** a from/to slot can be any content word, not only names, currencies, units or languages ("from savings to current", "a list to a tuple"); roles are compared only for words both messages mark, so a rephrasing without from/to never fires.
+  - **Negation guard extended:** an un- or non- prefix on a real word reads as "not" ("unsafe" = "not safe", "unopened" ≠ "opened"); words on one axis with opposite signs in both messages are a mismatch (safe/risky, high/low, ascending/descending, enable/disable, buy/sell, …; `OPPOSITE_MISMATCH`). The opposites list is general knowledge, not taken from the pairs.
+  - **Not changed (known limitations, written into METHODOLOGY.md):** swapped everyday nouns (cats/dogs, debit/credit, coffee/tea, children/adults) aren't caught: without a language model the checker can't tell a synonym from a different noun, which is the M5 verifier's job. Synonyms that change a guarded word ("peak" vs "highest", "beat" vs "better", "lower" vs "reduce", "weigh more" vs "heavier"), missing aliases ("Bharti Airtel", "acetaminophen"), "a single cup" vs "one cup", implicit vs explicit information ("each night" on one side only), audience changes ("for a medical student"), and the time-zone pair stay as they are. No aliases or words were added for individual dev pairs.
