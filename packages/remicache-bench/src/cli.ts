@@ -2,8 +2,22 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { createChecker, GUARD_NAMES, type CheckerOptions } from 'remicache';
-import { createCrossEncoderVerifier, MODELS, type ModelKey } from '@remicache/verifier';
+import {
+  type Bands,
+  createChecker,
+  GUARD_NAMES,
+  type CheckerOptions,
+  type Preset,
+  PRESET_NAMES,
+  PRESETS,
+  type Verifier,
+} from 'remicache';
+import {
+  createCrossEncoderVerifier,
+  DEFAULT_MODEL,
+  MODELS,
+  type ModelKey,
+} from '@remicache/verifier';
 import {
   falseHitAtTrueHit,
   hardware,
@@ -34,6 +48,10 @@ Commands:
     --final                 confirm a final evaluation run on test (log it in docs/DECISIONS.md)
     --systems reference,reference+remicache,gptcache,litellm,omniroute   comma-separated (default reference)
     --thresholds 0.85,...   override every system's default threshold sweep (0 = every nearest entry is a candidate)
+    --verifier MODEL        reference+remicache with a verifier (a model key, or "default")
+    --preset P              strict | balanced | lenient (default balanced, with --verifier)
+    --verifier-mode M       gray | all (overrides the preset)
+    --bands LOW,HIGH        similarity bands, "-" for none, e.g. -,0.95 (overrides the preset)
     --checker-disable LIST  reference+remicache ablation: turn off any of ${['policy', 'context', 'typos', ...GUARD_NAMES].join(', ')}
     --adapters DIR          Python adapter dir with venvs (default adapters)
     --external DIR          separately installed apps, e.g. external/omniroute (default external)
@@ -81,6 +99,10 @@ async function startSystem(
     external: string;
     qdrant: string;
     'checker-disable'?: string;
+    verifier?: string;
+    preset?: string;
+    'verifier-mode'?: string;
+    bands?: string;
   },
 ): Promise<{ system: (threshold: number | null) => SystemUnderTest; stop: () => Promise<void> }> {
   const needsThreshold = (f: (t: number) => SystemUnderTest) => (t: number | null) => {
@@ -131,8 +153,18 @@ async function startSystem(
   console.log('Loading embedding model...');
   const embedder = await createTransformersEmbedder({ cacheDir: resolve(values['model-cache']) });
   await embedder.embed(['warm-up']); // keep model load out of the latency numbers
-  const checker =
-    name === 'reference+remicache' ? checkerVariant(values['checker-disable']) : undefined;
+  let verifier: Verifier | undefined;
+  if (name === 'reference+remicache' && values.verifier !== undefined) {
+    console.log('Loading verifier model...');
+    const key = values.verifier === 'default' ? DEFAULT_MODEL : values.verifier;
+    if (!(key in MODELS)) throw new Error(`--verifier: unknown model "${key}"`);
+    verifier = await createCrossEncoderVerifier({
+      model: key as ModelKey,
+      cacheDir: resolve(values['model-cache']),
+    });
+    await verifier.score('warm-up', 'warm-up'); // keep model load out of the latency numbers
+  }
+  const checker = name === 'reference+remicache' ? checkerVariant(values, verifier) : undefined;
   return {
     system: needsThreshold((threshold) =>
       createReferenceCache({ threshold, embedder, upstreamUrl, ...(checker ? { checker } : {}) }),
@@ -143,9 +175,17 @@ async function startSystem(
 
 const ABLATABLE = ['policy', 'context', 'typos', ...GUARD_NAMES] as const;
 
-/** A remicache checker with the given parts turned off, named e.g. reference+remicache-no-negation. */
-function checkerVariant(disable = '') {
-  const off = disable
+/**
+ * A remicache checker variant: parts turned off (reference+remicache-no-negation), and/or a
+ * verifier with a preset and optional mode/band overrides (reference+remicache+verifier-balanced,
+ * reference+remicache+verifier-balanced-gray-h0.95). Only the full checker and the balanced
+ * verifier preset without overrides appear in the report's main tables.
+ */
+function checkerVariant(
+  values: { 'checker-disable'?: string; preset?: string; 'verifier-mode'?: string; bands?: string },
+  verifier: Verifier | undefined,
+) {
+  const off = (values['checker-disable'] ?? '')
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean);
@@ -167,10 +207,56 @@ function checkerVariant(disable = '') {
       : {}),
   };
   const sorted = ABLATABLE.filter((a) => off.includes(a));
+  const preset = values.preset;
+  if (preset !== undefined && !(PRESET_NAMES as readonly string[]).includes(preset))
+    throw new Error(`--preset must be one of ${PRESET_NAMES.join(', ')}`);
+  const mode = values['verifier-mode'];
+  if (mode !== undefined && mode !== 'gray' && mode !== 'all')
+    throw new Error('--verifier-mode must be gray or all');
+  let bands: Bands | undefined;
+  if (values.bands !== undefined) {
+    const [low, high] = values.bands
+      .split(',')
+      .map((x) => (x.trim() === '-' ? undefined : Number(x)));
+    bands = { ...(low !== undefined ? { low } : {}), ...(high !== undefined ? { high } : {}) };
+  }
+  if (!verifier && (preset ?? mode ?? bands) !== undefined)
+    throw new Error('--preset, --verifier-mode and --bands need --verifier');
+  if (verifier) {
+    options.verifier = verifier;
+    options.preset = (preset ?? 'balanced') as Preset;
+    if (mode) options.verifierMode = mode;
+    if (bands) options.bands = bands;
+  }
+  const overrides = [
+    ...(mode ? [mode] : []),
+    ...(bands?.low !== undefined ? [`l${bands.low.toFixed(2)}`] : []),
+    ...(bands?.high !== undefined ? [`h${bands.high.toFixed(2)}`] : []),
+  ];
+  const base = verifier
+    ? `reference+remicache+verifier-${options.preset ?? 'balanced'}`
+    : 'reference+remicache';
+  const main =
+    sorted.length === 0 && overrides.length === 0 && (options.preset ?? 'balanced') === 'balanced';
+  const recorded: CheckerOptions = { ...options };
+  delete recorded.verifier; // recorded by name below
   return {
     checker: createChecker(options),
-    name: ['reference+remicache', ...sorted.map((o) => `no-${o}`)].join('-'),
-    config: { disabled: sorted, options },
+    name: [base, ...overrides, ...sorted.map((o) => `no-${o}`)].join('-'),
+    config: {
+      disabled: sorted,
+      options: recorded,
+      report: main ? 'main' : 'section',
+      ...(verifier
+        ? {
+            verifier: verifier.name,
+            verifier_threshold: verifier.thresholds[options.preset ?? 'balanced'],
+            verifier_mode:
+              options.verifierMode ?? PRESETS[options.preset ?? 'balanced'].verifierMode,
+            bands: options.bands ?? PRESETS[options.preset ?? 'balanced'].bands,
+          }
+        : {}),
+    },
   };
 }
 
@@ -183,6 +269,10 @@ async function run(argv: string[]): Promise<void> {
       systems: { type: 'string', default: 'reference' },
       thresholds: { type: 'string' },
       'checker-disable': { type: 'string' },
+      verifier: { type: 'string' },
+      preset: { type: 'string' },
+      'verifier-mode': { type: 'string' },
+      bands: { type: 'string' },
       mode: { type: 'string', default: 'isolated' },
       stream: { type: 'boolean', default: false },
       limit: { type: 'string' },
@@ -212,8 +302,9 @@ async function run(argv: string[]): Promise<void> {
   const override = values.thresholds?.split(',').map(Number);
   if (override?.some((t) => !(t >= 0 && t <= 1)))
     throw new Error('--thresholds must be numbers in [0, 1]');
-  if (values['checker-disable'] !== undefined && !systems.includes('reference+remicache'))
-    throw new Error('--checker-disable only applies to --systems reference+remicache');
+  for (const flag of ['checker-disable', 'verifier', 'preset', 'verifier-mode', 'bands'] as const)
+    if (values[flag] !== undefined && !systems.includes('reference+remicache'))
+      throw new Error(`--${flag} only applies to --systems reference+remicache`);
 
   environment(); // record git state before writing any results
   const protocol = { warmup_pairs: Number(values.warmup), repeats: Number(values.repeats) };

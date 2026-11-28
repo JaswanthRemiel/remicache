@@ -158,6 +158,44 @@ describe('report', () => {
     expect(md).toMatch(/\| reference\+remicache-t0\.00 \| 0\.250 \| 0\.250 \| 3 \|/);
   });
 
+  it('shows verifier variants in the Verifier modes section; only the main preset in the summary', () => {
+    const v = (name: string, report: string, hits: boolean[]): ResultFile => {
+      const r = result(0, '2026-01-04T00:00:00Z', hits);
+      r.system = {
+        name,
+        label: `${name}-t0.00`,
+        config: {
+          threshold: 0,
+          checker: { disabled: [], report, verifier: 'fake', verifier_threshold: 0.03 },
+        },
+      };
+      r.outcomes = r.outcomes.map((x) => ({
+        ...x,
+        checker: {
+          verdict: x.hit ? 'reuse' : 'reject',
+          stage: 'verifier',
+          reasons: [],
+          latency_ms: [12],
+        },
+      }));
+      return r;
+    };
+    const md = renderMarkdown(
+      [
+        ...runs,
+        v('reference+remicache+verifier-balanced', 'main', [true, false, false]),
+        v('reference+remicache+verifier-balanced-gray-h0.95', 'section', [true, true, false]),
+      ],
+      {},
+    );
+    const summary = md.slice(md.indexOf('## Summary'), md.indexOf('## Operating points'));
+    expect(summary).toMatch(/verifier-balanced-t0\.00/);
+    expect(summary).not.toMatch(/gray-h0\.95/);
+    expect(md).toMatch(/## Verifier modes/);
+    expect(md).toMatch(/\| reference\+remicache\+verifier-balanced-gray-h0\.95 \| 0\.03 \|/);
+    expect(md).toMatch(/\| 100\.0% \| 2 \/ 0 \| 12\.00 \/ 12\.00 \| 12\.00 \|/);
+  });
+
   it('renders well-formed SVG with one point per run and one bar per category', () => {
     const curve = curveSvg(runs, 'Sweep');
     expect(curve.match(/<circle/g)).toHaveLength(2);

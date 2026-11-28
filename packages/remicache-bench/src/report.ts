@@ -86,8 +86,14 @@ export function disabledParts(r: ResultFile): string[] | undefined {
   const c = r.system.config.checker as { disabled?: string[] } | undefined;
   return c ? (c.disabled ?? []) : undefined;
 }
-/** Ablation variants are reported only in the Ablation section. */
-export const isAblation = (r: ResultFile) => (disabledParts(r)?.length ?? 0) > 0;
+/**
+ * Variants reported only in their own sections: ablations (parts turned off) and verifier
+ * variants other than the balanced preset without overrides (config.checker.report).
+ */
+export const isAblation = (r: ResultFile) => {
+  const c = r.system.config.checker as { report?: string } | undefined;
+  return (disabledParts(r)?.length ?? 0) > 0 || c?.report === 'section';
+};
 
 /** Latest result per (system label, split, stream), sorted by label. */
 export function latestRuns(results: ResultFile[]): ResultFile[] {
@@ -274,9 +280,21 @@ export function renderMarkdown(
   }
   lines.push('');
 
-  const checkerRuns = allRuns.filter((r) => disabledParts(r) !== undefined);
-  if (checkerRuns.length > 0)
-    lines.push(...ablationSection(checkerRuns), ...checkerLatencySection(runs));
+  const hasVerifier = (r: ResultFile) =>
+    (r.system.config.checker as { verifier?: string } | undefined)?.verifier !== undefined;
+  const checkerRuns = allRuns.filter((r) => disabledParts(r) !== undefined && !hasVerifier(r));
+  if (checkerRuns.length > 0) lines.push(...ablationSection(checkerRuns));
+  const verifierRuns = allRuns.filter(
+    (r) => hasVerifier(r) && (disabledParts(r)?.length ?? 0) === 0,
+  );
+  if (verifierRuns.length > 0)
+    lines.push(
+      ...verifierSection(
+        verifierRuns,
+        checkerRuns.filter((r) => (disabledParts(r)?.length ?? 0) === 0),
+      ),
+    );
+  if (checkerRuns.length + verifierRuns.length > 0) lines.push(...checkerLatencySection(runs));
 
   const limits = [...new Set(runs.map((r) => r.system.name))].flatMap((n) => {
     const l = SYSTEM_LIMITATIONS[n];
@@ -330,6 +348,42 @@ function ablationSection(checkerRuns: ResultFile[]): string[] {
     const cell = (v: number | null) => (v === null ? 'not reached' : pct(v));
     lines.push(
       `| ${k === '' ? '**all on**' : `no ${k}`} | ${OPERATING_POINTS.map((t) => cell(falseHitAt(pts, t))).join(' | ')} | ${pct(m80?.true_hit_rate.rate ?? null)} | ${pct(m80?.false_hit_rate.rate ?? null)} | ${pct(alone?.true_hit_rate.rate ?? null)} | ${pct(alone?.false_hit_rate.rate ?? null)} | ${k === '' ? '' : pp(alone?.true_hit_rate.rate, fullAlone?.true_hit_rate.rate)} | ${k === '' ? '' : pp(alone?.false_hit_rate.rate, fullAlone?.false_hit_rate.rate)} |`,
+    );
+  }
+  lines.push('');
+  return lines;
+}
+
+function verifierSection(verifierRuns: ResultFile[], guardsOnly: ResultFile[]): string[] {
+  const families = new Map<string, ResultFile[]>();
+  for (const r of [...guardsOnly, ...verifierRuns])
+    families.set(r.system.name, [...(families.get(r.system.name) ?? []), r]);
+  const lines = [
+    '## Verifier modes',
+    '',
+    'reference+remicache with the M5 verifier, by preset and by mode/band overrides (the first row is guards only). "Alone" is threshold 0 (every nearest entry goes to the checker). Verifier calls: share of all pairs where the verifier ran (alone run); verifier rejections: reject pairs and reuse pairs it turned from reuse into reject. Checker latency includes the verifier: p50 / p99 over all decisions of the alone run, and p99 over the decisions where the verifier ran.',
+    '',
+    `| variant | verifier threshold | ${OPERATING_POINTS.map((t) => `FH @ TH ${String(t * 100)}%`).join(' | ')} | alone TH | alone FH | templated FH | freeform FH | verifier calls | verifier rejections (reject / reuse) | latency p50 / p99 ms | p99 with verifier ms |`,
+    `| --- | ---: | ${OPERATING_POINTS.map(() => '---:').join(' | ')} | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |`,
+  ];
+  for (const [name, rs] of families) {
+    const cfg = rs[0]?.system.config.checker as { verifier_threshold?: number } | undefined;
+    const pts = rs.flatMap((r) =>
+      r.metrics.true_hit_rate.rate !== null && r.metrics.false_hit_rate.rate !== null
+        ? [{ th: r.metrics.true_hit_rate.rate, fh: r.metrics.false_hit_rate.rate }]
+        : [],
+    );
+    const alone = rs.find((r) => thresholdOf(r) === 0);
+    const am = alone?.metrics;
+    const out = alone?.outcomes ?? [];
+    const called = out.filter((o) => o.checker?.stage === 'verifier');
+    const vrej = called.filter((o) => o.checker?.verdict === 'reject');
+    const lat = out.filter((o) => (o.checker?.latency_ms.length ?? 0) > 0);
+    const l = lat.length ? latencyStats(lat, (o) => o.checker?.latency_ms ?? []) : undefined;
+    const lv = called.length ? latencyStats(called, (o) => o.checker?.latency_ms ?? []) : undefined;
+    const cell = (v: number | null) => (v === null ? 'not reached' : pct(v));
+    lines.push(
+      `| ${name} | ${cfg?.verifier_threshold?.toString() ?? '–'} | ${OPERATING_POINTS.map((t) => cell(falseHitAt(pts, t))).join(' | ')} | ${pct(am?.true_hit_rate.rate ?? null)} | ${pct(am?.false_hit_rate.rate ?? null)} | ${pct(am?.by_origin.template?.false_hit_rate.rate ?? null)} | ${pct(am?.by_origin.freeform?.false_hit_rate.rate ?? null)} | ${out.length ? pct(called.length / out.length) : '–'} | ${String(vrej.filter((o) => o.label === 'reject').length)} / ${String(vrej.filter((o) => o.label === 'reuse').length)} | ${l ? `${l.p50.toFixed(2)} / ${l.p99.toFixed(2)}` : '–'} | ${lv ? lv.p99.toFixed(2) : '–'} |`,
     );
   }
   lines.push('');
