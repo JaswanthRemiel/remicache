@@ -2,11 +2,12 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { createChecker, GUARD_NAMES, type CheckerOptions } from 'remicache';
 import { loadSplit } from './dataset/load.js';
 import { createTransformersEmbedder } from './embedder.js';
 import { computeMetrics } from './metrics.js';
 import { startMockUpstream } from './mock-upstream.js';
-import { categoryBarsSvg, curveSvg, latestRuns, renderMarkdown } from './report.js';
+import { categoryBarsSvg, curveSvg, isAblation, latestRuns, renderMarkdown } from './report.js';
 import { buildResult, environment, readResults, writeResult } from './results.js';
 import { runIsolated } from './runner.js';
 import { startEmbeddingServer } from './embedding-server.js';
@@ -22,8 +23,9 @@ Commands:
   run            Run systems on a dataset split and write results/<run>.json
     --split dev|test        (default dev; test also needs --final)
     --final                 confirm a final evaluation run on test (log it in docs/DECISIONS.md)
-    --systems reference,gptcache,litellm,omniroute   comma-separated (default reference)
-    --thresholds 0.85,...   override every system's default threshold sweep
+    --systems reference,reference+remicache,gptcache,litellm,omniroute   comma-separated (default reference)
+    --thresholds 0.85,...   override every system's default threshold sweep (0 = every nearest entry is a candidate)
+    --checker-disable LIST  reference+remicache ablation: turn off any of ${['policy', 'context', 'typos', ...GUARD_NAMES].join(', ')}
     --adapters DIR          Python adapter dir with venvs (default adapters)
     --external DIR          separately installed apps, e.g. external/omniroute (default external)
     --qdrant URL            Qdrant for LiteLLM's semantic cache (default http://127.0.0.1:6333)
@@ -48,6 +50,7 @@ Commands:
 // null = the system's shipped default config (no semantic threshold to sweep).
 const DEFAULT_SWEEPS: Record<string, (number | null)[]> = {
   reference: [0.7, 0.75, 0.8, 0.85, 0.9, 0.95],
+  'reference+remicache': [0.7, 0.75, 0.8, 0.85, 0.9, 0.95],
   gptcache: [0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 0.99],
   omniroute: [null, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95],
   // LiteLLM has no default threshold (required parameter); its docs use 0.8.
@@ -57,7 +60,13 @@ const DEFAULT_SWEEPS: Record<string, (number | null)[]> = {
 async function startSystem(
   name: string,
   upstreamUrl: string,
-  values: { 'model-cache': string; adapters: string; external: string; qdrant: string },
+  values: {
+    'model-cache': string;
+    adapters: string;
+    external: string;
+    qdrant: string;
+    'checker-disable'?: string;
+  },
 ): Promise<{ system: (threshold: number | null) => SystemUnderTest; stop: () => Promise<void> }> {
   const needsThreshold = (f: (t: number) => SystemUnderTest) => (t: number | null) => {
     if (t === null) throw new Error(`${name} has no default (null) config`);
@@ -107,11 +116,46 @@ async function startSystem(
   console.log('Loading embedding model...');
   const embedder = await createTransformersEmbedder({ cacheDir: resolve(values['model-cache']) });
   await embedder.embed(['warm-up']); // keep model load out of the latency numbers
+  const checker =
+    name === 'reference+remicache' ? checkerVariant(values['checker-disable']) : undefined;
   return {
     system: needsThreshold((threshold) =>
-      createReferenceCache({ threshold, embedder, upstreamUrl }),
+      createReferenceCache({ threshold, embedder, upstreamUrl, ...(checker ? { checker } : {}) }),
     ),
     stop: () => Promise.resolve(),
+  };
+}
+
+const ABLATABLE = ['policy', 'context', 'typos', ...GUARD_NAMES] as const;
+
+/** A remicache checker with the given parts turned off, named e.g. reference+remicache-no-negation. */
+function checkerVariant(disable = '') {
+  const off = disable
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  for (const o of off)
+    if (!(ABLATABLE as readonly string[]).includes(o))
+      throw new Error(`--checker-disable: unknown "${o}" (available: ${ABLATABLE.join(', ')})`);
+  const options: CheckerOptions = {
+    context: !off.includes('context'),
+    typoTolerance: !off.includes('typos'),
+    guards: Object.fromEntries(GUARD_NAMES.map((g) => [g, !off.includes(g)])),
+    ...(off.includes('policy')
+      ? {
+          policy: {
+            allowMissingTemperature: true,
+            allowNonZeroTemperature: true,
+            allowToolCalls: true,
+          },
+        }
+      : {}),
+  };
+  const sorted = ABLATABLE.filter((a) => off.includes(a));
+  return {
+    checker: createChecker(options),
+    name: ['reference+remicache', ...sorted.map((o) => `no-${o}`)].join('-'),
+    config: { disabled: sorted, options },
   };
 }
 
@@ -123,6 +167,7 @@ async function run(argv: string[]): Promise<void> {
       final: { type: 'boolean', default: false },
       systems: { type: 'string', default: 'reference' },
       thresholds: { type: 'string' },
+      'checker-disable': { type: 'string' },
       mode: { type: 'string', default: 'isolated' },
       stream: { type: 'boolean', default: false },
       limit: { type: 'string' },
@@ -150,8 +195,10 @@ async function run(argv: string[]): Promise<void> {
         `unknown system "${s}" (available: ${Object.keys(DEFAULT_SWEEPS).join(', ')})`,
       );
   const override = values.thresholds?.split(',').map(Number);
-  if (override?.some((t) => !(t > 0 && t <= 1)))
-    throw new Error('--thresholds must be numbers in (0, 1]');
+  if (override?.some((t) => !(t >= 0 && t <= 1)))
+    throw new Error('--thresholds must be numbers in [0, 1]');
+  if (values['checker-disable'] !== undefined && !systems.includes('reference+remicache'))
+    throw new Error('--checker-disable only applies to --systems reference+remicache');
 
   environment(); // record git state before writing any results
   const protocol = { warmup_pairs: Number(values.warmup), repeats: Number(values.repeats) };
@@ -235,11 +282,12 @@ function report(argv: string[]): void {
   const chartDir = join(outFile, '..', 'charts');
   mkdirSync(chartDir, { recursive: true });
   const curve = join(chartDir, `threshold-curve-${values.split}.svg`);
-  writeFileSync(curve, curveSvg(runs, `Threshold sweeps, ${values.split} split`));
+  const mainRuns = runs.filter((r) => !isAblation(r));
+  writeFileSync(curve, curveSvg(mainRuns, `Threshold sweeps, ${values.split} split`));
   const focus =
-    runs.find((r) => r.system.label === values.focus) ??
-    runs.find((r) => r.system.label.endsWith('t0.85')) ??
-    runs[0];
+    mainRuns.find((r) => r.system.label === values.focus) ??
+    mainRuns.find((r) => r.system.label.endsWith('t0.85')) ??
+    mainRuns[0];
   const charts: { curve: string; categories?: string } = {
     curve: relative(join(outFile, '..'), curve),
   };

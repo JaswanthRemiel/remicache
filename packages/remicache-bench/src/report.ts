@@ -71,10 +71,23 @@ export const SYSTEM_NOTES: Record<string, string> = {
     "OmniRoute 3.8.54. Its vector (semantic) cache is off by default. When enabled, by design it applies only to requests with explicit `temperature: 0`, at most 3 messages and no output-shaping params. Requests it doesn't cache count as misses. Embeddings come from the bench's local MiniLM endpoint, but it embeds different text from the reference: role-prefixed lines including the system prompt (`system: …\nuser: …`), not the last user message alone. The shared prefix raises similarity on every pair, so its wording-only false hit rate differs from the reference's despite the same model. Its exact-match response cache is on in both configs. Its default provider rate limiter (at least 350 ms between upstream calls, 60 requests per minute) is left on; the benchmark's sequential request rate triggers it, so its miss latency mostly reflects that limiter (waits of about 39 s at each 60-request boundary), not cache overhead. Read its hit column for cache overhead.",
 };
 
+SYSTEM_NOTES['reference+remicache'] =
+  'The reference cache wrapped with the remicache checker v0.1 (policy gate, context guard, structural guards; no verifier, no similarity bands). The nearest entry at or above the threshold is reused only if the checker says `reuse`; otherwise the request goes upstream. Threshold 0 sends every nearest entry to the checker, so that run measures the checker on its own. Ablation variants (`reference+remicache-no-<part>`) turn one part off and are shown only in the Ablation section.';
+
 /** Known limitations per system, listed in the report when that system has runs. */
 export const SYSTEM_LIMITATIONS: Record<string, string> = {
   litellm: 'LiteLLM tested non-streaming only.',
+  'reference+remicache':
+    'reference+remicache: by design (fail closed), any system prompt difference is rejected, including the one-sentence → default pair labeled `reuse`, and earlier turns must match after whitespace and case normalization (typos or extra "thanks" turns are rejected). The structural guards are rules, not a language model: synonyms that change a guarded word ("peak" vs "highest"), aliases not in the word lists ("acetaminophen", "LTCG" vs "long term capital gains") and implicit vs explicit information are rejected, while swapped everyday nouns ("cats" vs "dogs") are not caught; see docs/METHODOLOGY.md.',
 };
+
+/** The checker variant a run belongs to: [] for the full checker, else the parts turned off. */
+export function disabledParts(r: ResultFile): string[] | undefined {
+  const c = r.system.config.checker as { disabled?: string[] } | undefined;
+  return c ? (c.disabled ?? []) : undefined;
+}
+/** Ablation variants are reported only in the Ablation section. */
+export const isAblation = (r: ResultFile) => (disabledParts(r)?.length ?? 0) > 0;
 
 /** Latest result per (system label, split, stream), sorted by label. */
 export function latestRuns(results: ResultFile[]): ResultFile[] {
@@ -88,9 +101,10 @@ export function latestRuns(results: ResultFile[]): ResultFile[] {
 }
 
 export function renderMarkdown(
-  runs: ResultFile[],
+  allRuns: ResultFile[],
   charts: { curve?: string; categories?: string },
 ): string {
+  const runs = allRuns.filter((r) => !isAblation(r));
   const first = runs[0];
   if (!first) return '# RemiCache Bench report\n\nNo results.\n';
   const lines: string[] = [];
@@ -260,6 +274,10 @@ export function renderMarkdown(
   }
   lines.push('');
 
+  const checkerRuns = allRuns.filter((r) => disabledParts(r) !== undefined);
+  if (checkerRuns.length > 0)
+    lines.push(...ablationSection(checkerRuns), ...checkerLatencySection(runs));
+
   const limits = [...new Set(runs.map((r) => r.system.name))].flatMap((n) => {
     const l = SYSTEM_LIMITATIONS[n];
     return l ? [`- ${l}`] : [];
@@ -268,12 +286,76 @@ export function renderMarkdown(
 
   lines.push('## Runs', '');
   lines.push('| run id | git commit | dirty | node | config |', '| --- | --- | --- | --- | --- |');
-  for (const r of runs)
+  for (const r of allRuns)
     lines.push(
       `| ${r.run_id} | ${(r.environment.git_commit ?? '?').slice(0, 10)} | ${String(r.environment.git_dirty)} | ${r.environment.node} | \`${JSON.stringify(r.system.config)}\` |`,
     );
   lines.push('');
   return lines.join('\n');
+}
+
+const thresholdOf = (r: ResultFile) => r.system.config.threshold as number | undefined;
+
+function ablationSection(checkerRuns: ResultFile[]): string[] {
+  const variants = new Map<string, ResultFile[]>();
+  for (const r of checkerRuns) {
+    const k = (disabledParts(r) ?? []).join(', ');
+    variants.set(k, [...(variants.get(k) ?? []), r]);
+  }
+  const full = variants.get('') ?? [];
+  const at = (rs: ResultFile[], t: number) => rs.find((r) => thresholdOf(r) === t)?.metrics;
+  const fullAlone = at(full, 0);
+  const pp = (x: number | null | undefined, y: number | null | undefined) =>
+    x == null || y == null ? '–' : `${x - y >= 0 ? '+' : ''}${(100 * (x - y)).toFixed(1)}`;
+  const lines = [
+    '## Ablation',
+    '',
+    'reference+remicache with one part of the checker turned off. "Alone" is threshold 0: every nearest entry goes to the checker, so it measures the checker without the similarity threshold. Δ is the change versus the full checker alone, in percentage points: a part is pulling its weight if turning it off raises the false hit rate.',
+    '',
+    `| variant | ${OPERATING_POINTS.map((t) => `FH @ TH ${String(t * 100)}%`).join(' | ')} | t0.80 TH | t0.80 FH | alone TH | alone FH | Δ alone TH | Δ alone FH |`,
+    `| --- | ${OPERATING_POINTS.map(() => '---:').join(' | ')} | ---: | ---: | ---: | ---: | ---: | ---: |`,
+  ];
+  const order = [...variants.keys()].sort((a, b) =>
+    a === '' ? -1 : b === '' ? 1 : a < b ? -1 : 1,
+  );
+  for (const k of order) {
+    const rs = variants.get(k) ?? [];
+    const pts = rs.flatMap((r) =>
+      r.metrics.true_hit_rate.rate !== null && r.metrics.false_hit_rate.rate !== null
+        ? [{ th: r.metrics.true_hit_rate.rate, fh: r.metrics.false_hit_rate.rate }]
+        : [],
+    );
+    const m80 = at(rs, 0.8);
+    const alone = at(rs, 0);
+    const cell = (v: number | null) => (v === null ? 'not reached' : pct(v));
+    lines.push(
+      `| ${k === '' ? '**all on**' : `no ${k}`} | ${OPERATING_POINTS.map((t) => cell(falseHitAt(pts, t))).join(' | ')} | ${pct(m80?.true_hit_rate.rate ?? null)} | ${pct(m80?.false_hit_rate.rate ?? null)} | ${pct(alone?.true_hit_rate.rate ?? null)} | ${pct(alone?.false_hit_rate.rate ?? null)} | ${k === '' ? '' : pp(alone?.true_hit_rate.rate, fullAlone?.true_hit_rate.rate)} | ${k === '' ? '' : pp(alone?.false_hit_rate.rate, fullAlone?.false_hit_rate.rate)} |`,
+    );
+  }
+  lines.push('');
+  return lines;
+}
+
+function checkerLatencySection(runs: ResultFile[]): string[] {
+  const rows = runs.flatMap((r) => {
+    const sel = r.outcomes.filter((o) => o.checker && o.checker.latency_ms.length > 0);
+    if (sel.length === 0) return [];
+    const l = latencyStats(sel, (o) => o.checker?.latency_ms ?? []);
+    return [
+      `| ${r.system.label} | ${l.p50.toFixed(3)} | ${l.p99.toFixed(3)} | ${String(sel.length)} |`,
+    ];
+  });
+  if (rows.length === 0) return [];
+  return [
+    '## Checker latency',
+    '',
+    "Time inside `check()` per decision, guards only (no verifier), for the pairs whose nearest entry passed the threshold; median of the per-repeat percentiles. The word list loads before the first timed check. The cache's own hit latency (embedding + search) is in the Summary.",
+    '',
+    '| run | p50 ms | p99 ms | decisions |',
+    '| --- | ---: | ---: | ---: |',
+    ...rows,
+    '',
+  ];
 }
 
 // Charts: static SVG for the README. Colors from the dataviz reference palette (series 1 blue),

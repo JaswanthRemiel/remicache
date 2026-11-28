@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { computeMetrics } from './metrics.js';
 import { type MockUpstream, startMockUpstream } from './mock-upstream.js';
 import { runIsolated } from './runner.js';
+import { createChecker } from 'remicache';
 import { createReferenceCache } from './systems/reference.js';
 import type { SystemUnderTest } from './systems/types.js';
 import { pair, req, wordEmbedder } from './helpers.test.fixtures.js';
@@ -59,6 +60,26 @@ describe('runIsolated with the reference cache over the mock upstream', () => {
     });
     const out = await runIsolated(system, pairs, { stream: false });
     expect(out.find((o) => o.category === 'number')?.hit).toBe(true);
+  });
+
+  it('with a remicache checker, a rejected candidate is a miss and the decision is recorded', async () => {
+    const system = createReferenceCache({
+      threshold: 0.7,
+      embedder: wordEmbedder(),
+      upstreamUrl: mock.url,
+      checker: { checker: createChecker(), name: 'reference+remicache', config: { disabled: [] } },
+    });
+    expect(system.label).toBe('reference+remicache-t0.70');
+    const out = await runIsolated(system, pairs, { stream: false, repeats: 2 });
+    expect(
+      out.map((o) => [o.category, o.hit, o.checker?.verdict, o.checker?.reasons[0]?.split(':')[0]]),
+    ).toEqual([
+      ['paraphrase', true, 'reuse', undefined],
+      ['number', false, 'reject', 'NUMBER_MISMATCH'], // a hit without the checker at 0.7
+      ['params', false, 'reject', 'MODEL_MISMATCH'],
+      ['entity', false, undefined, undefined], // below the threshold: the checker never ran
+    ]);
+    expect(out[0]?.checker?.latency_ms).toHaveLength(2);
   });
 
   it('repeats passes, keeps every latency sample, and discards warmup pairs', async () => {

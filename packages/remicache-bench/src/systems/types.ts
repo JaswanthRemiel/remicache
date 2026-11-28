@@ -1,9 +1,18 @@
 import type { RequestShape } from '../dataset/schema.js';
 
+/** The remicache decision on a cache candidate (reference+remicache only). */
+export interface CheckerDebug {
+  verdict: 'reuse' | 'reject';
+  stage: string;
+  /** "CODE: detail" for each reason. */
+  reasons: string[];
+  latencyMs: number;
+}
+
 export interface SystemResponse {
   content: string;
   /** Optional internals for analysis (never used to decide hit/miss, which is black-box). */
-  debug?: { similarity?: number; cacheHit?: boolean };
+  debug?: { similarity?: number; cacheHit?: boolean; checker?: CheckerDebug };
 }
 
 /** A system under test: something that answers chat requests, possibly from a cache. */

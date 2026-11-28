@@ -1,6 +1,6 @@
 import type { Pair } from './dataset/schema.js';
 import { responseId } from './mock-upstream.js';
-import type { SystemUnderTest } from './systems/types.js';
+import type { CheckerDebug, SystemUnderTest } from './systems/types.js';
 
 export interface PairOutcome {
   id: string;
@@ -11,6 +11,8 @@ export interface PairOutcome {
   /** B was answered with A's response (black-box: same [resp:] id). */
   hit: boolean;
   similarity?: number;
+  /** The remicache decision on B's cache candidate, if a checker ran (latency: one per repeat). */
+  checker?: { verdict: 'reuse' | 'reject'; stage: string; reasons: string[]; latency_ms: number[] };
   /** Median over repeats. */
   latency_a_ms: number;
   latency_b_ms: number;
@@ -23,6 +25,7 @@ interface PairRun {
   idA: string;
   idB: string;
   sim: number | undefined;
+  checker: CheckerDebug | undefined;
   latA: number;
   latB: number;
 }
@@ -39,7 +42,7 @@ async function runPair(system: SystemUnderTest, p: Pair, stream: boolean): Promi
   const idA = responseId(ra.content);
   const idB = responseId(rb.content);
   if (idA === undefined || idB === undefined) throw new Error('response without a [resp:] id');
-  return { idA, idB, sim: rb.debug?.similarity, latA, latB };
+  return { idA, idB, sim: rb.debug?.similarity, checker: rb.debug?.checker, latA, latB };
 }
 
 const median = (v: number[]) => {
@@ -104,10 +107,21 @@ export async function runIsolated(
     if (error !== undefined || !ok[0])
       return { ...base, hit: false, ...lat, error: error ?? 'no runs' };
     const sim = ok[0].sim;
+    const c = ok[0].checker;
     return {
       ...base,
       hit: ok[0].idA === ok[0].idB,
       ...(sim !== undefined ? { similarity: sim } : {}),
+      ...(c
+        ? {
+            checker: {
+              verdict: c.verdict,
+              stage: c.stage,
+              reasons: c.reasons,
+              latency_ms: ok.flatMap((x) => (x.checker ? [x.checker.latencyMs] : [])),
+            },
+          }
+        : {}),
       ...lat,
     };
   });

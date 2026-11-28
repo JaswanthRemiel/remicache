@@ -1,11 +1,13 @@
 // The reference naive semantic cache: embed the last user message, take the nearest cached
 // entry by cosine similarity, and reuse its answer if the similarity reaches the threshold.
 // It deliberately ignores system prompt, model, params, tools and earlier turns, like many
-// simple semantic caches.
+// simple semantic caches. With a remicache checker (reference+remicache), the nearest entry
+// above the threshold is reused only if the checker says so; otherwise the request goes upstream.
+import type { Checker } from 'remicache';
 import type { RequestShape } from '../dataset/schema.js';
 import { type Embedder, cosine } from '../embedder.js';
 import { chatCompletion, toChatBody } from '../openai-client.js';
-import type { SystemUnderTest } from './types.js';
+import type { CheckerDebug, SystemUnderTest } from './types.js';
 
 export function lastUserText(req: RequestShape): string {
   for (let i = req.messages.length - 1; i >= 0; i--) {
@@ -19,16 +21,20 @@ export function createReferenceCache(opts: {
   threshold: number;
   embedder: Embedder;
   upstreamUrl: string;
+  /** Wraps the cache with a remicache checker. `name` labels the variant (e.g. an ablation). */
+  checker?: { checker: Checker; name: string; config: Record<string, unknown> };
 }): SystemUnderTest {
-  let entries: { vec: Float32Array; content: string }[] = [];
+  let entries: { vec: Float32Array; req: RequestShape; content: string }[] = [];
+  const name = opts.checker?.name ?? 'reference';
   return {
-    label: `reference-t${opts.threshold.toFixed(2)}`,
-    name: 'reference',
+    label: `${name}-t${opts.threshold.toFixed(2)}`,
+    name,
     config: {
       threshold: opts.threshold,
       key: 'last user message',
       similarity: 'cosine',
       embedding: opts.embedder.info,
+      ...(opts.checker ? { checker: opts.checker.config } : {}),
     },
     reset() {
       entries = [];
@@ -37,16 +43,43 @@ export function createReferenceCache(opts: {
     async send(req, { stream }) {
       const [vec] = await opts.embedder.embed([lastUserText(req)]);
       if (!vec) throw new Error('embedder returned no vector');
-      let best: { sim: number; content: string } | undefined;
+      let best: { sim: number; req: RequestShape; content: string } | undefined;
       for (const e of entries) {
         const sim = cosine(vec, e.vec);
-        if (!best || sim > best.sim) best = { sim, content: e.content };
+        if (!best || sim > best.sim) best = { sim, req: e.req, content: e.content };
       }
-      if (best && best.sim >= opts.threshold)
-        return { content: best.content, debug: { similarity: best.sim, cacheHit: true } };
+      let checker: CheckerDebug | undefined;
+      if (best && best.sim >= opts.threshold) {
+        // Only the nearest candidate is checked (see DECISIONS.md, M4 plan).
+        if (!opts.checker)
+          return { content: best.content, debug: { similarity: best.sim, cacheHit: true } };
+        const d = await opts.checker.checker.check({
+          incoming: req,
+          cached: best.req,
+          similarity: best.sim,
+        });
+        checker = {
+          verdict: d.verdict,
+          stage: d.stage,
+          reasons: d.reasons.map((r) => `${r.code}: ${r.detail}`),
+          latencyMs: d.latencyMs,
+        };
+        if (d.verdict === 'reuse')
+          return {
+            content: best.content,
+            debug: { similarity: best.sim, cacheHit: true, checker },
+          };
+      }
       const content = await chatCompletion(opts.upstreamUrl, toChatBody(req, stream));
-      entries.push({ vec, content });
-      return { content, debug: { ...(best ? { similarity: best.sim } : {}), cacheHit: false } };
+      entries.push({ vec, req, content });
+      return {
+        content,
+        debug: {
+          ...(best ? { similarity: best.sim } : {}),
+          cacheHit: false,
+          ...(checker ? { checker } : {}),
+        },
+      };
     },
   };
 }
