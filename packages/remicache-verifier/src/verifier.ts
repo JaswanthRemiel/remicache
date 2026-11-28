@@ -1,5 +1,12 @@
 import type { Preset, Verifier } from 'remicache';
-import { type ModelKey, type ModelKind, MODELS, type ModelSpec, modelFile } from './models.js';
+import {
+  DEFAULT_MODEL,
+  type ModelKey,
+  type ModelKind,
+  MODELS,
+  type ModelSpec,
+  modelFile,
+} from './models.js';
 
 const sigmoid = (x: number) => 1 / (1 + Math.exp(-x));
 
@@ -43,7 +50,8 @@ export interface CrossEncoderVerifier extends Verifier {
 }
 
 export interface CrossEncoderOptions {
-  model: ModelKey;
+  /** Default: the model chosen on dev (`DEFAULT_MODEL`). */
+  model?: ModelKey;
   /** Where downloaded model files are cached. */
   cacheDir?: string;
   /** Score both orders (binary models: averaged). NLI models always score both. Default false. */
@@ -55,9 +63,9 @@ export interface CrossEncoderOptions {
 
 /** Loads a pinned cross-encoder and returns a remicache Verifier. Loading happens here, not per call. */
 export async function createCrossEncoderVerifier(
-  opts: CrossEncoderOptions,
+  opts: CrossEncoderOptions = {},
 ): Promise<CrossEncoderVerifier> {
-  const spec: ModelSpec = MODELS[opts.model];
+  const spec: ModelSpec = MODELS[opts.model ?? DEFAULT_MODEL];
   const arch = opts.arch ?? process.arch;
   const file = modelFile(spec, arch);
   const { AutoTokenizer, AutoModelForSequenceClassification, env } =

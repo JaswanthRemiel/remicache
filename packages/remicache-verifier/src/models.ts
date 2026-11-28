@@ -18,6 +18,7 @@ export interface ModelSpec {
 
 const INT8 = { arm64: 'model_qint8_arm64', x64: 'model_quint8_avx2' };
 const FP32 = { arm64: 'model', x64: 'model' };
+/** Candidates not chosen in M5 keep neutral thresholds; tune before using them. */
 const UNTUNED: Record<Preset, number> = { strict: 0.5, balanced: 0.5, lenient: 0.5 };
 
 export const MODELS = {
@@ -51,11 +52,16 @@ export const MODELS = {
     kind: 'nli',
     files: INT8,
     sizeMb: 87.4,
-    thresholds: UNTUNED,
+    // Set on dev guard-passed pairs (ARM file): the highest threshold costing at most 10 / 5 / 2
+    // points of end-to-end true hits versus guards alone. See docs/DECISIONS.md (M5).
+    thresholds: { strict: 0.2514, balanced: 0.0321, lenient: 0.0045 },
   },
 } as const satisfies Record<string, ModelSpec>;
 
 export type ModelKey = keyof typeof MODELS;
+
+/** Chosen on dev (M5): best discrimination on all dev pairs, templated and freeform. */
+export const DEFAULT_MODEL: ModelKey = 'nli-deberta-xsmall';
 
 /** The ONNX file stem for this CPU architecture. Fails closed on anything else. */
 export function modelFile(spec: ModelSpec, arch: string = process.arch): string {

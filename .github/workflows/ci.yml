@@ -38,3 +38,15 @@ jobs:
       - name: Benchmark smoke test (40 dev pairs, reference cache)
         if: matrix.node == 24
         run: pnpm bench run --split dev --limit 40 --thresholds 0.85 --out "$RUNNER_TEMP/smoke-results"
+      - name: Cache verifier model (M5 chosen model, x86 AVX2 file)
+        if: matrix.node == 24
+        uses: actions/cache@v6
+        with:
+          path: .cache/models/cross-encoder
+          key: models-cross-encoder-nli-deberta-v3-xsmall-a150876415327c80daeff35ca6f68f5ed8cf5c24-avx2
+      - name: Verifier latency on this runner (M5 budget p99 <= 25 ms per call; prints hardware)
+        if: matrix.node == 24
+        run: pnpm bench verifier-scores --models nli-deberta-xsmall --out "$RUNNER_TEMP/verifier"
+      - name: Verifier real-model test (uses the cached model)
+        if: matrix.node == 24
+        run: pnpm vitest run packages/remicache-verifier

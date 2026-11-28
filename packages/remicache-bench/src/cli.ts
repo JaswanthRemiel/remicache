@@ -1,8 +1,17 @@
 #!/usr/bin/env node
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { createChecker, GUARD_NAMES, type CheckerOptions } from 'remicache';
+import { createCrossEncoderVerifier, MODELS, type ModelKey } from '@remicache/verifier';
+import {
+  falseHitAtTrueHit,
+  hardware,
+  rocAuc,
+  scorePairs,
+  type ScoredPair,
+  type VerifierScoresFile,
+} from './verifier-eval.js';
 import { loadSplit } from './dataset/load.js';
 import { createTransformersEmbedder } from './embedder.js';
 import { computeMetrics } from './metrics.js';
@@ -41,6 +50,12 @@ Commands:
     --in DIR                (default results)  --out FILE (default results/report.md)
     --split dev|test        only runs on this split (default dev)
     --focus LABEL           run used for the per-category chart (default the 0.85 run, else the first)
+  verifier-scores  Score dev pairs with candidate verifier models (M5 model comparison)
+    --models KEYS           comma-separated (default all: ${Object.keys(MODELS).join(', ')})
+    --file-arch LIST        which ONNX file(s) to score: arm64, x64 (default: this CPU's)
+    --dataset DIR  --model-cache DIR  --out DIR (default results/verification)
+  verifier-report  Compare scored models and set per-preset thresholds on guard-passed pairs
+    --in DIR (default results/verification)  --results DIR (default results)
   mock-upstream  Start the fake OpenAI-compatible server
     --port N                (default 8787)
 `;
@@ -305,10 +320,205 @@ function report(argv: string[]): void {
   );
 }
 
+async function verifierScores(argv: string[]): Promise<void> {
+  const { values } = parseArgs({
+    args: argv,
+    options: {
+      models: { type: 'string' },
+      'file-arch': { type: 'string', default: process.arch },
+      dataset: { type: 'string', default: 'datasets/build/v0.1' },
+      'model-cache': { type: 'string', default: '.cache/models' },
+      out: { type: 'string', default: 'results/verification' },
+    },
+  });
+  const keys = (values.models?.split(',') ?? Object.keys(MODELS)).map((k) => k.trim());
+  for (const k of keys) if (!(k in MODELS)) throw new Error(`unknown model "${k}"`);
+  const data = loadSplit(resolve(values.dataset), 'dev'); // dev only: test stays closed
+  const out = resolve(values.out);
+  mkdirSync(out, { recursive: true });
+  for (const key of keys as ModelKey[])
+    for (const arch of values['file-arch'].split(',').map((a) => a.trim())) {
+      const opts = { model: key, cacheDir: resolve(values['model-cache']), arch };
+      const t0 = performance.now();
+      const one = await createCrossEncoderVerifier(opts);
+      const load_ms = performance.now() - t0;
+      const both = await createCrossEncoderVerifier({ ...opts, symmetric: true });
+      const { scored, latency } = await scorePairs(data.pairs, one, both);
+      const file: VerifierScoresFile = {
+        schema: 'remicache-bench/verifier-scores@1',
+        created_at: new Date().toISOString(),
+        model: one.info.model,
+        key,
+        revision: one.info.revision,
+        file: one.info.file,
+        file_arch: arch,
+        hardware: hardware(),
+        dataset: { version: data.version, split: 'dev', file_sha256: data.fileSha256 },
+        latency_ms: latency,
+        load_ms,
+        pairs: scored,
+      };
+      const f = join(out, `m5-verifier-${key}-${arch}.json`);
+      writeFileSync(f, JSON.stringify(file, null, 1) + '\n');
+      console.log(`hardware: ${JSON.stringify(file.hardware)}`);
+      console.log(
+        `${key} (${one.info.file}): p50 ${latency.one_order.p50.toFixed(1)} ms, p99 ${latency.one_order.p99.toFixed(1)} ms (both orders p99 ${latency.both_orders.p99.toFixed(1)} ms), load ${load_ms.toFixed(0)} ms -> ${relative(process.cwd(), f)}`,
+      );
+    }
+}
+
+const TH_LEVELS = [0.8, 0.9, 0.95] as const;
+/** End-to-end true-hit loss the verifier may cost versus guards alone, per preset (fixed before scoring). */
+const PRESET_TH_LOSS = { strict: 0.1, balanced: 0.05, lenient: 0.02 } as const;
+
+function verifierReport(argv: string[]): void {
+  const { values } = parseArgs({
+    args: argv,
+    options: {
+      in: { type: 'string', default: 'results/verification' },
+      results: { type: 'string', default: 'results' },
+    },
+  });
+  const dir = resolve(values.in);
+  const files = readdirSync(dir)
+    .filter((f) => /^m5-verifier-.*\.json$/.test(f))
+    .sort()
+    .map((f) => JSON.parse(readFileSync(join(dir, f), 'utf8')) as VerifierScoresFile);
+  if (files.length === 0) throw new Error(`no m5-verifier-*.json in ${values.in}`);
+  // The M4 checker alone (threshold 0) defines which pairs pass the guards.
+  const m4 = latestRuns(readResults(resolve(values.results))).find(
+    (r) => r.system.label === 'reference+remicache-t0.00' && r.dataset.split === 'dev',
+  );
+  if (!m4) throw new Error('no reference+remicache-t0.00 dev result (M4 checker alone)');
+  const passed = new Set(m4.outcomes.filter((o) => o.hit).map((o) => o.id));
+  const reuseTotal = m4.outcomes.filter((o) => o.label === 'reuse').length;
+  const rejectTotal = m4.outcomes.length - reuseTotal;
+  const pct = (x: number | null | undefined) => (x == null ? '–' : `${(100 * x).toFixed(1)}%`);
+  const variants = files.flatMap((f) => {
+    const base = { f, name: `${f.key} (${f.file})` };
+    const isNli = f.model.includes('nli');
+    return isNli
+      ? [{ ...base, sym: true, s: (p: ScoredPair) => p.ab }]
+      : [
+          { ...base, sym: false, s: (p: ScoredPair) => p.ab },
+          {
+            ...base,
+            name: `${base.name}, symmetric`,
+            sym: true,
+            s: (p: ScoredPair) => (p.ab + p.ba) / 2,
+          },
+        ];
+  });
+  const lines: string[] = [
+    '# M5 verifier model comparison (dev)',
+    '',
+    'Generated by `remicache-bench verifier-report` from `results/verification/m5-verifier-*.json`. Dev split only.',
+    '',
+    '## All 301 dev pairs (model choice)',
+    '',
+    'Each candidate scored every dev pair (cached = A, incoming = B), including pairs the guards reject. ROC AUC is threshold-free: the probability a reuse pair scores above a reject pair. FH @ TH x: false hit rate at the highest threshold that keeps x of reuse pairs. "Symmetric" averages both orders (two rows per call).',
+    '',
+    '| model (file) | AUC all | AUC templated | AUC freeform | FH @ TH 80% | FH @ TH 90% | FH @ TH 95% | templated FH @ TH 90% | freeform FH @ TH 90% | p50 / p99 ms per call |',
+    '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |',
+  ];
+  for (const v of variants) {
+    const split = (origin?: string) => {
+      const ps = v.f.pairs.filter((p) => origin === undefined || p.origin === origin);
+      return {
+        pos: ps.filter((p) => p.label === 'reuse').map(v.s),
+        neg: ps.filter((p) => p.label === 'reject').map(v.s),
+      };
+    };
+    const all = split();
+    const t = split('template');
+    const ff = split('freeform');
+    const lat = v.sym ? v.f.latency_ms.both_orders : v.f.latency_ms.one_order;
+    lines.push(
+      `| ${v.name} | ${rocAuc(all.pos, all.neg)?.toFixed(3) ?? '–'} | ${rocAuc(t.pos, t.neg)?.toFixed(3) ?? '–'} | ${rocAuc(ff.pos, ff.neg)?.toFixed(3) ?? '–'} | ${TH_LEVELS.map((l) => pct(falseHitAtTrueHit(all.pos, all.neg, l)?.fh)).join(' | ')} | ${pct(falseHitAtTrueHit(t.pos, t.neg, 0.9)?.fh)} | ${pct(falseHitAtTrueHit(ff.pos, ff.neg, 0.9)?.fh)} | ${lat.p50.toFixed(1)} / ${lat.p99.toFixed(1)} |`,
+    );
+  }
+  lines.push(
+    '',
+    '## Hardware and load time',
+    '',
+    '| scores file | hardware | load ms | n calls |',
+    '| --- | --- | ---: | ---: |',
+  );
+  for (const f of files)
+    lines.push(
+      `| ${f.key}-${f.file_arch} (${f.file}) | ${Object.values(f.hardware).join(', ')} | ${f.load_ms.toFixed(0)} | ${String(f.latency_ms.one_order.n)} |`,
+    );
+  lines.push(
+    '',
+    '## Guard-passed pairs (threshold setting)',
+    '',
+    `Pairs that pass the M4 checker alone (\`${m4.run_id}\`): ${String(passed.size)} of ${String(m4.outcomes.length)}. Per preset, the threshold is the highest one that costs at most the stated end-to-end true-hit loss versus guards alone (strict ${pct(PRESET_TH_LOSS.strict)}, balanced ${pct(PRESET_TH_LOSS.balanced)}, lenient ${pct(PRESET_TH_LOSS.lenient)}; rule fixed before scoring). End-to-end rates are over all ${String(reuseTotal)} reuse and ${String(rejectTotal)} reject pairs, with the verifier on every guard-passed pair (all mode).`,
+    '',
+    `Guards alone: true hit ${pct(m4.metrics.true_hit_rate.rate)}, false hit ${pct(m4.metrics.false_hit_rate.rate)}.`,
+    '',
+    '| model (file) | preset | threshold | true hit | false hit | templated FH | freeform FH |',
+    '| --- | --- | ---: | ---: | ---: | ---: | ---: |',
+  );
+  for (const v of variants) {
+    const gp = v.f.pairs.filter((p) => passed.has(p.id));
+    const gpReuse = gp
+      .filter((p) => p.label === 'reuse')
+      .map(v.s)
+      .sort((a, b) => b - a);
+    for (const [preset, loss] of Object.entries(PRESET_TH_LOSS)) {
+      const maxDrop = Math.floor(loss * reuseTotal + 1e-9); // reuse pairs the verifier may reject
+      const thr = gpReuse[gpReuse.length - 1 - maxDrop] ?? 0;
+      const hit = (p: ScoredPair) => passed.has(p.id) && v.s(p) >= thr;
+      const rate = (ps: ScoredPair[], label: string) => {
+        const s = ps.filter((p) => p.label === label);
+        return s.length ? s.filter(hit).length / s.length : null;
+      };
+      const ps = v.f.pairs;
+      lines.push(
+        `| ${v.name} | ${preset} | ${thr.toFixed(4)} | ${pct(rate(ps, 'reuse'))} | ${pct(rate(ps, 'reject'))} | ${pct(
+          rate(
+            ps.filter((p) => p.origin === 'template'),
+            'reject',
+          ),
+        )} | ${pct(
+          rate(
+            ps.filter((p) => p.origin === 'freeform'),
+            'reject',
+          ),
+        )} |`,
+      );
+    }
+  }
+  // ARM vs AVX2 file agreement, where both were scored.
+  const byKey = new Map<string, VerifierScoresFile[]>();
+  for (const f of files) byKey.set(f.key, [...(byKey.get(f.key) ?? []), f]);
+  const agree = [...byKey.values()].filter((fs) => fs.length === 2);
+  if (agree.length > 0) {
+    lines.push(
+      '',
+      '## ARM vs AVX2 files (same machine)',
+      '',
+      '| model | max abs score difference | mean abs difference |',
+      '| --- | ---: | ---: |',
+    );
+    for (const [a, b] of agree as [VerifierScoresFile, VerifierScoresFile][]) {
+      const d = a.pairs.map((p, i) => Math.abs(p.ab - (b.pairs[i]?.ab ?? Number.NaN)));
+      lines.push(
+        `| ${a.key} | ${Math.max(...d).toFixed(4)} | ${(d.reduce((s, x) => s + x, 0) / d.length).toFixed(4)} |`,
+      );
+    }
+  }
+  const outFile = join(dir, 'm5-verifier-report.md');
+  writeFileSync(outFile, lines.join('\n') + '\n');
+  console.log(lines.join('\n'));
+  console.log(`Wrote ${relative(process.cwd(), outFile)}`);
+}
 async function main(): Promise<void> {
   const [cmd, ...rest] = process.argv.slice(2);
   if (cmd === 'run') await run(rest);
   else if (cmd === 'report') report(rest);
+  else if (cmd === 'verifier-scores') await verifierScores(rest);
+  else if (cmd === 'verifier-report') verifierReport(rest);
   else if (cmd === 'mock-upstream') {
     const { values } = parseArgs({
       args: rest,

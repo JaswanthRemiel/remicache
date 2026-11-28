@@ -34,15 +34,17 @@ describe('model registry', () => {
   });
 });
 
-// Runs only where the model is already cached (locally after `bench verifier-scores`, and in CI,
-// which caches it). Never downloads in the unit test run.
+// Runs only where the model is already cached (locally after `bench verifier-scores`, and in CI
+// after the verifier latency step). Never downloads in the unit test run.
 const cacheDir = join(import.meta.dirname, '..', '..', '..', '.cache', 'models');
 const cached = (key: keyof typeof MODELS) =>
-  existsSync(join(cacheDir, MODELS[key].id, 'onnx', `${modelFile(MODELS[key])}.onnx`));
+  existsSync(
+    join(cacheDir, MODELS[key].id, MODELS[key].revision, 'onnx', `${modelFile(MODELS[key])}.onnx`),
+  );
 
-describe.skipIf(!cached('quora-distilroberta'))('real model (cached only)', () => {
+describe.skipIf(!cached('nli-deberta-xsmall'))('real model (cached only)', () => {
   it('scores a duplicate above a different question', async () => {
-    const v = await createCrossEncoderVerifier({ model: 'quora-distilroberta', cacheDir });
+    const v = await createCrossEncoderVerifier({ cacheDir }); // the default model
     const same = await v.score('How do I learn Python?', 'What is the best way to learn Python?');
     const diff = await v.score('How do I learn Python?', 'How do I learn Java?');
     expect(same).toBeGreaterThan(diff);
