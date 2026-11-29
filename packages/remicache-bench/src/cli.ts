@@ -383,9 +383,21 @@ function report(argv: string[]): void {
       focus: { type: 'string' },
     },
   });
-  const runs = latestRuns(readResults(resolve(values.in))).filter(
-    (r) => r.dataset.split === values.split,
-  );
+  // On test, every result file is reported (a rerun never hides an earlier test run); on dev,
+  // the latest run per configuration.
+  const all = readResults(resolve(values.in)).filter((r) => r.dataset.split === values.split);
+  const runs =
+    values.split === 'test'
+      ? [...all].sort((a, b) =>
+          a.system.label === b.system.label
+            ? a.created_at < b.created_at
+              ? -1
+              : 1
+            : a.system.label < b.system.label
+              ? -1
+              : 1,
+        )
+      : latestRuns(all);
   if (runs.length === 0) throw new Error(`no ${values.split} results in ${values.in}`);
   const outFile = resolve(values.out);
   const chartDir = join(outFile, '..', 'charts');

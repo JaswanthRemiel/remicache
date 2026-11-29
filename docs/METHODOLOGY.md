@@ -183,10 +183,17 @@ records:
 - **Verifier (M5):** the model, its thresholds and the default mode were chosen on 301 dev pairs,
   with only 6 freeform reuse and 11 freeform reject pairs, so they may not transfer to other
   phrasing. The verifier costs true hits (balanced: 82.5% vs 88.1% true hits with guards alone on
-  dev, checker alone) and runs a model on CPU: per call p99 about 11 ms on the Mac (Apple M5) and
-  17.2 ms on one x86 CI runner type (Intel Xeon 6975P-C, 2 cores, VNNI file). On x64 CPUs without
-  VNNI the AVX2 file is used, which missed the 25 ms budget on both runner types measured (28.2 ms
-  one direction on the Intel runner). Gray mode can't catch swaps whose similarity is above the
-  high band (a time-zone swap at 0.995 on dev). The int8 files score differently by platform
-  (e.g. freeform AUC 0.894 on the Mac vs 0.818 on the x86 runner, n = 6 / 11), and the thresholds
-  were set on the Mac, so a pair close to the threshold can decide differently on x86.
+  dev, checker alone).
+  - **Hardware:** the verifier meets the 25 ms p99 budget per call on Apple Silicon (Apple M5,
+    about 11 ms) and on VNNI-capable x86 (Intel Xeon 6975P-C: 17.2 ms; AMD EPYC 9V45: 22.7 ms; both
+    2-core CI runners with the AVX-512 VNNI file). On AVX2-only x86 it measured 28.2 ms p99 (the AVX2
+    file on the Intel runner), over budget; on the AMD EPYC 9V45 the AVX2 file measured 25.0 ms. The
+    VNNI file wasn't measured on the AMD EPYC 9V74 runner type. CI runners vary by run, so these are
+    samples, not guarantees.
+  - **One direction** (cached entails incoming) was chosen for latency. It lowers freeform AUC: 0.818
+    vs 0.864 for both directions on the Intel x86 runner (tiny sample: 6 reuse, 11 reject).
+  - **Thresholds** were set on the Mac. On x86 (AMD EPYC 9V45 scores) no reject pair changes
+    decision at any preset; one reuse pair is rejected at strict that the Mac reuses (slightly more
+    conservative on x86).
+  - Gray mode can't catch swaps whose similarity is above the high band (a time-zone swap at 0.995
+    on dev).

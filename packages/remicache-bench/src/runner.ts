@@ -18,6 +18,8 @@ export interface PairOutcome {
   latency_b_ms: number;
   /** Every timed sample (one per repeat); latency percentiles are computed over these. */
   latency_samples_ms: { a: number[]; b: number[] };
+  /** The hit decision of every repeat that ran, in order (a disagreement is also an error). */
+  hit_repeats?: boolean[];
   error?: string;
 }
 
@@ -101,7 +103,8 @@ export async function runIsolated(
       latency_b_ms: median(samples.b),
       latency_samples_ms: samples,
     };
-    const hits = new Set(ok.map((x) => x.idA === x.idB));
+    const hitRepeats = ok.map((x) => x.idA === x.idB);
+    const hits = new Set(hitRepeats);
     // When repeats disagree, keep each repeat's checker decision so the cause is visible.
     const perRepeat = ok
       .map((x) =>
@@ -116,12 +119,13 @@ export async function runIsolated(
       failed?.message ??
       (hits.size > 1 ? `hit decision differed between repeats (${perRepeat})` : undefined);
     if (error !== undefined || !ok[0])
-      return { ...base, hit: false, ...lat, error: error ?? 'no runs' };
+      return { ...base, hit: false, ...lat, hit_repeats: hitRepeats, error: error ?? 'no runs' };
     const sim = ok[0].sim;
     const c = ok[0].checker;
     return {
       ...base,
       hit: ok[0].idA === ok[0].idB,
+      hit_repeats: hitRepeats,
       ...(sim !== undefined ? { similarity: sim } : {}),
       ...(c
         ? {

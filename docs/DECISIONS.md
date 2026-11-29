@@ -380,3 +380,54 @@ Same grid and presets as round 1, rerun with the round-2 verifier (DeBERTa, one 
 
 - **The default and presets don't change:** balanced stays all mode (the only 0.0% false-hit configuration besides strict); the low band still only costs true hits; gray mode still lets the 0.995-similarity time-zone swap through. Balanced: 0.0% false hits at 80% true hits (85% not reached); freeform 2/6 true hits, 0/11 false hits (unchanged from round 1).
 - One direction roughly halves the Mac checker p99 (round 1, both directions: about 20.5 ms).
+
+## 2026-11-29 (M5: x86 threshold transfer and a second runner type)
+
+- **Runner of CI run 46272747001** (commit `51f26dc`, job "check (24)"): AMD EPYC 9V45 96-Core Processor, 2 logical cores, 8 GB, Linux 7.0.0-1020-azure, x64, **avx512_vnni: yes**, Node v24.22.3. A third runner type, after AMD EPYC 9V74 (run 46185795288) and Intel Xeon 6975P-C (run 46269381147). Per call (p50 / p99 ms, 301 calls):
+
+  | DeBERTa file                | threads | one direction            | both directions          |
+  | --------------------------- | ------: | ------------------------ | ------------------------ |
+  | VNNI (selected on this CPU) | default | 9.7 / **22.7**           | 14.2 / 34.1              |
+  | VNNI                        |   1 / 2 | 9.8 / 27.4, 17.8 / 41.1  | 14.5 / 35.0, 26.3 / 55.6 |
+  | AVX2                        | default | 11.3 / 25.0              | 17.5 / 38.9              |
+  | AVX2                        |   1 / 2 | 11.6 / 27.6, 17.9 / 53.6 | 17.8 / 49.2, 28.6 / 81.3 |
+
+  MiniLM2 and distilroberta (AVX2, default threads): one direction p99 15.4 and 17.5 ms (they still miss the AUC bar). AVX2 vs VNNI on this runner: max score difference 0.2234, mean 0.0075, 1 reuse-pair flip at the balanced threshold, no reject-pair flips. **The chosen configuration meets the 25 ms budget here too** (22.7 ms).
+
+- **Threshold transfer to x86** (Mac thresholds applied to this runner's VNNI one-direction dev scores, from the CI artifact `verifier-scores-x86`; guard-passed pairs of the M4 checker alone; counts out of 126 reuse and 175 reject pairs):
+
+  | preset   | threshold | true hits Mac → x86 | false hits Mac → x86 | flips                                                                  |
+  | -------- | --------: | ------------------- | -------------------- | ---------------------------------------------------------------------- |
+  | strict   |    0.7408 | 99 → 98             | 0 → 0                | `unit-reuse-089451eb67` (reuse) 0.8062 → 0.7286: reuse → reject        |
+  | balanced |    0.1180 | 104 → 104           | 0 → 0                | none                                                                   |
+  | lenient  |    0.0074 | 108 → 109           | 1 → 1                | `comparative-reuse-560a305737` (reuse) 0.0074 → 0.0087: reject → reuse |
+
+  **No reject pair flips at any preset**, so the Mac thresholds stay. Only reuse pairs flip: strict is one pair more conservative on x86, balanced identical, and lenient one reuse pair more permissive (a correct extra hit). The lenient pair sits on the threshold (Mac score 0.0074), which is also why the bench's lenient run counted 109 reuse hits on the Mac and this file-based count 108: a boundary pair, not a platform effect. Summary: **slightly more conservative on x86 at strict; no change in false hits anywhere.**
+
+## 2026-11-29 (M5 final evaluation: pre-registration)
+
+Written and committed before any test result exists. `test.jsonl` has not been opened by Claude, and no test run has been made. The run starts only after the maintainer's explicit approval.
+
+- **Data:** dataset v0.1 (tag `dataset-v0.1`), `test` split, 329 pairs (135 reuse, 194 reject), `test.jsonl` sha256 `82cad9c4316f88f5f3ba2901de6c7e25715fa2a1f4f6adcf275e33916508d109`. The loader checks the hash against the manifest.
+- **Protocol:** identical to dev: isolated mode, non-streaming, mock upstream, warmup 20 pairs, 3 timed repeats, `bench run --split test --final`. Machine: this Mac (Apple M5, 10 cores, 16 GB, macOS), so the verifier uses its ARM file. Qdrant v1.20.0 on port 6333 for LiteLLM.
+- **Systems and configs** (exactly these; each with its dev threshold sweep, nothing added or dropped after seeing results):
+
+  | system                                       | configs                                                                           |
+  | -------------------------------------------- | --------------------------------------------------------------------------------- |
+  | reference                                    | thresholds 0.70, 0.75, 0.80, 0.85, 0.90, 0.95                                     |
+  | GPTCache 0.1.44                              | 0.70, 0.75, 0.80, 0.85, 0.90, 0.95, 0.99                                          |
+  | LiteLLM 1.110.3                              | 0.70, 0.75, 0.80, 0.85, 0.90, 0.95                                                |
+  | OmniRoute 3.8.54                             | default (vector cache off); vector cache on at 0.70, 0.75, 0.80, 0.85, 0.90, 0.95 |
+  | reference+remicache, guards only             | 0, 0.70, 0.75, 0.80, 0.85, 0.90, 0.95                                             |
+  | reference+remicache+verifier, `strict`       | 0, 0.70–0.95 as above                                                             |
+  | reference+remicache+verifier, **`balanced`** | 0, 0.70–0.95 as above                                                             |
+  | reference+remicache+verifier, `lenient`      | 0, 0.70–0.95 as above                                                             |
+
+  Checker and verifier exactly as committed: `@remicache/verifier` `nli-deberta-xsmall`, one direction, thresholds strict 0.7408 / balanced 0.1180 / lenient 0.0074; presets as in `packages/remicache/src/presets.ts`. No ablations and no mode/band grid on test.
+
+- **Headline configuration:** `reference+remicache+verifier` at the **`balanced`** preset.
+- **Headline metrics:** false hit rate at 80%, 85% and 90% true hits (interpolated over each system's threshold sweep), **overall and wording-only**, plus **templated vs freeform** true and false hit rates. Everything else in the report (per category, latency, context/params, other presets) is secondary. "Not reached" is reported as such, not extrapolated.
+- **Determinism:** every pair records its hit decision for every repeat (`hit_repeats`). Any pair whose decision differs across repeats is counted as an error (not a hit) and listed with its per-repeat decisions in the report section "Pair errors and repeat disagreements".
+- **No test run is discarded.** Every result file written with `--final` is kept and committed. The report lists every test result file (not only the latest per configuration). If a run aborts (for example a sidecar crash), its partial output and the cause are logged here, and the rerun is added next to it, not in its place.
+- **Order and commits:** a detached runner (log under `.cache/`) runs the checker configurations first, then reference, GPTCache, OmniRoute, LiteLLM, committing each system's results before the next starts so every result records a clean tree.
+- **Afterwards:** this file logs that test results were viewed, with the date. No threshold, preset, rule, model or word list is changed in response to test results; any later change is a new version, evaluated on new data.

@@ -299,6 +299,28 @@ export function renderMarkdown(
     );
   if (checkerRuns.length + verifierRuns.length > 0) lines.push(...checkerLatencySection(runs));
 
+  const failed = allRuns.flatMap((r) =>
+    r.outcomes.filter((o) => o.error !== undefined).map((o) => ({ r, o })),
+  );
+  lines.push('## Pair errors and repeat disagreements', '');
+  if (failed.length === 0)
+    lines.push(
+      'None: every pair in every run decided the same way in every repeat, with no errors.',
+      '',
+    );
+  else
+    lines.push(
+      'Every pair whose run errored or whose hit decision differed across repeats (counted as errors, not as hits).',
+      '',
+      '| run | pair | label | hit per repeat | error |',
+      '| --- | --- | --- | --- | --- |',
+      ...failed.map(
+        ({ r, o }) =>
+          `| ${r.run_id} | ${o.id} | ${o.label} | ${(o.hit_repeats ?? []).map((h) => (h ? 'hit' : 'miss')).join(', ') || '–'} | ${esc(o.error ?? '')} |`,
+      ),
+      '',
+    );
+
   const limits = [...new Set(runs.map((r) => r.system.name))].flatMap((n) => {
     const l = SYSTEM_LIMITATIONS[n];
     return l ? [`- ${l}`] : [];

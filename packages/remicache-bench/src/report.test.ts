@@ -196,6 +196,21 @@ describe('report', () => {
     expect(md).toMatch(/\| 100\.0% \| 2 \/ 0 \| 12\.00 \/ 12\.00 \| 12\.00 \|/);
   });
 
+  it('lists pair errors and repeat disagreements, or says there are none', () => {
+    expect(renderMarkdown(runs, {})).toMatch(/None: every pair in every run decided the same way/);
+    const r = result(0.85, '2026-01-05T00:00:00Z', [true, false, false]);
+    r.outcomes = r.outcomes.map((o, i) =>
+      i === 1
+        ? {
+            ...o,
+            hit_repeats: [true, false],
+            error: 'hit decision differed between repeats (hit | miss)',
+          }
+        : o,
+    );
+    expect(renderMarkdown([r], {})).toMatch(/\| b \| reject \| hit, miss \| hit decision differed/);
+  });
+
   it('renders well-formed SVG with one point per run and one bar per category', () => {
     const curve = curveSvg(runs, 'Sweep');
     expect(curve.match(/<circle/g)).toHaveLength(2);
