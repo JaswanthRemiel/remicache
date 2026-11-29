@@ -29,11 +29,11 @@ describe('model registry', () => {
   });
   it('uses the VNNI file only when the model prefers it and the CPU supports it', () => {
     const spec = MODELS['nli-deberta-xsmall'];
-    expect(fileKeyFor(spec, 'x64', true)).toBe('x64'); // preferVnni is off until shown faster
-    const prefers = { ...spec, preferVnni: true };
-    expect(fileKeyFor(prefers, 'x64', true)).toBe('x64Vnni');
-    expect(fileKeyFor(prefers, 'x64', false)).toBe('x64');
-    expect(fileKeyFor(prefers, 'arm64', true)).toBe('arm64');
+    expect(fileKeyFor(spec, 'x64', true)).toBe('x64Vnni');
+    expect(fileKeyFor(spec, 'x64', false)).toBe('x64');
+    expect(fileKeyFor(spec, 'arm64', true)).toBe('arm64');
+    expect(fileKeyFor({ ...spec, preferVnni: false }, 'x64', true)).toBe('x64');
+    expect(fileKeyFor(MODELS['nli-minilm2-l6'], 'x64', true)).toBe('x64'); // no VNNI file
     expect(modelFile(spec, 'x64', 'x64Vnni')).toBe('model_qint8_avx512_vnni');
   });
   it('every model is pinned to a full commit and is at most 150 MB', () => {

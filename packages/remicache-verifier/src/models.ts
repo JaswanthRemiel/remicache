@@ -14,6 +14,8 @@ export interface ModelSpec {
   files: { arm64: string; x64: string; x64Vnni?: string };
   /** Use files.x64Vnni on x64 CPUs that report avx512_vnni (only once shown faster with the same scores). */
   preferVnni?: boolean;
+  /** Default direction mode: true = both directions in one batched call. Default: true for NLI. */
+  symmetric?: boolean;
   sizeMb: number;
   /** Score at or above which the questions count as the same, per preset (tuned on dev). */
   thresholds: Record<Preset, number>;
@@ -54,11 +56,14 @@ export const MODELS = {
     revision: 'a150876415327c80daeff35ca6f68f5ed8cf5c24',
     kind: 'nli',
     files: { ...INT8, x64Vnni: 'model_qint8_avx512_vnni' },
-    preferVnni: false, // benchmarked in CI (M5 round 2); not selected until it is shown faster with the same scores
+    // M5 round 2: the VNNI file met the 25 ms p99 budget on the x86 CI runner in one direction.
+    preferVnni: true,
+    symmetric: false,
     sizeMb: 87.4,
-    // Set on dev guard-passed pairs (ARM file): the highest threshold costing at most 10 / 5 / 2
-    // points of end-to-end true hits versus guards alone. See docs/DECISIONS.md (M5).
-    thresholds: { strict: 0.2514, balanced: 0.0321, lenient: 0.0045 },
+    // Set on dev guard-passed pairs (ARM file, one direction): the highest threshold costing at
+    // most 10 / 5 / 2 points of end-to-end true hits versus guards alone. See docs/DECISIONS.md (M5
+    // round 2). Round 1 (both directions) was 0.2514 / 0.0321 / 0.0045.
+    thresholds: { strict: 0.7408, balanced: 0.118, lenient: 0.0074 },
   },
   'nli-minilm2-l6': {
     id: 'cross-encoder/nli-MiniLM2-L6-H768',

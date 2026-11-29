@@ -60,7 +60,8 @@ export interface CrossEncoderOptions {
   cacheDir?: string;
   /**
    * Score both orders in one batched call: binary models average them, NLI models take the
-   * minimum (both directions must entail). Default: true for NLI models, false for binary ones.
+   * minimum (both directions must entail). Default: the model's registry setting, else true for
+   * NLI models and false for binary ones.
    * One direction scores cached → incoming only.
    */
   symmetric?: boolean;
@@ -94,7 +95,7 @@ export async function createCrossEncoderVerifier(
   const entailmentIndex = Number(
     Object.entries(id2label).find(([, l]) => l.toLowerCase() === 'entailment')?.[0] ?? 1,
   );
-  const symmetric = opts.symmetric ?? spec.kind === 'nli';
+  const symmetric = opts.symmetric ?? spec.symmetric ?? spec.kind === 'nli';
   const scoreBatch = async (cached: string, incoming: string): Promise<number> => {
     const first = symmetric ? [cached, incoming] : [cached];
     const second = symmetric ? [incoming, cached] : [incoming];

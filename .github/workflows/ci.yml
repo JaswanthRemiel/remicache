@@ -56,3 +56,9 @@ jobs:
       - name: Verifier real-model test (uses the cached model)
         if: matrix.node == 24
         run: pnpm vitest run packages/remicache-verifier
+      - name: Keep the verifier scores from this runner (threshold transfer check)
+        if: matrix.node == 24
+        uses: actions/upload-artifact@v7
+        with:
+          name: verifier-scores-x86
+          path: ${{ runner.temp }}/verifier

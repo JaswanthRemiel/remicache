@@ -336,3 +336,30 @@ Maintainer decision: option 1 (smaller models) with option 2 (one direction) as 
   - **ONNX Runtime intra-op threads:** `@remicache/verifier` takes `intraOpNumThreads`; CI times DeBERTa at default, 1 and 2 threads, each in one and both directions.
   - **AVX-512 VNNI file:** DeBERTa's repo publishes `onnx/model_qint8_avx512_vnni.onnx` (87.4 MB, same licence and commit). CI times it next to the AVX2 file, prints whether the runner CPU reports `avx512_vnni` (read from `/proc/cpuinfo`), and the CI report compares the two files' dev scores on the runner. On the Mac the VNNI file's dev scores are identical to the ARM file's (max absolute difference 0.0000; 0 decision flips on guard-passed pairs at the balanced threshold). The package can select it (`preferVnni`, used only on x64 CPUs that report `avx512_vnni`); it stays off until CI shows it faster with the same scores.
 - **Report thresholds:** the comparison report now shows, per row, the threshold recomputed by the rule from that file ("rule threshold", which the row's rates use) next to the registry value the package and bench use ("registry (in use)"). Until a final choice, the registry keeps DeBERTa's round-1 values and neutral 0.5 for other candidates.
+
+## 2026-11-29 (M5 round 2: x86 results and choice)
+
+CI run 46269381147 (commit `7b22754`, job "check (24)"). **Runner:** Intel(R) Xeon(R) 6975P-C, 2 logical cores, 8 GB, Linux 7.0.0-1018-aws, x64, **avx512_vnni: yes**, Node v24.22.3. Note: the previous run (46185795288) got a different runner type, AMD EPYC 9V74 (Azure), where DeBERTa's AVX2 file in both directions measured p99 90.0 ms vs 50.0 ms on this Intel runner. GitHub's standard x86 runners aren't one fixed machine.
+
+- **x86 latency per call** (p50 / p99 ms, 301 calls after 10 warmup calls):
+
+  | model (file)               |     threads | one direction   | both directions |
+  | -------------------------- | ----------: | --------------- | --------------- |
+  | DeBERTa (AVX2)             |     default | 18.2 / 28.2     | 31.7 / 50.0     |
+  | DeBERTa (AVX2)             |           1 | 17.8 / 42.9     | 31.4 / 58.2     |
+  | DeBERTa (AVX2)             |           2 | 34.5 / 65.0     | 58.7 / 100.8    |
+  | **DeBERTa (AVX-512 VNNI)** | **default** | **13.1 / 17.2** | 22.3 / 30.9     |
+  | DeBERTa (AVX-512 VNNI)     |           1 | 13.2 / 31.1     | 22.5 / 37.4     |
+  | DeBERTa (AVX-512 VNNI)     |           2 | 28.4 / 61.0     | 46.7 / 83.8     |
+  | MiniLM2-L6 (AVX2)          |     default | 16.4 / 28.5     | 29.0 / 51.6     |
+  | distilroberta (AVX2)       |     default | 16.4 / 28.4     | 29.1 / 52.2     |
+
+  Setting 1 or 2 threads never helped; 2 threads was the slowest everywhere.
+
+- **x86 AUC on all 301 dev pairs** (scores computed on the runner): DeBERTa AVX2 one / both directions 0.917 / 0.909; DeBERTa VNNI one / both 0.918 / 0.908; MiniLM2 0.862 / 0.858; distilroberta 0.842 / 0.828. Freeform AUC on the runner: DeBERTa VNNI one direction 0.818 (Mac ARM file: 0.894; n = 6 / 11).
+- **AVX2 vs VNNI on the runner:** max absolute score difference 0.2234, mean 0.0075, decision flips on guard-passed pairs at the balanced threshold: 0 reject pairs, 2 reuse pairs. Comparable to the ARM vs AVX2 differences already accepted (max 0.68), and no reject pair flips.
+- **Acceptance rule applied** (p99 ≤ 25 ms on the x86 CI runner and AUC within about 0.03 of 0.910): exactly one configuration meets both, **DeBERTa-v3-xsmall, AVX-512 VNNI file, one direction, default threads** (p99 17.2 ms, AUC 0.918). No other configuration meets the latency bar (best: AVX2 one direction, 28.2 ms); MiniLM2 and distilroberta also miss the AUC bar.
+- **Registry changes:** DeBERTa scores one direction by default (cached → incoming); the VNNI file is selected on x64 CPUs that report `avx512_vnni` (`preferVnni: true`), the AVX2 file otherwise; threads stay at the runtime default. New thresholds by the same rule on the Mac ARM file's one-direction dev scores: strict 0.7408, balanced 0.1180, lenient 0.0074 (round 1, both directions: 0.2514 / 0.0321 / 0.0045).
+- **Open risks, recorded:**
+  1. The budget was met on one runner type (Intel Xeon 6975P-C with VNNI). On x64 CPUs without VNNI the AVX2 file is used, which missed the budget here (28.2 ms) and on the AMD runner (90 ms in both directions). On the AMD runner type the VNNI file wasn't measured.
+  2. Scores differ by platform: the runner's VNNI scores give a balanced rule threshold of 0.0759 vs 0.1180 on the Mac ARM file, and a lower freeform AUC (0.818 vs 0.894). Whether the Mac-set thresholds transfer to x86 can't be checked without the runner's score files, so CI now uploads them as an artifact (`verifier-scores-x86`).
