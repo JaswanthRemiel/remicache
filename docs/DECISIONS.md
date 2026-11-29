@@ -303,3 +303,11 @@ Dev only; all from `results/report.md` ("Verifier modes"). 70 runs: the grid fro
 - **Latency:** checker p99 per decision with the verifier 17.6–20.5 ms for balanced across the threshold sweep (p99 over decisions that called the verifier: 23.45 ms at threshold 0), within the 25 ms budget on the Mac; the slowest single decision in all 70 runs took 63.1 ms (under the 100 ms budget). The x86 CI number is still pending (see the model-choice entry).
 - **A transient flake, recorded:** the first lenient run had 3 pair outcomes whose hit decision differed between repeats (2 pairs, thresholds 0 and 0.75). The runner didn't record per-repeat decisions then. Repeat-scoring those pairs 30 times gave identical scores far above the threshold (0.98 and 0.80 vs 0.0045) and latencies ≤ 15 ms, so the verifier was stable; the cause wasn't captured. The runner now records each repeat's decision when repeats disagree (`74d68e0`), and the rerun had 0 errors. Those first-run files were discarded, not kept.
 - **Chart:** the threshold chart has five validated colors; the verifier family isn't drawn (it is in every table). Revisit the chart for the README in M7.
+
+## 2026-11-29 (M5 x86 latency: budget missed)
+
+- **x86 CI runner** (CI run 46185795288, job "check (24)", commit `e4cf03a`): AMD EPYC 9V74 80-Core Processor, 2 logical cores, 8 GB, Linux 7.0.0-1020-azure, x64, Node v24.22.3, ONNX Runtime CPU via Transformers.js 4.3.2, default threads, one call at a time after 10 warmup calls, 301 dev pairs. File `onnx/model_quint8_avx2.onnx`.
+  - **`cross-encoder/nli-deberta-v3-xsmall`, as used (both directions in one batched call): p50 46.2 ms, p99 90.0 ms per call** (a second pass of the same both-direction call: p99 78.3 ms). Load 2467 ms.
+  - Mac, same model (ARM file, Apple M5, 10 cores): p50 11.2 ms, p99 19.0 ms. The x86 runner is about 4x slower at p50.
+- **The chosen model misses the 25 ms p99 budget on x86** (90.0 ms vs 25 ms). Its p99 is also close to the 100 ms default checker budget with a verifier, so on this hardware some checks would hit the budget and be rejected (fail closed), costing true hits. Work on the final test run is paused until the maintainer decides how to proceed.
+- The real-model unit test ran and passed on the runner (7 tests in `packages/remicache-verifier`).
