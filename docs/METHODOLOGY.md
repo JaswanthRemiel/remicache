@@ -92,9 +92,11 @@ the SSE deltas.
 - **reference+remicache+verifier** (M5): the same, with the optional `@remicache/verifier`
   package. After the guards (so it can never undo a guard's rejection), a local cross-encoder
   compares the two final user messages and can turn a reuse into a reject. Model:
-  `cross-encoder/nli-deberta-v3-xsmall` (int8 ONNX, CPU; "same question" = entailment in both
-  directions), chosen on dev from three candidates by ROC AUC over all dev pairs. The ONNX file is
-  picked per CPU architecture (ARM or x86 AVX2). Modes: `all` runs the verifier on every pair that
+  `cross-encoder/nli-deberta-v3-xsmall` (int8 ONNX, CPU; "same question" = the cached question
+  entails the incoming one, one direction), chosen on dev by ROC AUC over all dev pairs among
+  licensed candidates with Hub ONNX files, then the configuration meeting the x86 latency budget.
+  The ONNX file is picked per CPU: ARM on arm64; on x64 the AVX-512 VNNI file if the CPU reports
+  `avx512_vnni`, else the AVX2 file. Modes: `all` runs the verifier on every pair that
   passes the guards; `gray` skips it above a high similarity band. Presets (`strict`, `balanced`,
   `lenient`) set mode, bands and the verifier threshold only; they never relax the policy gate,
   context guard or guards. `balanced` (the default and the main-table system) is all mode. The
@@ -181,8 +183,10 @@ records:
 - **Verifier (M5):** the model, its thresholds and the default mode were chosen on 301 dev pairs,
   with only 6 freeform reuse and 11 freeform reject pairs, so they may not transfer to other
   phrasing. The verifier costs true hits (balanced: 82.5% vs 88.1% true hits with guards alone on
-  dev, checker alone) and runs a model on CPU (about 20 ms p99 per decision on the Mac; x86 is
-  measured in CI). Gray mode can't catch swaps whose similarity is above the high band (a
-  time-zone swap at 0.995 on dev). The ARM and x86 int8 files score slightly differently (mean
-  absolute difference 0.010 on dev), so a pair close to the threshold can decide differently on
-  the two platforms.
+  dev, checker alone) and runs a model on CPU: per call p99 about 11 ms on the Mac (Apple M5) and
+  17.2 ms on one x86 CI runner type (Intel Xeon 6975P-C, 2 cores, VNNI file). On x64 CPUs without
+  VNNI the AVX2 file is used, which missed the 25 ms budget on both runner types measured (28.2 ms
+  one direction on the Intel runner). Gray mode can't catch swaps whose similarity is above the
+  high band (a time-zone swap at 0.995 on dev). The int8 files score differently by platform
+  (e.g. freeform AUC 0.894 on the Mac vs 0.818 on the x86 runner, n = 6 / 11), and the thresholds
+  were set on the Mac, so a pair close to the threshold can decide differently on x86.

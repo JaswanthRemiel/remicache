@@ -12,8 +12,9 @@ the pointers below for detail.
 - **Next:** the single final evaluation on `test` (`bench run --split test --final`) for all
   systems, which closes M5. **It needs the maintainer's separate approval.** Then M6 (realistic
   mode).
-- **Pending:** the verifier's latency on the x86 CI runner (CI step "Verifier latency on this
-  runner"); record it in DECISIONS.md once the maintainer shares the CI run.
+- **Pending:** threshold transfer to x86. CI now uploads the runner's verifier scores
+  (artifact `verifier-scores-x86`); after the next push, check the Mac-set thresholds against them
+  and log the result in DECISIONS.md.
 - Nothing is pushed by Claude. The maintainer pushes (`git push`, plus `git push origin
 dataset-v0.1` for the tag) and shares the CI result.
 
@@ -107,8 +108,9 @@ and 24, plus a 40-pair benchmark smoke test on Node 24. Long benchmark runs: sta
   nearest candidate is checked (M6: consider next-nearest). The dev loop and every rule it added are
   logged there.
 - M5 (2026-11-29): verifier in a separate package; it runs after the guards and can only turn a
-  reuse into a reject; model `cross-encoder/nli-deberta-v3-xsmall` chosen by AUC on all dev pairs;
-  per-arch int8 files (ARM / x86 AVX2); `balanced` = all mode (verifier on every guard-passed pair),
+  reuse into a reject; model `cross-encoder/nli-deberta-v3-xsmall`, **one direction** (round 2:
+  the only configuration meeting p99 ≤ 25 ms on the x86 CI runner and the AUC bar), int8 files per
+  CPU (ARM; x86 AVX-512 VNNI when the CPU reports it, else AVX2); `balanced` = all mode (verifier on every guard-passed pair),
   `strict` = all mode with a higher threshold, `lenient` = gray mode with high band 0.95; presets
   never relax the policy gate, context guard or guards (test). Verifier p99 budget 25 ms per call on
   both platforms, checker budget 100 ms with a verifier. README text never quotes dev numbers as
@@ -120,7 +122,7 @@ and 24, plus a 40-pair benchmark smoke test on Node 24. Long benchmark runs: sta
 ## Current results (dev split, dataset v0.1)
 
 All numbers come from `results/report.md` (187 runs on frozen v0.1 dev, 301 pairs: 26 M3, 91 M4 and
-70 M5 runs; every run has `git_dirty: false`, 0 errors). Verifier model comparison:
+70 M5 round-2 runs; every run has `git_dirty: false`, 0 errors). Verifier model comparison:
 `results/verification/m5-verifier-report.md`. Superseded M3 runs on the pre-freeze dev
 split are in `results/archive/m3-pre-v0.1-freeze/`.
 
@@ -138,9 +140,11 @@ False hit rate at a fixed true hit rate (interpolated over each threshold sweep;
 
 - **M5:** with the verifier (balanced, all mode), the checker alone gets 82.5% true hits and 0.0%
   false hits on dev (guards alone: 88.1%, 5.1%); the verifier runs on 40% of pairs; checker p99
-  about 20.5 ms per decision on the Mac (Apple M5). Lenient (gray, high 0.95): 87.3% / 0.6%, the
-  verifier on 13% of pairs. Strict: 77.8% / 0.0%. Freeform (n = 6 / 11): balanced 2/6 true hits,
-  0/11 false hits.
+  10.6–12.0 ms per decision on the Mac (Apple M5), one direction. Lenient (gray, high 0.95):
+  86.5% / 0.6%, the verifier on 13% of pairs. Strict: 78.6% / 0.0%. Freeform (n = 6 / 11):
+  balanced 2/6 true hits, 0/11 false hits. Verifier per call on x86 (Intel Xeon 6975P-C, 2 cores,
+  VNNI file): p50 13.1 ms, p99 17.2 ms. Round-1 (both directions) runs are in
+  `results/archive/m5-round1-both-directions/`.
 
 - **M4:** the checker cuts the reference's false hit rate from 59.6% to 2.3% at 80% true hits. It
   doesn't reach 90% true hits: on its own (threshold 0) it gets 88.1% true hits and 5.1% false

@@ -363,3 +363,20 @@ CI run 46269381147 (commit `7b22754`, job "check (24)"). **Runner:** Intel(R) Xe
 - **Open risks, recorded:**
   1. The budget was met on one runner type (Intel Xeon 6975P-C with VNNI). On x64 CPUs without VNNI the AVX2 file is used, which missed the budget here (28.2 ms) and on the AMD runner (90 ms in both directions). On the AMD runner type the VNNI file wasn't measured.
   2. Scores differ by platform: the runner's VNNI scores give a balanced rule threshold of 0.0759 vs 0.1180 on the Mac ARM file, and a lower freeform AUC (0.818 vs 0.894). Whether the Mac-set thresholds transfer to x86 can't be checked without the runner's score files, so CI now uploads them as an artifact (`verifier-scores-x86`).
+
+## 2026-11-29 (M5 round 2: dev grid with one direction)
+
+Same grid and presets as round 1, rerun with the round-2 verifier (DeBERTa, one direction, thresholds 0.7408 / 0.1180 / 0.0074). 70 runs from commit `c163822`, all `git_dirty: false`, 0 errors, no budget-overrun rejections in 17,540 decisions (slowest decision 80.1 ms on the Mac). Round-1 runs moved to `results/archive/m5-round1-both-directions/`. Hardware: Apple M5, 10 cores, 16 GB, macOS, Node v24.20.0.
+
+| variant (checker alone, threshold 0)    |              true hit |          false hit |       verifier calls | checker p50 / p99 ms     |
+| --------------------------------------- | --------------------: | -----------------: | -------------------: | ------------------------ |
+| guards only (M4)                        |                 88.1% |               5.1% |                   0% | 0.15 / 0.66              |
+| balanced = all mode                     |                 82.5% |               0.0% |                39.9% | 0.32 / 10.56             |
+| all mode, low band 0.80                 |                 77.0% |               0.0% |                35.9% | 0.23 / 11.49             |
+| gray, high 0.90 / 0.95 / 0.98           | 85.7% / 84.9% / 83.3% | 2.3% / 0.6% / 0.6% | 6.0% / 13.3% / 21.9% | p99 9.42 / 10.41 / 12.24 |
+| gray, low 0.80, high 0.90 / 0.95 / 0.98 | 80.2% / 79.4% / 77.8% | 2.3% / 0.6% / 0.6% |  2.0% / 9.3% / 17.9% | p99 8.99 / 10.31 / 12.06 |
+| strict (all mode, 0.7408)               |                 78.6% |               0.0% |                39.9% | 0.34 / 13.51             |
+| lenient (gray, high 0.95, 0.0074)       |                 86.5% |               0.6% |                13.3% | 0.23 / 12.35             |
+
+- **The default and presets don't change:** balanced stays all mode (the only 0.0% false-hit configuration besides strict); the low band still only costs true hits; gray mode still lets the 0.995-similarity time-zone swap through. Balanced: 0.0% false hits at 80% true hits (85% not reached); freeform 2/6 true hits, 0/11 false hits (unchanged from round 1).
+- One direction roughly halves the Mac checker p99 (round 1, both directions: about 20.5 ms).
