@@ -311,3 +311,24 @@ Dev only; all from `results/report.md` ("Verifier modes"). 70 runs: the grid fro
   - Mac, same model (ARM file, Apple M5, 10 cores): p50 11.2 ms, p99 19.0 ms. The x86 runner is about 4x slower at p50.
 - **The chosen model misses the 25 ms p99 budget on x86** (90.0 ms vs 25 ms). Its p99 is also close to the 100 ms default checker budget with a verifier, so on this hardware some checks would hit the budget and be rejected (fail closed), costing true hits. Work on the final test run is paused until the maintainer decides how to proceed.
 - The real-model unit test ran and passed on the runner (7 tests in `packages/remicache-verifier`).
+
+## 2026-11-29 (M5 round 2: faster verifier candidates)
+
+Maintainer decision: option 1 (smaller models) with option 2 (one direction) as a variant, option 3 (hardware-class budget) as the fallback. Acceptance: p99 ≤ 25 ms per call on the x86 CI runner and AUC within about 0.03 of DeBERTa's 0.910 on all 301 dev pairs; pick the best candidate that meets both.
+
+- **Candidates** (licences and training data checked before downloading; `datasets/LICENSES.md`): `cross-encoder/nli-MiniLM2-L6-H768` and `cross-encoder/nli-distilroberta-base` (both Apache-2.0, SNLI + MultiNLI, int8 ARM and AVX2 files). **Excluded:** `MoritzLaurer/xtremedistil-l6-h256-mnli-fever-anli-ling-binary` and `MoritzLaurer/MiniLM-L6-mnli-binary` state no licence and ship no ONNX file; three `agentlans/*-nli` models don't state their training data and ship no ONNX file; `Pankaj8922/bert-small-nli` ships no ONNX file (`@remicache/verifier` downloads models from the Hub at run time, so it needs a published ONNX export).
+- **One direction** is now an option for NLI models (`symmetric: false`: entailment of cached → incoming only). Both directions stays the default. `bench verifier-scores` now times one direction and both directions for every model, and the DeBERTa score files were regenerated with true one-direction scores (the earlier files, from `aacacc6`, scored both directions only).
+- **Mac results** (Apple M5, 10 cores, 16 GB, macOS, Node v24.20.0; `results/verification/m5-verifier-report.md`), ARM file:
+
+  | candidate                          | AUC all | AUC templated | AUC freeform | p50 / p99 ms per call |
+  | ---------------------------------- | ------: | ------------: | -----------: | --------------------- |
+  | DeBERTa-v3-xsmall, both directions |   0.912 |         0.910 |        0.924 | 10.6 / 15.7           |
+  | DeBERTa-v3-xsmall, one direction   |   0.918 |         0.918 |        0.894 | 6.7 / 10.1            |
+  | MiniLM2-L6-H768, both directions   |   0.858 |         0.858 |        0.803 | 6.7 / 11.1            |
+  | MiniLM2-L6-H768, one direction     |   0.865 |         0.866 |        0.818 | 3.7 / 7.5             |
+  | distilroberta, both directions     |   0.824 |         0.823 |        0.833 | 6.3 / 10.9            |
+  | distilroberta, one direction       |   0.837 |         0.840 |        0.773 | 3.6 / 7.1             |
+
+  The "both directions" AUC here is the minimum of two one-direction calls (0.912); the batched call used by the verifier gave 0.910 in round 1 (padding in a batch of two can shift scores slightly). DeBERTa's both-direction p99 on the Mac was 19.0 ms in round 1 and 15.7 ms now: run-to-run variation.
+
+- **Only DeBERTa meets the AUC bar** (≥ about 0.88): both directions 0.912, one direction 0.918. MiniLM2 (0.865) and distilroberta (0.837) don't. One direction costs DeBERTa on freeform pairs (AUC 0.894 vs 0.924; FH @ TH 90% 45.5% vs 36.4%; n = 6 / 11). Whether one direction meets 25 ms on x86 is decided by the CI run (all three candidates, both modes, one step).

@@ -54,7 +54,11 @@ export interface CrossEncoderOptions {
   model?: ModelKey;
   /** Where downloaded model files are cached. */
   cacheDir?: string;
-  /** Score both orders (binary models: averaged). NLI models always score both. Default false. */
+  /**
+   * Score both orders in one batched call: binary models average them, NLI models take the
+   * minimum (both directions must entail). Default: true for NLI models, false for binary ones.
+   * One direction scores cached → incoming only.
+   */
   symmetric?: boolean;
   thresholds?: Record<Preset, number>;
   /** Override the CPU architecture used to pick the ONNX file (for tests). */
@@ -81,7 +85,7 @@ export async function createCrossEncoderVerifier(
   const entailmentIndex = Number(
     Object.entries(id2label).find(([, l]) => l.toLowerCase() === 'entailment')?.[0] ?? 1,
   );
-  const symmetric = spec.kind === 'nli' || (opts.symmetric ?? false);
+  const symmetric = opts.symmetric ?? spec.kind === 'nli';
   const scoreBatch = async (cached: string, incoming: string): Promise<number> => {
     const first = symmetric ? [cached, incoming] : [cached];
     const second = symmetric ? [incoming, cached] : [incoming];
@@ -90,7 +94,7 @@ export async function createCrossEncoderVerifier(
     return scoreFromLogits(spec.kind, out.logits.data, first.length, entailmentIndex);
   };
   return {
-    name: `${spec.id}@${spec.revision.slice(0, 7)} (${file}${symmetric ? ', symmetric' : ''})`,
+    name: `${spec.id}@${spec.revision.slice(0, 7)} (${file}, ${symmetric ? 'both directions' : 'one direction'})`,
     thresholds: opts.thresholds ?? spec.thresholds,
     info: { model: spec.id, revision: spec.revision, file, arch, kind: spec.kind, symmetric },
     score: scoreBatch,

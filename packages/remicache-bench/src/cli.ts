@@ -431,7 +431,7 @@ async function verifierScores(argv: string[]): Promise<void> {
     for (const arch of values['file-arch'].split(',').map((a) => a.trim())) {
       const opts = { model: key, cacheDir: resolve(values['model-cache']), arch };
       const t0 = performance.now();
-      const one = await createCrossEncoderVerifier(opts);
+      const one = await createCrossEncoderVerifier({ ...opts, symmetric: false });
       const load_ms = performance.now() - t0;
       const both = await createCrossEncoderVerifier({ ...opts, symmetric: true });
       const { scored, latency } = await scorePairs(data.pairs, one, both);
@@ -453,7 +453,7 @@ async function verifierScores(argv: string[]): Promise<void> {
       writeFileSync(f, JSON.stringify(file, null, 1) + '\n');
       console.log(`hardware: ${JSON.stringify(file.hardware)}`);
       console.log(
-        `${key} (${one.info.file}): p50 ${latency.one_order.p50.toFixed(1)} ms, p99 ${latency.one_order.p99.toFixed(1)} ms (both orders p99 ${latency.both_orders.p99.toFixed(1)} ms), load ${load_ms.toFixed(0)} ms -> ${relative(process.cwd(), f)}`,
+        `${key} (${one.info.file}): one direction p50 ${latency.one_order.p50.toFixed(1)} / p99 ${latency.one_order.p99.toFixed(1)} ms; both directions p50 ${latency.both_orders.p50.toFixed(1)} / p99 ${latency.both_orders.p99.toFixed(1)} ms; load ${load_ms.toFixed(0)} ms -> ${relative(process.cwd(), f)}`,
       );
     }
 }
@@ -487,18 +487,18 @@ function verifierReport(argv: string[]): void {
   const pct = (x: number | null | undefined) => (x == null ? '–' : `${(100 * x).toFixed(1)}%`);
   const variants = files.flatMap((f) => {
     const base = { f, name: `${f.key} (${f.file})` };
+    // NLI: one direction (cached -> incoming) or both (min: both must entail). Binary: one order
+    // or both averaged. Matches createCrossEncoderVerifier's scoring.
     const isNli = f.model.includes('nli');
-    return isNli
-      ? [{ ...base, sym: true, s: (p: ScoredPair) => p.ab }]
-      : [
-          { ...base, sym: false, s: (p: ScoredPair) => p.ab },
-          {
-            ...base,
-            name: `${base.name}, symmetric`,
-            sym: true,
-            s: (p: ScoredPair) => (p.ab + p.ba) / 2,
-          },
-        ];
+    return [
+      { ...base, name: `${base.name}, one direction`, sym: false, s: (p: ScoredPair) => p.ab },
+      {
+        ...base,
+        name: `${base.name}, both directions`,
+        sym: true,
+        s: isNli ? (p: ScoredPair) => Math.min(p.ab, p.ba) : (p: ScoredPair) => (p.ab + p.ba) / 2,
+      },
+    ];
   });
   const lines: string[] = [
     '# M5 verifier model comparison (dev)',
@@ -507,7 +507,7 @@ function verifierReport(argv: string[]): void {
     '',
     '## All 301 dev pairs (model choice)',
     '',
-    'Each candidate scored every dev pair (cached = A, incoming = B), including pairs the guards reject. ROC AUC is threshold-free: the probability a reuse pair scores above a reject pair. FH @ TH x: false hit rate at the highest threshold that keeps x of reuse pairs. "Symmetric" averages both orders (two rows per call).',
+    'Each candidate scored every dev pair (cached = A, incoming = B), including pairs the guards reject. ROC AUC is threshold-free: the probability a reuse pair scores above a reject pair. FH @ TH x: false hit rate at the highest threshold that keeps x of reuse pairs. "Both directions" scores both orders in one batched call (NLI: minimum entailment; binary models: average); "one direction" scores cached → incoming. Latency is per call on the hardware below.',
     '',
     '| model (file) | AUC all | AUC templated | AUC freeform | FH @ TH 80% | FH @ TH 90% | FH @ TH 95% | templated FH @ TH 90% | freeform FH @ TH 90% | p50 / p99 ms per call |',
     '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |',

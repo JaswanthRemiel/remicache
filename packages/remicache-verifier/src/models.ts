@@ -7,7 +7,7 @@ export type ModelKind = 'binary' | 'nli';
 export interface ModelSpec {
   id: string;
   revision: string;
-  /** 'binary': one logit, sigmoid = P(same). 'nli': entailment probability, both directions. */
+  /** 'binary': one logit, sigmoid = P(same). 'nli': entailment probability (min over directions). */
   kind: ModelKind;
   /** ONNX file stem under onnx/ per process.arch; "model" is the fp32 export. */
   files: { arm64: string; x64: string };
@@ -55,6 +55,22 @@ export const MODELS = {
     // Set on dev guard-passed pairs (ARM file): the highest threshold costing at most 10 / 5 / 2
     // points of end-to-end true hits versus guards alone. See docs/DECISIONS.md (M5).
     thresholds: { strict: 0.2514, balanced: 0.0321, lenient: 0.0045 },
+  },
+  'nli-minilm2-l6': {
+    id: 'cross-encoder/nli-MiniLM2-L6-H768',
+    revision: 'b95119ce93d3e065de6214e38cd4a97b0f2f2c6d',
+    kind: 'nli',
+    files: INT8,
+    sizeMb: 82.8,
+    thresholds: UNTUNED,
+  },
+  'nli-distilroberta': {
+    id: 'cross-encoder/nli-distilroberta-base',
+    revision: 'b14d131f9d32668a5e6a982729b57ff6ed5dfcbd',
+    kind: 'nli',
+    files: INT8,
+    sizeMb: 82.8,
+    thresholds: UNTUNED,
   },
 } as const satisfies Record<string, ModelSpec>;
 
