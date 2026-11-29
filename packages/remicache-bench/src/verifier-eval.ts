@@ -2,6 +2,7 @@
 // models on all pairs (threshold-free ROC AUC + false hits at fixed true-hit levels) and set
 // per-preset thresholds on the pairs that pass the M4 guards.
 import { cpus, platform, release, totalmem } from 'node:os';
+import { cpuHasAvx512Vnni } from '@remicache/verifier';
 import type { Pair } from './dataset/schema.js';
 import { lastUserText } from './systems/reference.js';
 
@@ -24,6 +25,8 @@ export interface VerifierScoresFile {
   file: string;
   /** CPU architecture the file targets (it may run on another one, e.g. the AVX2 file on ARM). */
   file_arch: string;
+  /** ONNX Runtime intra-op threads; absent = the runtime default. */
+  threads?: number;
   hardware: Record<string, string | number>;
   dataset: { version: string; split: string; file_sha256: string };
   /** Per-call latency (ms) after warmup, one order and both orders batched. */
@@ -43,6 +46,7 @@ export function hardware(): Record<string, string | number> {
     memory_gb: Math.round(totalmem() / 2 ** 30),
     platform: `${platform()} ${release()}`,
     arch: process.arch,
+    avx512_vnni: cpuHasAvx512Vnni() ? 'yes' : 'no',
     node: process.version,
   };
 }

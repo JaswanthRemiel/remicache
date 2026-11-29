@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { MODELS, modelFile } from './models.js';
+import { fileKeyFor, MODELS, modelFile } from './models.js';
 import { createCrossEncoderVerifier, scoreFromLogits } from './verifier.js';
 
 describe('scoreFromLogits', () => {
@@ -25,6 +25,16 @@ describe('model registry', () => {
     expect(modelFile(spec, 'arm64')).toBe('model_qint8_arm64');
     expect(modelFile(spec, 'x64')).toBe('model_quint8_avx2');
     expect(() => modelFile(spec, 'ia32')).toThrow(/no model file/);
+    expect(() => modelFile(spec, 'x64', 'x64Vnni')).toThrow(/no "x64Vnni" file/);
+  });
+  it('uses the VNNI file only when the model prefers it and the CPU supports it', () => {
+    const spec = MODELS['nli-deberta-xsmall'];
+    expect(fileKeyFor(spec, 'x64', true)).toBe('x64'); // preferVnni is off until shown faster
+    const prefers = { ...spec, preferVnni: true };
+    expect(fileKeyFor(prefers, 'x64', true)).toBe('x64Vnni');
+    expect(fileKeyFor(prefers, 'x64', false)).toBe('x64');
+    expect(fileKeyFor(prefers, 'arm64', true)).toBe('arm64');
+    expect(modelFile(spec, 'x64', 'x64Vnni')).toBe('model_qint8_avx512_vnni');
   });
   it('every model is pinned to a full commit and is at most 150 MB', () => {
     for (const m of Object.values(MODELS)) {

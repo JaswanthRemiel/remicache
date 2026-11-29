@@ -15,8 +15,10 @@ import {
 import {
   createCrossEncoderVerifier,
   DEFAULT_MODEL,
+  type FileKey,
   MODELS,
   type ModelKey,
+  type ModelSpec,
 } from '@remicache/verifier';
 import {
   falseHitAtTrueHit,
@@ -70,7 +72,8 @@ Commands:
     --focus LABEL           run used for the per-category chart (default the 0.85 run, else the first)
   verifier-scores  Score dev pairs with candidate verifier models (M5 model comparison)
     --models KEYS           comma-separated (default all: ${Object.keys(MODELS).join(', ')})
-    --file-arch LIST        which ONNX file(s) to score: arm64, x64 (default: this CPU's)
+    --file-arch LIST        which ONNX file(s) to score: arm64, x64 (AVX2), x64Vnni (default: this CPU's)
+    --threads LIST          ONNX Runtime intra-op threads, e.g. default,1,2 (default: default)
     --dataset DIR  --model-cache DIR  --out DIR (default results/verification)
   verifier-report  Compare scored models and set per-preset thresholds on guard-passed pairs
     --in DIR (default results/verification)  --results DIR (default results)
@@ -417,6 +420,7 @@ async function verifierScores(argv: string[]): Promise<void> {
     options: {
       models: { type: 'string' },
       'file-arch': { type: 'string', default: process.arch },
+      threads: { type: 'string', default: 'default' },
       dataset: { type: 'string', default: 'datasets/build/v0.1' },
       'model-cache': { type: 'string', default: '.cache/models' },
       out: { type: 'string', default: 'results/verification' },
@@ -427,35 +431,59 @@ async function verifierScores(argv: string[]): Promise<void> {
   const data = loadSplit(resolve(values.dataset), 'dev'); // dev only: test stays closed
   const out = resolve(values.out);
   mkdirSync(out, { recursive: true });
+  const fileKeys = values['file-arch'].split(',').map((a) => a.trim());
+  for (const k of fileKeys)
+    if (k !== 'arm64' && k !== 'x64' && k !== 'x64Vnni')
+      throw new Error(`--file-arch: unknown "${k}" (arm64, x64, x64Vnni)`);
+  const threadList = values.threads
+    .split(',')
+    .map((t) => (t.trim() === 'default' ? undefined : Number(t)));
+  if (threadList.some((t) => t !== undefined && !(Number.isInteger(t) && t > 0)))
+    throw new Error('--threads: positive integers or "default"');
+  console.log(`hardware: ${JSON.stringify(hardware())}`);
   for (const key of keys as ModelKey[])
-    for (const arch of values['file-arch'].split(',').map((a) => a.trim())) {
-      const opts = { model: key, cacheDir: resolve(values['model-cache']), arch };
-      const t0 = performance.now();
-      const one = await createCrossEncoderVerifier({ ...opts, symmetric: false });
-      const load_ms = performance.now() - t0;
-      const both = await createCrossEncoderVerifier({ ...opts, symmetric: true });
-      const { scored, latency } = await scorePairs(data.pairs, one, both);
-      const file: VerifierScoresFile = {
-        schema: 'remicache-bench/verifier-scores@1',
-        created_at: new Date().toISOString(),
-        model: one.info.model,
-        key,
-        revision: one.info.revision,
-        file: one.info.file,
-        file_arch: arch,
-        hardware: hardware(),
-        dataset: { version: data.version, split: 'dev', file_sha256: data.fileSha256 },
-        latency_ms: latency,
-        load_ms,
-        pairs: scored,
-      };
-      const f = join(out, `m5-verifier-${key}-${arch}.json`);
-      writeFileSync(f, JSON.stringify(file, null, 1) + '\n');
-      console.log(`hardware: ${JSON.stringify(file.hardware)}`);
-      console.log(
-        `${key} (${one.info.file}): one direction p50 ${latency.one_order.p50.toFixed(1)} / p99 ${latency.one_order.p99.toFixed(1)} ms; both directions p50 ${latency.both_orders.p50.toFixed(1)} / p99 ${latency.both_orders.p99.toFixed(1)} ms; load ${load_ms.toFixed(0)} ms -> ${relative(process.cwd(), f)}`,
-      );
-    }
+    for (const fileKey of fileKeys as FileKey[])
+      for (const threads of threadList) {
+        const spec: ModelSpec = MODELS[key];
+        if (spec.files[fileKey] === undefined) {
+          console.log(`${key}: no ${fileKey} file, skipped`);
+          continue;
+        }
+        const opts = {
+          model: key,
+          cacheDir: resolve(values['model-cache']),
+          fileKey,
+          ...(threads !== undefined ? { intraOpNumThreads: threads } : {}),
+        };
+        const t0 = performance.now();
+        const one = await createCrossEncoderVerifier({ ...opts, symmetric: false });
+        const load_ms = performance.now() - t0;
+        const both = await createCrossEncoderVerifier({ ...opts, symmetric: true });
+        const { scored, latency } = await scorePairs(data.pairs, one, both);
+        const file: VerifierScoresFile = {
+          schema: 'remicache-bench/verifier-scores@1',
+          created_at: new Date().toISOString(),
+          model: one.info.model,
+          key,
+          revision: one.info.revision,
+          file: one.info.file,
+          file_arch: fileKey,
+          ...(threads !== undefined ? { threads } : {}),
+          hardware: hardware(),
+          dataset: { version: data.version, split: 'dev', file_sha256: data.fileSha256 },
+          latency_ms: latency,
+          load_ms,
+          pairs: scored,
+        };
+        const f = join(
+          out,
+          `m5-verifier-${key}-${fileKey}${threads !== undefined ? `-t${String(threads)}` : ''}.json`,
+        );
+        writeFileSync(f, JSON.stringify(file, null, 1) + '\n');
+        console.log(
+          `${key} (${one.info.file}, threads ${threads === undefined ? 'default' : String(threads)}): one direction p50 ${latency.one_order.p50.toFixed(1)} / p99 ${latency.one_order.p99.toFixed(1)} ms; both directions p50 ${latency.both_orders.p50.toFixed(1)} / p99 ${latency.both_orders.p99.toFixed(1)} ms; load ${load_ms.toFixed(0)} ms -> ${relative(process.cwd(), f)}`,
+        );
+      }
 }
 
 const TH_LEVELS = [0.8, 0.9, 0.95] as const;
@@ -471,11 +499,14 @@ function verifierReport(argv: string[]): void {
     },
   });
   const dir = resolve(values.in);
-  const files = readdirSync(dir)
+  const allFiles = readdirSync(dir)
     .filter((f) => /^m5-verifier-.*\.json$/.test(f))
     .sort()
     .map((f) => JSON.parse(readFileSync(join(dir, f), 'utf8')) as VerifierScoresFile);
-  if (files.length === 0) throw new Error(`no m5-verifier-*.json in ${values.in}`);
+  if (allFiles.length === 0) throw new Error(`no m5-verifier-*.json in ${values.in}`);
+  // Thread-count variants only change latency (scores are the same computation), so the AUC,
+  // threshold and agreement tables use the default-thread files; the latency table shows all.
+  const files = allFiles.filter((f) => f.threads === undefined);
   // The M4 checker alone (threshold 0) defines which pairs pass the guards.
   const m4 = latestRuns(readResults(resolve(values.results))).find(
     (r) => r.system.label === 'reference+remicache-t0.00' && r.dataset.split === 'dev',
@@ -530,15 +561,24 @@ function verifierReport(argv: string[]): void {
   }
   lines.push(
     '',
-    '## Hardware and load time',
+    '## Latency per call (all files and thread counts)',
     '',
-    '| scores file | hardware | load ms | n calls |',
-    '| --- | --- | ---: | ---: |',
+    'Each verifier call scores one pair, one call at a time after 10 warmup calls; n calls per row. Threads: ONNX Runtime intra-op threads ("default" = the runtime default). Load time includes any first download.',
+    '',
+    '| model (file) | threads | one direction p50 / p99 ms | both directions p50 / p99 ms | hardware | load ms | n |',
+    '| --- | ---: | --- | --- | --- | ---: | ---: |',
   );
-  for (const f of files)
+  for (const f of allFiles) {
+    const o = f.latency_ms.one_order;
+    const b = f.latency_ms.both_orders;
     lines.push(
-      `| ${f.key}-${f.file_arch} (${f.file}) | ${Object.values(f.hardware).join(', ')} | ${f.load_ms.toFixed(0)} | ${String(f.latency_ms.one_order.n)} |`,
+      `| ${f.key} (${f.file}) | ${f.threads === undefined ? 'default' : String(f.threads)} | ${o.p50.toFixed(1)} / ${o.p99.toFixed(1)} | ${b.p50.toFixed(1)} / ${b.p99.toFixed(1)} | ${Object.entries(
+        f.hardware,
+      )
+        .map(([k, v]) => `${k} ${String(v)}`)
+        .join(', ')} | ${f.load_ms.toFixed(0)} | ${String(o.n)} |`,
     );
+  }
   lines.push(
     '',
     '## Guard-passed pairs (threshold setting)',
@@ -547,8 +587,10 @@ function verifierReport(argv: string[]): void {
     '',
     `Guards alone: true hit ${pct(m4.metrics.true_hit_rate.rate)}, false hit ${pct(m4.metrics.false_hit_rate.rate)}.`,
     '',
-    '| model (file) | preset | threshold | true hit | false hit | templated FH | freeform FH |',
-    '| --- | --- | ---: | ---: | ---: | ---: | ---: |',
+    '**Which thresholds each row uses:** "rule threshold" is recomputed by the rule above from this file\'s scores; the rates in the row use it. "Registry (in use)" is the value in `packages/remicache-verifier/src/models.ts`, which the package and the bench runs use. Until a final model and direction mode are chosen, the registry holds the round-1 values for `nli-deberta-xsmall` (set on its batched both-direction ARM scores) and neutral 0.5 for the other candidates, so rows with other models or modes are not in use.',
+    '',
+    '| model (file) | preset | rule threshold | registry (in use) | true hit | false hit | templated FH | freeform FH |',
+    '| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |',
   );
   for (const v of variants) {
     const gp = v.f.pairs.filter((p) => passed.has(p.id));
@@ -566,7 +608,7 @@ function verifierReport(argv: string[]): void {
       };
       const ps = v.f.pairs;
       lines.push(
-        `| ${v.name} | ${preset} | ${thr.toFixed(4)} | ${pct(rate(ps, 'reuse'))} | ${pct(rate(ps, 'reject'))} | ${pct(
+        `| ${v.name} | ${preset} | ${thr.toFixed(4)} | ${String(MODELS[v.f.key as ModelKey].thresholds[preset as keyof typeof PRESET_TH_LOSS])} | ${pct(rate(ps, 'reuse'))} | ${pct(rate(ps, 'reject'))} | ${pct(
           rate(
             ps.filter((p) => p.origin === 'template'),
             'reject',
@@ -580,23 +622,35 @@ function verifierReport(argv: string[]): void {
       );
     }
   }
-  // ARM vs AVX2 file agreement, where both were scored.
+  // File variants of one model (ARM, AVX2, AVX-512 VNNI) scored on the same machine.
   const byKey = new Map<string, VerifierScoresFile[]>();
   for (const f of files) byKey.set(f.key, [...(byKey.get(f.key) ?? []), f]);
-  const agree = [...byKey.values()].filter((fs) => fs.length === 2);
-  if (agree.length > 0) {
+  const multi = [...byKey.values()].filter((fs) => fs.length > 1);
+  if (multi.length > 0) {
     lines.push(
       '',
-      '## ARM vs AVX2 files (same machine)',
+      '## File variants (same machine)',
       '',
-      '| model | max abs score difference | mean abs difference |',
-      '| --- | ---: | ---: |',
+      'Each file compared with the first (ARM where scored). Score: one direction. Flips: guard-passed pairs whose both-direction decision at the registry balanced threshold differs.',
+      '',
+      '| model | files | max abs score difference | mean abs difference | flips (reject / reuse pairs) |',
+      '| --- | --- | ---: | ---: | ---: |',
     );
-    for (const [a, b] of agree as [VerifierScoresFile, VerifierScoresFile][]) {
-      const d = a.pairs.map((p, i) => Math.abs(p.ab - (b.pairs[i]?.ab ?? Number.NaN)));
-      lines.push(
-        `| ${a.key} | ${Math.max(...d).toFixed(4)} | ${(d.reduce((s, x) => s + x, 0) / d.length).toFixed(4)} |`,
-      );
+    for (const fs of multi) {
+      const [a, ...rest] = fs as [VerifierScoresFile, ...VerifierScoresFile[]];
+      const thr = MODELS[a.key as ModelKey].thresholds.balanced;
+      const both = (p: ScoredPair) =>
+        a.model.includes('nli') ? Math.min(p.ab, p.ba) : (p.ab + p.ba) / 2;
+      for (const b of rest) {
+        const d = a.pairs.map((p, i) => Math.abs(p.ab - (b.pairs[i]?.ab ?? Number.NaN)));
+        const flips = a.pairs.filter((p, i) => {
+          const q = b.pairs[i];
+          return q !== undefined && passed.has(p.id) && both(p) >= thr !== both(q) >= thr;
+        });
+        lines.push(
+          `| ${a.key} | ${a.file} vs ${b.file} | ${Math.max(...d).toFixed(4)} | ${(d.reduce((s, x) => s + x, 0) / d.length).toFixed(4)} | ${String(flips.filter((p) => p.label === 'reject').length)} / ${String(flips.filter((p) => p.label === 'reuse').length)} |`,
+        );
+      }
     }
   }
   const outFile = join(dir, 'm5-verifier-report.md');

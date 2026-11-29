@@ -1,5 +1,6 @@
 // Candidate cross-encoders, pinned to a commit. Licences and training data are recorded in
 // datasets/LICENSES.md. Each repo ships an ARM and an x86 (AVX2) int8 file; fp32 is "model".
+import { readFileSync } from 'node:fs';
 import type { Preset } from 'remicache';
 
 export type ModelKind = 'binary' | 'nli';
@@ -10,7 +11,9 @@ export interface ModelSpec {
   /** 'binary': one logit, sigmoid = P(same). 'nli': entailment probability (min over directions). */
   kind: ModelKind;
   /** ONNX file stem under onnx/ per process.arch; "model" is the fp32 export. */
-  files: { arm64: string; x64: string };
+  files: { arm64: string; x64: string; x64Vnni?: string };
+  /** Use files.x64Vnni on x64 CPUs that report avx512_vnni (only once shown faster with the same scores). */
+  preferVnni?: boolean;
   sizeMb: number;
   /** Score at or above which the questions count as the same, per preset (tuned on dev). */
   thresholds: Record<Preset, number>;
@@ -50,7 +53,8 @@ export const MODELS = {
     id: 'cross-encoder/nli-deberta-v3-xsmall',
     revision: 'a150876415327c80daeff35ca6f68f5ed8cf5c24',
     kind: 'nli',
-    files: INT8,
+    files: { ...INT8, x64Vnni: 'model_qint8_avx512_vnni' },
+    preferVnni: false, // benchmarked in CI (M5 round 2); not selected until it is shown faster with the same scores
     sizeMb: 87.4,
     // Set on dev guard-passed pairs (ARM file): the highest threshold costing at most 10 / 5 / 2
     // points of end-to-end true hits versus guards alone. See docs/DECISIONS.md (M5).
@@ -79,9 +83,33 @@ export type ModelKey = keyof typeof MODELS;
 /** Chosen on dev (M5): best discrimination on all dev pairs, templated and freeform. */
 export const DEFAULT_MODEL: ModelKey = 'nli-deberta-xsmall';
 
-/** The ONNX file stem for this CPU architecture. Fails closed on anything else. */
-export function modelFile(spec: ModelSpec, arch: string = process.arch): string {
-  if (arch === 'arm64') return spec.files.arm64;
-  if (arch === 'x64') return spec.files.x64;
+export type FileKey = 'arm64' | 'x64' | 'x64Vnni';
+
+/** True on Linux x64 CPUs whose /proc/cpuinfo flags include avx512_vnni; false elsewhere. */
+export function cpuHasAvx512Vnni(): boolean {
+  if (process.platform !== 'linux' || process.arch !== 'x64') return false;
+  try {
+    return /\bavx512_vnni\b/.test(readFileSync('/proc/cpuinfo', 'utf8'));
+  } catch {
+    return false;
+  }
+}
+
+/** Which file to use on this CPU. Fails closed on unknown architectures. */
+export function fileKeyFor(
+  spec: ModelSpec,
+  arch: string = process.arch,
+  hasVnni: boolean = cpuHasAvx512Vnni(),
+): FileKey {
+  if (arch === 'arm64') return 'arm64';
+  if (arch === 'x64') return spec.preferVnni && spec.files.x64Vnni && hasVnni ? 'x64Vnni' : 'x64';
   throw new Error(`@remicache/verifier: no model file for CPU architecture "${arch}"`);
+}
+
+/** The ONNX file stem for this CPU (or for an explicit file key). */
+export function modelFile(spec: ModelSpec, arch: string = process.arch, key?: FileKey): string {
+  const k = key ?? fileKeyFor(spec, arch);
+  const f = spec.files[k];
+  if (f === undefined) throw new Error(`@remicache/verifier: ${spec.id} has no "${k}" file`);
+  return f;
 }

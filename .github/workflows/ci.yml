@@ -43,10 +43,16 @@ jobs:
         uses: actions/cache@v6
         with:
           path: .cache/models/cross-encoder
-          key: models-cross-encoder-nli-a150876-b95119c-b14d131-avx2
-      - name: Verifier latency on this runner, every NLI candidate, one and both directions (budget p99 <= 25 ms per call; prints hardware)
+          key: models-cross-encoder-nli-a150876-b95119c-b14d131-avx2-vnni
+      - name: Verifier latency on this runner (budget p99 <= 25 ms per call; prints hardware and avx512_vnni)
         if: matrix.node == 24
-        run: pnpm bench verifier-scores --models nli-deberta-xsmall,nli-minilm2-l6,nli-distilroberta --out "$RUNNER_TEMP/verifier"
+        run: |
+          # DeBERTa: AVX2 and AVX-512 VNNI files x ONNX Runtime threads default, 1, 2 (each run times one and both directions)
+          pnpm bench verifier-scores --models nli-deberta-xsmall --file-arch x64,x64Vnni --threads default,1,2 --out "$RUNNER_TEMP/verifier"
+          # The two faster candidates, AVX2 file, default threads
+          pnpm bench verifier-scores --models nli-minilm2-l6,nli-distilroberta --file-arch x64 --out "$RUNNER_TEMP/verifier"
+          # Comparison report (AUC, latency table, file agreement on this runner)
+          node packages/remicache-bench/dist/cli.js verifier-report --in "$RUNNER_TEMP/verifier"
       - name: Verifier real-model test (uses the cached model)
         if: matrix.node == 24
         run: pnpm vitest run packages/remicache-verifier

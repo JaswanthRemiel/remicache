@@ -12,6 +12,8 @@ Each candidate scored every dev pair (cached = A, incoming = B), including pairs
 | nli-deberta-xsmall (model_qint8_arm64), both directions | 0.912 | 0.910 | 0.924 | 11.4% | 14.3% | 16.6% | 13.4% | 36.4% | 10.6 / 15.7 |
 | nli-deberta-xsmall (model_quint8_avx2), one direction | 0.918 | 0.918 | 0.864 | 11.4% | 13.1% | 14.9% | 12.2% | 45.5% | 6.9 / 10.3 |
 | nli-deberta-xsmall (model_quint8_avx2), both directions | 0.910 | 0.908 | 0.879 | 11.4% | 13.7% | 15.4% | 13.4% | 36.4% | 10.9 / 15.5 |
+| nli-deberta-xsmall (model_qint8_avx512_vnni), one direction | 0.918 | 0.918 | 0.894 | 11.4% | 12.0% | 14.9% | 12.2% | 45.5% | 6.9 / 11.0 |
+| nli-deberta-xsmall (model_qint8_avx512_vnni), both directions | 0.912 | 0.910 | 0.924 | 11.4% | 14.3% | 16.6% | 13.4% | 36.4% | 10.8 / 18.4 |
 | nli-distilroberta (model_qint8_arm64), one direction | 0.837 | 0.840 | 0.773 | 22.3% | 28.6% | 35.4% | 25.6% | 45.5% | 3.6 / 7.1 |
 | nli-distilroberta (model_qint8_arm64), both directions | 0.824 | 0.823 | 0.833 | 25.7% | 32.0% | 40.6% | 29.9% | 27.3% | 6.3 / 10.9 |
 | nli-distilroberta (model_quint8_avx2), one direction | 0.841 | 0.844 | 0.773 | 21.7% | 29.1% | 35.4% | 26.2% | 45.5% | 3.8 / 8.2 |
@@ -31,21 +33,24 @@ Each candidate scored every dev pair (cached = A, incoming = B), including pairs
 | stsb-tinybert (model_quint8_avx2), one direction | 0.704 | 0.724 | 0.258 | 48.6% | 77.7% | 88.6% | 58.5% | 100.0% | 1.1 / 1.9 |
 | stsb-tinybert (model_quint8_avx2), both directions | 0.701 | 0.721 | 0.258 | 50.3% | 74.9% | 88.6% | 60.4% | 100.0% | 1.7 / 3.3 |
 
-## Hardware and load time
+## Latency per call (all files and thread counts)
 
-| scores file | hardware | load ms | n calls |
-| --- | --- | ---: | ---: |
-| nli-deberta-xsmall-arm64 (model_qint8_arm64) | Apple M5, 10, 16, darwin 27.2.0, arm64, v24.20.0 | 776 | 301 |
-| nli-deberta-xsmall-x64 (model_quint8_avx2) | Apple M5, 10, 16, darwin 27.2.0, arm64, v24.20.0 | 298 | 301 |
-| nli-distilroberta-arm64 (model_qint8_arm64) | Apple M5, 10, 16, darwin 27.2.0, arm64, v24.20.0 | 9385 | 301 |
-| nli-distilroberta-x64 (model_quint8_avx2) | Apple M5, 10, 16, darwin 27.2.0, arm64, v24.20.0 | 8167 | 301 |
-| nli-minilm2-l6-arm64 (model_qint8_arm64) | Apple M5, 10, 16, darwin 27.2.0, arm64, v24.20.0 | 9158 | 301 |
-| nli-minilm2-l6-x64 (model_quint8_avx2) | Apple M5, 10, 16, darwin 27.2.0, arm64, v24.20.0 | 7733 | 301 |
-| quora-distilroberta-arm64 (model_qint8_arm64) | Apple M5, 10, 16, darwin 27.2.0, arm64, v24.20.0 | 9178 | 301 |
-| quora-distilroberta-x64 (model_quint8_avx2) | Apple M5, 10, 16, darwin 27.2.0, arm64, v24.20.0 | 7737 | 301 |
-| stsb-tinybert-arm64 (model_qint8_arm64) | Apple M5, 10, 16, darwin 27.2.0, arm64, v24.20.0 | 3373 | 301 |
-| stsb-tinybert-fp32-arm64 (model) | Apple M5, 10, 16, darwin 27.2.0, arm64, v24.20.0 | 7020 | 301 |
-| stsb-tinybert-x64 (model_quint8_avx2) | Apple M5, 10, 16, darwin 27.2.0, arm64, v24.20.0 | 2126 | 301 |
+Each verifier call scores one pair, one call at a time after 10 warmup calls; n calls per row. Threads: ONNX Runtime intra-op threads ("default" = the runtime default). Load time includes any first download.
+
+| model (file) | threads | one direction p50 / p99 ms | both directions p50 / p99 ms | hardware | load ms | n |
+| --- | ---: | --- | --- | --- | ---: | ---: |
+| nli-deberta-xsmall (model_qint8_arm64) | default | 6.7 / 10.1 | 10.6 / 15.7 | cpu Apple M5, logical_cores 10, memory_gb 16, platform darwin 27.2.0, arch arm64, node v24.20.0 | 776 | 301 |
+| nli-deberta-xsmall (model_quint8_avx2) | default | 6.9 / 10.3 | 10.9 / 15.5 | cpu Apple M5, logical_cores 10, memory_gb 16, platform darwin 27.2.0, arch arm64, node v24.20.0 | 298 | 301 |
+| nli-deberta-xsmall (model_qint8_avx512_vnni) | default | 6.9 / 11.0 | 10.8 / 18.4 | cpu Apple M5, logical_cores 10, memory_gb 16, platform darwin 27.2.0, arch arm64, avx512_vnni no, node v24.20.0 | 9535 | 301 |
+| nli-distilroberta (model_qint8_arm64) | default | 3.6 / 7.1 | 6.3 / 10.9 | cpu Apple M5, logical_cores 10, memory_gb 16, platform darwin 27.2.0, arch arm64, node v24.20.0 | 9385 | 301 |
+| nli-distilroberta (model_quint8_avx2) | default | 3.8 / 8.2 | 6.8 / 13.9 | cpu Apple M5, logical_cores 10, memory_gb 16, platform darwin 27.2.0, arch arm64, node v24.20.0 | 8167 | 301 |
+| nli-minilm2-l6 (model_qint8_arm64) | default | 3.7 / 7.5 | 6.7 / 11.1 | cpu Apple M5, logical_cores 10, memory_gb 16, platform darwin 27.2.0, arch arm64, node v24.20.0 | 9158 | 301 |
+| nli-minilm2-l6 (model_quint8_avx2) | default | 3.9 / 7.2 | 6.7 / 11.2 | cpu Apple M5, logical_cores 10, memory_gb 16, platform darwin 27.2.0, arch arm64, node v24.20.0 | 7733 | 301 |
+| quora-distilroberta (model_qint8_arm64) | default | 3.4 / 7.1 | 6.2 / 10.8 | cpu Apple M5, logical_cores 10, memory_gb 16, platform darwin 27.2.0, arch arm64, node v24.20.0 | 9178 | 301 |
+| quora-distilroberta (model_quint8_avx2) | default | 3.7 / 7.0 | 6.5 / 10.7 | cpu Apple M5, logical_cores 10, memory_gb 16, platform darwin 27.2.0, arch arm64, node v24.20.0 | 7737 | 301 |
+| stsb-tinybert (model_qint8_arm64) | default | 1.1 / 2.1 | 1.9 / 3.8 | cpu Apple M5, logical_cores 10, memory_gb 16, platform darwin 27.2.0, arch arm64, node v24.20.0 | 3373 | 301 |
+| stsb-tinybert-fp32 (model) | default | 1.0 / 2.9 | 1.6 / 4.4 | cpu Apple M5, logical_cores 10, memory_gb 16, platform darwin 27.2.0, arch arm64, node v24.20.0 | 7020 | 301 |
+| stsb-tinybert (model_quint8_avx2) | default | 1.1 / 1.9 | 1.7 / 3.3 | cpu Apple M5, logical_cores 10, memory_gb 16, platform darwin 27.2.0, arch arm64, node v24.20.0 | 2126 | 301 |
 
 ## Guard-passed pairs (threshold setting)
 
@@ -53,81 +58,92 @@ Pairs that pass the M4 checker alone (`20261128T192333Z-reference+remicache-t0.0
 
 Guards alone: true hit 88.1%, false hit 5.1%.
 
-| model (file) | preset | threshold | true hit | false hit | templated FH | freeform FH |
-| --- | --- | ---: | ---: | ---: | ---: | ---: |
-| nli-deberta-xsmall (model_qint8_arm64), one direction | strict | 0.7408 | 78.6% | 0.0% | 0.0% | 0.0% |
-| nli-deberta-xsmall (model_qint8_arm64), one direction | balanced | 0.1180 | 83.3% | 0.0% | 0.0% | 0.0% |
-| nli-deberta-xsmall (model_qint8_arm64), one direction | lenient | 0.0074 | 86.5% | 0.6% | 0.6% | 0.0% |
-| nli-deberta-xsmall (model_qint8_arm64), both directions | strict | 0.2445 | 78.6% | 0.0% | 0.0% | 0.0% |
-| nli-deberta-xsmall (model_qint8_arm64), both directions | balanced | 0.0245 | 83.3% | 0.0% | 0.0% | 0.0% |
-| nli-deberta-xsmall (model_qint8_arm64), both directions | lenient | 0.0046 | 86.5% | 0.6% | 0.6% | 0.0% |
-| nli-deberta-xsmall (model_quint8_avx2), one direction | strict | 0.7392 | 78.6% | 0.0% | 0.0% | 0.0% |
-| nli-deberta-xsmall (model_quint8_avx2), one direction | balanced | 0.1492 | 83.3% | 0.0% | 0.0% | 0.0% |
-| nli-deberta-xsmall (model_quint8_avx2), one direction | lenient | 0.0076 | 86.5% | 0.0% | 0.0% | 0.0% |
-| nli-deberta-xsmall (model_quint8_avx2), both directions | strict | 0.2841 | 78.6% | 0.0% | 0.0% | 0.0% |
-| nli-deberta-xsmall (model_quint8_avx2), both directions | balanced | 0.0292 | 83.3% | 0.0% | 0.0% | 0.0% |
-| nli-deberta-xsmall (model_quint8_avx2), both directions | lenient | 0.0052 | 86.5% | 0.6% | 0.6% | 0.0% |
-| nli-distilroberta (model_qint8_arm64), one direction | strict | 0.4683 | 78.6% | 0.6% | 0.6% | 0.0% |
-| nli-distilroberta (model_qint8_arm64), one direction | balanced | 0.1423 | 83.3% | 0.6% | 0.6% | 0.0% |
-| nli-distilroberta (model_qint8_arm64), one direction | lenient | 0.0163 | 86.5% | 1.7% | 0.6% | 18.2% |
-| nli-distilroberta (model_qint8_arm64), both directions | strict | 0.1239 | 78.6% | 0.6% | 0.6% | 0.0% |
-| nli-distilroberta (model_qint8_arm64), both directions | balanced | 0.0503 | 83.3% | 0.6% | 0.6% | 0.0% |
-| nli-distilroberta (model_qint8_arm64), both directions | lenient | 0.0115 | 86.5% | 0.6% | 0.6% | 0.0% |
-| nli-distilroberta (model_quint8_avx2), one direction | strict | 0.4570 | 78.6% | 0.6% | 0.6% | 0.0% |
-| nli-distilroberta (model_quint8_avx2), one direction | balanced | 0.1036 | 83.3% | 0.6% | 0.6% | 0.0% |
-| nli-distilroberta (model_quint8_avx2), one direction | lenient | 0.0223 | 86.5% | 1.7% | 0.6% | 18.2% |
-| nli-distilroberta (model_quint8_avx2), both directions | strict | 0.1036 | 78.6% | 0.6% | 0.6% | 0.0% |
-| nli-distilroberta (model_quint8_avx2), both directions | balanced | 0.0387 | 83.3% | 0.6% | 0.6% | 0.0% |
-| nli-distilroberta (model_quint8_avx2), both directions | lenient | 0.0127 | 86.5% | 0.6% | 0.6% | 0.0% |
-| nli-minilm2-l6 (model_qint8_arm64), one direction | strict | 0.4399 | 78.6% | 0.6% | 0.6% | 0.0% |
-| nli-minilm2-l6 (model_qint8_arm64), one direction | balanced | 0.1439 | 83.3% | 0.6% | 0.6% | 0.0% |
-| nli-minilm2-l6 (model_qint8_arm64), one direction | lenient | 0.0475 | 86.5% | 0.6% | 0.6% | 0.0% |
-| nli-minilm2-l6 (model_qint8_arm64), both directions | strict | 0.1025 | 78.6% | 0.6% | 0.6% | 0.0% |
-| nli-minilm2-l6 (model_qint8_arm64), both directions | balanced | 0.0323 | 83.3% | 0.6% | 0.6% | 0.0% |
-| nli-minilm2-l6 (model_qint8_arm64), both directions | lenient | 0.0159 | 86.5% | 0.6% | 0.6% | 0.0% |
-| nli-minilm2-l6 (model_quint8_avx2), one direction | strict | 0.4383 | 78.6% | 0.6% | 0.6% | 0.0% |
-| nli-minilm2-l6 (model_quint8_avx2), one direction | balanced | 0.1791 | 83.3% | 0.6% | 0.6% | 0.0% |
-| nli-minilm2-l6 (model_quint8_avx2), one direction | lenient | 0.0201 | 86.5% | 0.6% | 0.6% | 0.0% |
-| nli-minilm2-l6 (model_quint8_avx2), both directions | strict | 0.1791 | 78.6% | 0.6% | 0.6% | 0.0% |
-| nli-minilm2-l6 (model_quint8_avx2), both directions | balanced | 0.0346 | 83.3% | 0.6% | 0.6% | 0.0% |
-| nli-minilm2-l6 (model_quint8_avx2), both directions | lenient | 0.0171 | 86.5% | 0.6% | 0.6% | 0.0% |
-| quora-distilroberta (model_qint8_arm64), one direction | strict | 0.0212 | 78.6% | 1.7% | 1.2% | 9.1% |
-| quora-distilroberta (model_qint8_arm64), one direction | balanced | 0.0046 | 83.3% | 2.3% | 1.2% | 18.2% |
-| quora-distilroberta (model_qint8_arm64), one direction | lenient | 0.0018 | 86.5% | 2.3% | 1.2% | 18.2% |
-| quora-distilroberta (model_qint8_arm64), both directions | strict | 0.0252 | 78.6% | 1.7% | 1.2% | 9.1% |
-| quora-distilroberta (model_qint8_arm64), both directions | balanced | 0.0110 | 83.3% | 1.7% | 1.2% | 9.1% |
-| quora-distilroberta (model_qint8_arm64), both directions | lenient | 0.0033 | 86.5% | 2.3% | 1.2% | 18.2% |
-| quora-distilroberta (model_quint8_avx2), one direction | strict | 0.0295 | 78.6% | 1.7% | 1.2% | 9.1% |
-| quora-distilroberta (model_quint8_avx2), one direction | balanced | 0.0047 | 83.3% | 1.7% | 1.2% | 9.1% |
-| quora-distilroberta (model_quint8_avx2), one direction | lenient | 0.0011 | 86.5% | 2.3% | 1.2% | 18.2% |
-| quora-distilroberta (model_quint8_avx2), both directions | strict | 0.0256 | 78.6% | 1.7% | 1.2% | 9.1% |
-| quora-distilroberta (model_quint8_avx2), both directions | balanced | 0.0042 | 83.3% | 2.3% | 1.2% | 18.2% |
-| quora-distilroberta (model_quint8_avx2), both directions | lenient | 0.0033 | 86.5% | 2.3% | 1.2% | 18.2% |
-| stsb-tinybert (model_qint8_arm64), one direction | strict | 0.6078 | 78.6% | 2.9% | 2.4% | 9.1% |
-| stsb-tinybert (model_qint8_arm64), one direction | balanced | 0.4546 | 83.3% | 4.0% | 3.0% | 18.2% |
-| stsb-tinybert (model_qint8_arm64), one direction | lenient | 0.3707 | 86.5% | 4.6% | 3.7% | 18.2% |
-| stsb-tinybert (model_qint8_arm64), both directions | strict | 0.6141 | 78.6% | 2.3% | 2.4% | 0.0% |
-| stsb-tinybert (model_qint8_arm64), both directions | balanced | 0.4915 | 83.3% | 4.0% | 3.0% | 18.2% |
-| stsb-tinybert (model_qint8_arm64), both directions | lenient | 0.3557 | 86.5% | 4.6% | 3.7% | 18.2% |
-| stsb-tinybert-fp32 (model), one direction | strict | 0.6372 | 78.6% | 2.9% | 2.4% | 9.1% |
-| stsb-tinybert-fp32 (model), one direction | balanced | 0.4463 | 83.3% | 4.0% | 3.0% | 18.2% |
-| stsb-tinybert-fp32 (model), one direction | lenient | 0.3416 | 86.5% | 5.1% | 4.3% | 18.2% |
-| stsb-tinybert-fp32 (model), both directions | strict | 0.6289 | 78.6% | 2.3% | 2.4% | 0.0% |
-| stsb-tinybert-fp32 (model), both directions | balanced | 0.4991 | 83.3% | 4.0% | 3.0% | 18.2% |
-| stsb-tinybert-fp32 (model), both directions | lenient | 0.3516 | 86.5% | 4.6% | 3.7% | 18.2% |
-| stsb-tinybert (model_quint8_avx2), one direction | strict | 0.5826 | 78.6% | 3.4% | 2.4% | 18.2% |
-| stsb-tinybert (model_quint8_avx2), one direction | balanced | 0.4204 | 83.3% | 4.0% | 3.0% | 18.2% |
-| stsb-tinybert (model_quint8_avx2), one direction | lenient | 0.3561 | 86.5% | 5.1% | 4.3% | 18.2% |
-| stsb-tinybert (model_quint8_avx2), both directions | strict | 0.5681 | 78.6% | 2.3% | 2.4% | 0.0% |
-| stsb-tinybert (model_quint8_avx2), both directions | balanced | 0.5137 | 83.3% | 2.9% | 2.4% | 9.1% |
-| stsb-tinybert (model_quint8_avx2), both directions | lenient | 0.3555 | 86.5% | 4.6% | 3.7% | 18.2% |
+**Which thresholds each row uses:** "rule threshold" is recomputed by the rule above from this file's scores; the rates in the row use it. "Registry (in use)" is the value in `packages/remicache-verifier/src/models.ts`, which the package and the bench runs use. Until a final model and direction mode are chosen, the registry holds the round-1 values for `nli-deberta-xsmall` (set on its batched both-direction ARM scores) and neutral 0.5 for the other candidates, so rows with other models or modes are not in use.
 
-## ARM vs AVX2 files (same machine)
+| model (file) | preset | rule threshold | registry (in use) | true hit | false hit | templated FH | freeform FH |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| nli-deberta-xsmall (model_qint8_arm64), one direction | strict | 0.7408 | 0.2514 | 78.6% | 0.0% | 0.0% | 0.0% |
+| nli-deberta-xsmall (model_qint8_arm64), one direction | balanced | 0.1180 | 0.0321 | 83.3% | 0.0% | 0.0% | 0.0% |
+| nli-deberta-xsmall (model_qint8_arm64), one direction | lenient | 0.0074 | 0.0045 | 86.5% | 0.6% | 0.6% | 0.0% |
+| nli-deberta-xsmall (model_qint8_arm64), both directions | strict | 0.2445 | 0.2514 | 78.6% | 0.0% | 0.0% | 0.0% |
+| nli-deberta-xsmall (model_qint8_arm64), both directions | balanced | 0.0245 | 0.0321 | 83.3% | 0.0% | 0.0% | 0.0% |
+| nli-deberta-xsmall (model_qint8_arm64), both directions | lenient | 0.0046 | 0.0045 | 86.5% | 0.6% | 0.6% | 0.0% |
+| nli-deberta-xsmall (model_quint8_avx2), one direction | strict | 0.7392 | 0.2514 | 78.6% | 0.0% | 0.0% | 0.0% |
+| nli-deberta-xsmall (model_quint8_avx2), one direction | balanced | 0.1492 | 0.0321 | 83.3% | 0.0% | 0.0% | 0.0% |
+| nli-deberta-xsmall (model_quint8_avx2), one direction | lenient | 0.0076 | 0.0045 | 86.5% | 0.0% | 0.0% | 0.0% |
+| nli-deberta-xsmall (model_quint8_avx2), both directions | strict | 0.2841 | 0.2514 | 78.6% | 0.0% | 0.0% | 0.0% |
+| nli-deberta-xsmall (model_quint8_avx2), both directions | balanced | 0.0292 | 0.0321 | 83.3% | 0.0% | 0.0% | 0.0% |
+| nli-deberta-xsmall (model_quint8_avx2), both directions | lenient | 0.0052 | 0.0045 | 86.5% | 0.6% | 0.6% | 0.0% |
+| nli-deberta-xsmall (model_qint8_avx512_vnni), one direction | strict | 0.7408 | 0.2514 | 78.6% | 0.0% | 0.0% | 0.0% |
+| nli-deberta-xsmall (model_qint8_avx512_vnni), one direction | balanced | 0.1180 | 0.0321 | 83.3% | 0.0% | 0.0% | 0.0% |
+| nli-deberta-xsmall (model_qint8_avx512_vnni), one direction | lenient | 0.0074 | 0.0045 | 86.5% | 0.6% | 0.6% | 0.0% |
+| nli-deberta-xsmall (model_qint8_avx512_vnni), both directions | strict | 0.2445 | 0.2514 | 78.6% | 0.0% | 0.0% | 0.0% |
+| nli-deberta-xsmall (model_qint8_avx512_vnni), both directions | balanced | 0.0245 | 0.0321 | 83.3% | 0.0% | 0.0% | 0.0% |
+| nli-deberta-xsmall (model_qint8_avx512_vnni), both directions | lenient | 0.0046 | 0.0045 | 86.5% | 0.6% | 0.6% | 0.0% |
+| nli-distilroberta (model_qint8_arm64), one direction | strict | 0.4683 | 0.5 | 78.6% | 0.6% | 0.6% | 0.0% |
+| nli-distilroberta (model_qint8_arm64), one direction | balanced | 0.1423 | 0.5 | 83.3% | 0.6% | 0.6% | 0.0% |
+| nli-distilroberta (model_qint8_arm64), one direction | lenient | 0.0163 | 0.5 | 86.5% | 1.7% | 0.6% | 18.2% |
+| nli-distilroberta (model_qint8_arm64), both directions | strict | 0.1239 | 0.5 | 78.6% | 0.6% | 0.6% | 0.0% |
+| nli-distilroberta (model_qint8_arm64), both directions | balanced | 0.0503 | 0.5 | 83.3% | 0.6% | 0.6% | 0.0% |
+| nli-distilroberta (model_qint8_arm64), both directions | lenient | 0.0115 | 0.5 | 86.5% | 0.6% | 0.6% | 0.0% |
+| nli-distilroberta (model_quint8_avx2), one direction | strict | 0.4570 | 0.5 | 78.6% | 0.6% | 0.6% | 0.0% |
+| nli-distilroberta (model_quint8_avx2), one direction | balanced | 0.1036 | 0.5 | 83.3% | 0.6% | 0.6% | 0.0% |
+| nli-distilroberta (model_quint8_avx2), one direction | lenient | 0.0223 | 0.5 | 86.5% | 1.7% | 0.6% | 18.2% |
+| nli-distilroberta (model_quint8_avx2), both directions | strict | 0.1036 | 0.5 | 78.6% | 0.6% | 0.6% | 0.0% |
+| nli-distilroberta (model_quint8_avx2), both directions | balanced | 0.0387 | 0.5 | 83.3% | 0.6% | 0.6% | 0.0% |
+| nli-distilroberta (model_quint8_avx2), both directions | lenient | 0.0127 | 0.5 | 86.5% | 0.6% | 0.6% | 0.0% |
+| nli-minilm2-l6 (model_qint8_arm64), one direction | strict | 0.4399 | 0.5 | 78.6% | 0.6% | 0.6% | 0.0% |
+| nli-minilm2-l6 (model_qint8_arm64), one direction | balanced | 0.1439 | 0.5 | 83.3% | 0.6% | 0.6% | 0.0% |
+| nli-minilm2-l6 (model_qint8_arm64), one direction | lenient | 0.0475 | 0.5 | 86.5% | 0.6% | 0.6% | 0.0% |
+| nli-minilm2-l6 (model_qint8_arm64), both directions | strict | 0.1025 | 0.5 | 78.6% | 0.6% | 0.6% | 0.0% |
+| nli-minilm2-l6 (model_qint8_arm64), both directions | balanced | 0.0323 | 0.5 | 83.3% | 0.6% | 0.6% | 0.0% |
+| nli-minilm2-l6 (model_qint8_arm64), both directions | lenient | 0.0159 | 0.5 | 86.5% | 0.6% | 0.6% | 0.0% |
+| nli-minilm2-l6 (model_quint8_avx2), one direction | strict | 0.4383 | 0.5 | 78.6% | 0.6% | 0.6% | 0.0% |
+| nli-minilm2-l6 (model_quint8_avx2), one direction | balanced | 0.1791 | 0.5 | 83.3% | 0.6% | 0.6% | 0.0% |
+| nli-minilm2-l6 (model_quint8_avx2), one direction | lenient | 0.0201 | 0.5 | 86.5% | 0.6% | 0.6% | 0.0% |
+| nli-minilm2-l6 (model_quint8_avx2), both directions | strict | 0.1791 | 0.5 | 78.6% | 0.6% | 0.6% | 0.0% |
+| nli-minilm2-l6 (model_quint8_avx2), both directions | balanced | 0.0346 | 0.5 | 83.3% | 0.6% | 0.6% | 0.0% |
+| nli-minilm2-l6 (model_quint8_avx2), both directions | lenient | 0.0171 | 0.5 | 86.5% | 0.6% | 0.6% | 0.0% |
+| quora-distilroberta (model_qint8_arm64), one direction | strict | 0.0212 | 0.5 | 78.6% | 1.7% | 1.2% | 9.1% |
+| quora-distilroberta (model_qint8_arm64), one direction | balanced | 0.0046 | 0.5 | 83.3% | 2.3% | 1.2% | 18.2% |
+| quora-distilroberta (model_qint8_arm64), one direction | lenient | 0.0018 | 0.5 | 86.5% | 2.3% | 1.2% | 18.2% |
+| quora-distilroberta (model_qint8_arm64), both directions | strict | 0.0252 | 0.5 | 78.6% | 1.7% | 1.2% | 9.1% |
+| quora-distilroberta (model_qint8_arm64), both directions | balanced | 0.0110 | 0.5 | 83.3% | 1.7% | 1.2% | 9.1% |
+| quora-distilroberta (model_qint8_arm64), both directions | lenient | 0.0033 | 0.5 | 86.5% | 2.3% | 1.2% | 18.2% |
+| quora-distilroberta (model_quint8_avx2), one direction | strict | 0.0295 | 0.5 | 78.6% | 1.7% | 1.2% | 9.1% |
+| quora-distilroberta (model_quint8_avx2), one direction | balanced | 0.0047 | 0.5 | 83.3% | 1.7% | 1.2% | 9.1% |
+| quora-distilroberta (model_quint8_avx2), one direction | lenient | 0.0011 | 0.5 | 86.5% | 2.3% | 1.2% | 18.2% |
+| quora-distilroberta (model_quint8_avx2), both directions | strict | 0.0256 | 0.5 | 78.6% | 1.7% | 1.2% | 9.1% |
+| quora-distilroberta (model_quint8_avx2), both directions | balanced | 0.0042 | 0.5 | 83.3% | 2.3% | 1.2% | 18.2% |
+| quora-distilroberta (model_quint8_avx2), both directions | lenient | 0.0033 | 0.5 | 86.5% | 2.3% | 1.2% | 18.2% |
+| stsb-tinybert (model_qint8_arm64), one direction | strict | 0.6078 | 0.5 | 78.6% | 2.9% | 2.4% | 9.1% |
+| stsb-tinybert (model_qint8_arm64), one direction | balanced | 0.4546 | 0.5 | 83.3% | 4.0% | 3.0% | 18.2% |
+| stsb-tinybert (model_qint8_arm64), one direction | lenient | 0.3707 | 0.5 | 86.5% | 4.6% | 3.7% | 18.2% |
+| stsb-tinybert (model_qint8_arm64), both directions | strict | 0.6141 | 0.5 | 78.6% | 2.3% | 2.4% | 0.0% |
+| stsb-tinybert (model_qint8_arm64), both directions | balanced | 0.4915 | 0.5 | 83.3% | 4.0% | 3.0% | 18.2% |
+| stsb-tinybert (model_qint8_arm64), both directions | lenient | 0.3557 | 0.5 | 86.5% | 4.6% | 3.7% | 18.2% |
+| stsb-tinybert-fp32 (model), one direction | strict | 0.6372 | 0.5 | 78.6% | 2.9% | 2.4% | 9.1% |
+| stsb-tinybert-fp32 (model), one direction | balanced | 0.4463 | 0.5 | 83.3% | 4.0% | 3.0% | 18.2% |
+| stsb-tinybert-fp32 (model), one direction | lenient | 0.3416 | 0.5 | 86.5% | 5.1% | 4.3% | 18.2% |
+| stsb-tinybert-fp32 (model), both directions | strict | 0.6289 | 0.5 | 78.6% | 2.3% | 2.4% | 0.0% |
+| stsb-tinybert-fp32 (model), both directions | balanced | 0.4991 | 0.5 | 83.3% | 4.0% | 3.0% | 18.2% |
+| stsb-tinybert-fp32 (model), both directions | lenient | 0.3516 | 0.5 | 86.5% | 4.6% | 3.7% | 18.2% |
+| stsb-tinybert (model_quint8_avx2), one direction | strict | 0.5826 | 0.5 | 78.6% | 3.4% | 2.4% | 18.2% |
+| stsb-tinybert (model_quint8_avx2), one direction | balanced | 0.4204 | 0.5 | 83.3% | 4.0% | 3.0% | 18.2% |
+| stsb-tinybert (model_quint8_avx2), one direction | lenient | 0.3561 | 0.5 | 86.5% | 5.1% | 4.3% | 18.2% |
+| stsb-tinybert (model_quint8_avx2), both directions | strict | 0.5681 | 0.5 | 78.6% | 2.3% | 2.4% | 0.0% |
+| stsb-tinybert (model_quint8_avx2), both directions | balanced | 0.5137 | 0.5 | 83.3% | 2.9% | 2.4% | 9.1% |
+| stsb-tinybert (model_quint8_avx2), both directions | lenient | 0.3555 | 0.5 | 86.5% | 4.6% | 3.7% | 18.2% |
 
-| model | max abs score difference | mean abs difference |
-| --- | ---: | ---: |
-| nli-deberta-xsmall | 0.6776 | 0.0097 |
-| nli-distilroberta | 0.2194 | 0.0152 |
-| nli-minilm2-l6 | 0.3266 | 0.0210 |
-| quora-distilroberta | 0.5564 | 0.0247 |
-| stsb-tinybert | 0.1288 | 0.0215 |
+## File variants (same machine)
+
+Each file compared with the first (ARM where scored). Score: one direction. Flips: guard-passed pairs whose both-direction decision at the registry balanced threshold differs.
+
+| model | files | max abs score difference | mean abs difference | flips (reject / reuse pairs) |
+| --- | --- | ---: | ---: | ---: |
+| nli-deberta-xsmall | model_qint8_arm64 vs model_quint8_avx2 | 0.6776 | 0.0097 | 0 / 0 |
+| nli-deberta-xsmall | model_qint8_arm64 vs model_qint8_avx512_vnni | 0.0000 | 0.0000 | 0 / 0 |
+| nli-distilroberta | model_qint8_arm64 vs model_quint8_avx2 | 0.2194 | 0.0152 | 0 / 2 |
+| nli-minilm2-l6 | model_qint8_arm64 vs model_quint8_avx2 | 0.3266 | 0.0210 | 0 / 3 |
+| quora-distilroberta | model_qint8_arm64 vs model_quint8_avx2 | 0.5564 | 0.0247 | 0 / 2 |
+| stsb-tinybert | model_qint8_arm64 vs model_quint8_avx2 | 0.1288 | 0.0215 | 1 / 1 |

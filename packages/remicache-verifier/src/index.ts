@@ -1,5 +1,8 @@
 export {
+  cpuHasAvx512Vnni,
   DEFAULT_MODEL,
+  type FileKey,
+  fileKeyFor,
   MODELS,
   type ModelKey,
   type ModelKind,

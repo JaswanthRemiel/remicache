@@ -1,6 +1,8 @@
 import type { Preset, Verifier } from 'remicache';
 import {
   DEFAULT_MODEL,
+  type FileKey,
+  fileKeyFor,
   type ModelKey,
   type ModelKind,
   MODELS,
@@ -43,9 +45,11 @@ export interface CrossEncoderVerifier extends Verifier {
     model: string;
     revision: string;
     file: string;
-    arch: string;
+    fileKey: FileKey;
     kind: ModelKind;
     symmetric: boolean;
+    /** ONNX Runtime intra-op threads; absent = the runtime's default. */
+    threads?: number;
   };
 }
 
@@ -61,8 +65,10 @@ export interface CrossEncoderOptions {
    */
   symmetric?: boolean;
   thresholds?: Record<Preset, number>;
-  /** Override the CPU architecture used to pick the ONNX file (for tests). */
-  arch?: string;
+  /** Use this ONNX file instead of the one picked for this CPU (benchmarks and tests). */
+  fileKey?: FileKey;
+  /** ONNX Runtime intra-op thread count. Default: the runtime's default. */
+  intraOpNumThreads?: number;
 }
 
 /** Loads a pinned cross-encoder and returns a remicache Verifier. Loading happens here, not per call. */
@@ -70,8 +76,8 @@ export async function createCrossEncoderVerifier(
   opts: CrossEncoderOptions = {},
 ): Promise<CrossEncoderVerifier> {
   const spec: ModelSpec = MODELS[opts.model ?? DEFAULT_MODEL];
-  const arch = opts.arch ?? process.arch;
-  const file = modelFile(spec, arch);
+  const fileKey = opts.fileKey ?? fileKeyFor(spec);
+  const file = modelFile(spec, process.arch, fileKey);
   const { AutoTokenizer, AutoModelForSequenceClassification, env } =
     await import('@huggingface/transformers');
   if (opts.cacheDir !== undefined) env.cacheDir = opts.cacheDir;
@@ -80,6 +86,9 @@ export async function createCrossEncoderVerifier(
     revision: spec.revision,
     dtype: 'fp32', // no suffix: the file stem below names the exact ONNX file
     model_file_name: file,
+    ...(opts.intraOpNumThreads !== undefined
+      ? { session_options: { intraOpNumThreads: opts.intraOpNumThreads } }
+      : {}),
   });
   const id2label = (model.config as { id2label?: Record<string, string> }).id2label ?? {};
   const entailmentIndex = Number(
@@ -96,7 +105,15 @@ export async function createCrossEncoderVerifier(
   return {
     name: `${spec.id}@${spec.revision.slice(0, 7)} (${file}, ${symmetric ? 'both directions' : 'one direction'})`,
     thresholds: opts.thresholds ?? spec.thresholds,
-    info: { model: spec.id, revision: spec.revision, file, arch, kind: spec.kind, symmetric },
+    info: {
+      model: spec.id,
+      revision: spec.revision,
+      file,
+      fileKey,
+      kind: spec.kind,
+      symmetric,
+      ...(opts.intraOpNumThreads !== undefined ? { threads: opts.intraOpNumThreads } : {}),
+    },
     score: scoreBatch,
   };
 }
