@@ -1,3 +1,105 @@
+# RemiCache v0.1: final test results
+
+Written by hand on 2026-12-01 from the saved test result files. The final results are accepted as they are: nothing in the checker, the thresholds or the dataset changes for v0.1. The generated report follows below the line, unchanged. Regenerating it overwrites this file, so write a regenerated copy to another path.
+
+Data: dataset v0.1 `test` split, 329 pairs (135 reuse, 194 reject), run once on 2026-11-30 with `--final`, exactly as pre-registered in c59caa5. Machine: Apple M5, 10 cores, 16 GB, macOS, Node v24.20.0. All 54 runs were clean, with 0 errors, 0 repeat disagreements and no aborted runs.
+
+## 1. Pre-registered headline
+
+**The headline configuration (`reference+remicache+verifier`, `balanced` preset) did not reach 80%, 85% or 90% true hits on test, so its false hit rate at those operating points is "not reached", overall and on wording-only pairs.** Its best result was **66.7% true hits (90/135) at 0.0% false hits (0/194)**, when every nearest entry goes to the checker (threshold 0).
+
+The other systems at the pre-registered operating points (false hit rate at 80 / 85 / 90% true hits, interpolated):
+
+| system | overall | wording-only |
+| --- | ---: | ---: |
+| RemiCache `balanced` | not reached | not reached |
+| reference | 63.0 / 69.7 / 79.4% | 57.7 / 64.7 / 75.5% |
+| GPTCache 0.1.44 | 77.3 / 82.4 / 88.1% | 74.4 / 79.8 / 85.8% |
+| LiteLLM 1.110.3 | 58.1 / 62.7 / 73.1% | 62.5 / 67.2 / 75.3% |
+| OmniRoute 3.8.54 (vector cache on) | 60.0 / 66.1 / 75.6% | 63.3 / 68.8 / 74.3% |
+
+Templated vs freeform pairs, `balanced` at threshold 0:
+
+| pairs | true hits | false hits |
+| --- | ---: | ---: |
+| templated | 69% (81/118) | 0% (0/170) |
+| freeform | 53% (9/17) | 0% (0/24) |
+
+## 2. Upper bounds for the 0% false hit results
+
+A 0% result doesn't mean the true rate is zero. The table gives a **one-sided 95% upper bound from the exact Clopper-Pearson interval for 0 successes, 1 − 0.05^(1/n)**, with the rule of three (3/n) shown for comparison. The upper bound depends only on n, so every 0% cell with the same n has the same bound.
+
+| n reject pairs | which 0% results | 95% upper bound (Clopper-Pearson) | rule of three |
+| ---: | --- | ---: | ---: |
+| 194 | overall: `balanced` and `strict` at every threshold; OmniRoute default (vector cache off) | 1.5% | 1.5% |
+| 170 | wording-only and templated: `balanced` and `strict` at every threshold; OmniRoute default | 1.7% | 1.8% |
+| 24 | freeform: `balanced` and `strict` at every threshold; guards only and `lenient` at 0.90 and 0.95; OmniRoute default | 11.7% | 12.5% |
+| 24 | context+params: every RemiCache configuration at every threshold; OmniRoute default and at 0.95 | 11.7% | 12.5% |
+
+So on test, `balanced` serves a wrong cached answer to at most about 1.5% of adversarial reject pairs overall, and to at most about 11.7% of freeform ones (95% confidence). The freeform bound is wide because n is small.
+
+## 3. Exploratory (not pre-registered)
+
+This comparison was chosen after seeing the test results, so treat it as descriptive, not as a test of a hypothesis. For each other system it takes the swept threshold whose true hit rate is closest to `balanced`'s 66.7%. Interpolating to exactly 66.7% isn't possible for every system: LiteLLM's and OmniRoute's lowest swept true hit rates are 67.4% and 71.9%. Brackets are the report's 95% bootstrap intervals.
+
+| system (threshold) | true hits | false hits |
+| --- | ---: | ---: |
+| RemiCache `balanced` (0) | 66.7% (90/135) [59.3–74.8] | 0.0% (0/194), upper bound 1.5% |
+| LiteLLM (0.95) | 67.4% (91/135) [59.3–74.8] | 46.4% (90/194) [39.7–53.6] |
+| GPTCache (0.95) | 67.4% (91/135) [59.3–74.8] | 64.4% (125/194) [57.7–70.6] |
+| OmniRoute (0.95) | 71.9% (97/135) [64.4–79.3] | 50.0% (97/194) [42.8–56.7] |
+| reference (0.95) | 60.0% (81/135) [51.9–68.1] | 50.0% (97/194) [42.8–57.2] |
+
+At roughly equal true hits, the threshold-only caches answer about half or more of the adversarial reject pairs from cache. `balanced` answers none.
+
+## 4. Dev → test gap (aggregate only)
+
+At threshold 0, `balanced` fell from 82.5% true hits on dev (104/126) to 66.7% on test (90/135), and guards only fell from 88.1% to 71.9%. False hits for `balanced` stayed at 0 (dev 0/175, test 0/194). Guards only went from 5.1% (9/175) to 7.7% (15/194).
+
+**Every lost true hit was a rejection, never a wrong answer.** A reuse pair that isn't a hit is a cache miss: the request goes to the model and gets a fresh answer. Of the 45 reuse pairs `balanced` did not reuse on test:
+
+- 34 were rejected by the guards;
+- 4 by the context guard;
+- 7 by the verifier.
+
+`balanced` gave no wrong answers, since its false hits were 0/194. (Guards alone, without the verifier, did serve 15 wrong answers on test.)
+
+Where true hits dropped (reuse pairs reused, guards only → `balanced`):
+
+| category | dev guards | dev balanced | test guards | test balanced |
+| --- | ---: | ---: | ---: | ---: |
+| temporal | 10/10 | 8/10 | 3/9 | 3/9 |
+| target_format | 10/10 | 10/10 | 3/4 | 2/4 |
+| paraphrase | 14/19 | 14/19 | 10/20 | 10/20 |
+| unit | 7/7 | 7/7 | 9/13 | 8/13 |
+| negation | 7/8 | 7/8 | 4/6 | 4/6 |
+| context | 4/5 | 3/5 | 2/6 | 2/6 |
+| number | 32/35 | 29/35 | 26/30 | 23/30 |
+| direction | 8/8 | 8/8 | 9/9 | 7/9 |
+| comparative | 3/5 | 2/5 | 7/12 | 7/12 |
+| entity, params, quantifier | 16/19 | 16/19 | 24/26 | 24/26 |
+| **templated** | 108/120 (90%) | 102/120 (85%) | 87/118 (74%) | 81/118 (69%) |
+| **freeform** | 3/6 (50%) | 2/6 (33%) | 10/17 (59%) | 9/17 (53%) |
+
+The drop is in the templated pairs, and almost all of it comes from the structural guards. The verifier cost 7 true hits on test and 7 on dev, so it isn't the cause. The largest losses are temporal, paraphrase, target format, unit and negation. These guards were developed against dev and reject legitimate rewordings they hadn't seen. Freeform true hits did not drop, but with 6 and 17 reuse pairs no conclusion is possible. Per-category counts are small, so no claim is made about any single category. No individual test pair was opened for this analysis.
+
+## 5. Limitations
+
+- **Adversarial pairs, not real traffic.** Every pair is a deliberately hard near-duplicate. The rates show behaviour on hard cases, not how often such cases occur in production, and are not production hit or error rates.
+- **One auditor.** All labels were audited by one person (the author). No independent second audit exists.
+- **AI-written freeform pairs.** The freeform pairs were written and reviewed with AI assistance, not collected from people.
+- **Tiny freeform sample.** Test has 17 freeform reuse pairs and 24 freeform reject pairs (dev: 6 and 11). The freeform intervals are wide, and the 0% freeform false hit result is bounded only at 11.7%.
+- Other limitations are as in `docs/METHODOLOGY.md`: by design the checker rejects system prompt differences and histories that differ; it misses swapped everyday nouns; the latency figures are from this Mac only.
+
+## 6. v0.2 goals
+
+- **Improve true hits on paraphrases without increasing false hits:** recover legitimate rewordings (paraphrase, temporal, target format, unit, negation phrasings) while keeping false hits at or below the v0.1 level.
+- **A fresh test split:** new pairs never seen during development, because the v0.1 test split has now been viewed.
+- **An independent second auditor** for the labels, reporting agreement.
+- **Human-written pairs:** freeform pairs written by people, not AI, in a larger sample.
+
+---
+
 # RemiCache Bench report
 
 Generated by `remicache-bench report` from the result files listed at the end. Do not edit by hand.

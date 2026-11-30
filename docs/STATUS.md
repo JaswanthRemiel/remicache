@@ -168,12 +168,33 @@ False hit rate at a fixed true hit rate (interpolated over each threshold sweep;
   GPTCache about 190 ms (Python sidecar with ONNX embedding). OmniRoute's miss latency reflects its
   default rate limiter (p99 up to 39 s), not cache overhead.
 
-## Final evaluation (done 2026-11-30)
+## Final evaluation (done 2026-11-30; accepted as-is)
 
-Every pre-registered configuration ran once on `test` with `--final` (54 result files, all clean,
-0 errors, 0 repeat disagreements, no aborted runs). Report: `results/report-test.md` (`bench report
---split test --out results/report-test.md`). Results and the dev→test gap are summarized in
-DECISIONS.md (2026-11-30). Nothing is tuned in response.
+Full write-up: `results/report-test.md` (hand-written sections above the generated report). The
+results are accepted as they are: nothing in the checker, the thresholds or the dataset changes for
+v0.1.
+
+1. **Pre-registered headline:** `balanced` did not reach 80%, 85% or 90% true hits on test ("not
+   reached", overall and wording-only). Best: **66.7% true hits (90/135) at 0.0% false hits
+   (0/194)**, at threshold 0. Templated 69% / 0%, freeform 53% / 0%.
+2. **Upper bounds for the 0% results** (one-sided 95%, exact Clopper-Pearson for 0 successes,
+   1 − 0.05^(1/n)): 1.5% for n=194 (overall), 1.7% for n=170 (wording-only, templated), 11.7% for
+   n=24 (freeform, context+params).
+3. **Exploratory (not pre-registered):** at roughly equal true hits (67–72%, threshold 0.95),
+   LiteLLM serves 46.4% false hits, OmniRoute 50.0%, GPTCache 64.4% and reference 50.0% (at 60.0%
+   true hits).
+4. **Dev → test gap:** `balanced` true hits fell from 82.5% to 66.7%, and guards only from 88.1% to
+   71.9%. The loss is in templated pairs (85% → 69%) and comes from the guards (temporal,
+   paraphrase, target format, unit, negation); the verifier cost 7 true hits on both splits.
+   Freeform didn't drop (n is tiny). Every lost true hit was a rejection (a cache miss), never a
+   wrong answer: `balanced` false hits stayed at 0.
+5. **Limitations:** adversarial pairs, not real traffic; one auditor; AI-written freeform pairs; a
+   tiny freeform sample (17 reuse / 24 reject on test).
+6. **v0.2 goals:** improve true hits on paraphrases without increasing false hits; a fresh test
+   split; an independent second auditor; human-written pairs.
+
+All 54 runs were clean (0 errors, 0 repeat disagreements, no aborted runs). Run log in DECISIONS.md
+(2026-11-30).
 
 ## Known issues and limitations
 
