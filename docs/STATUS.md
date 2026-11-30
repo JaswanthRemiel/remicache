@@ -1,20 +1,16 @@
 # Project status and handoff
 
-Last updated: 2026-11-29 (M5 dev work). A fresh session should be able to continue from this file alone, using
+Last updated: 2026-12-01 (M5 final test run done). A fresh session should be able to continue from this file alone, using
 the pointers below for detail.
 
 ## Where things stand
 
 - **Done:** M0 (scaffold), M1 (dataset), M2 (runner, reference cache, report), M3 (external
-  baselines, rerun on the frozen dataset), M4 (checker v0.1, approved), **M5 dev work (verifier
-  package, model choice, bands, modes, presets), awaiting the maintainer's review.** Dataset **v0.1
+  baselines, rerun on the frozen dataset), M4 (checker v0.1, approved), M5 (verifier package, model choice, presets, **final test run 2026-11-30, all 54 runs clean;
+  report `results/report-test.md`, summary in DECISIONS.md**), awaiting the maintainer's review. Dataset **v0.1
   is frozen** (git tag `dataset-v0.1`).
-- **Next:** the single final evaluation on `test` (`bench run --split test --final`) for all
-  systems, which closes M5. **It needs the maintainer's separate approval.** Then M6 (realistic
-  mode).
-- **Pending:** threshold transfer to x86. CI now uploads the runner's verifier scores
-  (artifact `verifier-scores-x86`); after the next push, check the Mac-set thresholds against them
-  and log the result in DECISIONS.md.
+- **Next:** the maintainer's review of the test results, then M6 (realistic mode). Test results
+  are final for v0.1: nothing is tuned in response to them.
 - Nothing is pushed by Claude. The maintainer pushes (`git push`, plus `git push origin
 dataset-v0.1` for the tag) and shares the CI result.
 
@@ -172,13 +168,12 @@ False hit rate at a fixed true hit rate (interpolated over each threshold sweep;
   GPTCache about 190 ms (Python sidecar with ONNX embedding). OmniRoute's miss latency reflects its
   default rate limiter (p99 up to 39 s), not cache overhead.
 
-## Next: final evaluation (closes M5; needs approval)
+## Final evaluation (done 2026-11-30)
 
-When the maintainer approves: run every system once on `test` with `--final` (reference, the
-checker with and without the verifier at the balanced preset, GPTCache, LiteLLM with Qdrant on port
-6333, OmniRoute default and vector cache on), with the same sweeps as on dev; save the results;
-log in DECISIONS.md that test results were viewed. Nothing is tuned afterwards. Open items before
-then: the x86 CI latency number; whether strict and lenient presets also run on test.
+Every pre-registered configuration ran once on `test` with `--final` (54 result files, all clean,
+0 errors, 0 repeat disagreements, no aborted runs). Report: `results/report-test.md` (`bench report
+--split test --out results/report-test.md`). Results and the dev→test gap are summarized in
+DECISIONS.md (2026-11-30). Nothing is tuned in response.
 
 ## Known issues and limitations
 
