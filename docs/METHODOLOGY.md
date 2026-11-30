@@ -1,7 +1,7 @@
 # Methodology
 
-Status: covers the dataset (v0.1 draft) and isolated-mode measurement (M2). Realistic mode, external
-baselines and the checker are added in later milestones.
+Status: covers the dataset, isolated mode (M2), external baselines (M3), the checker (M4), the
+verifier (M5) and crowded-cache mode (M6).
 
 ## Dataset
 
@@ -28,6 +28,48 @@ The runner never asks the system whether it hit. Systems may report internals (t
 cache reports similarity) for analysis only. Requests are sent one at a time. Latency is wall
 clock per request, measured in the runner. Streaming (`--stream`) sends `stream: true` and joins
 the SSE deltas.
+
+## Protocol: crowded-cache mode
+
+Crowded-cache mode (`--mode crowded`) still measures **adversarial pairs, not representative
+traffic**, but in a cache crowded with competing entries:
+
+1. Clear the cache once per repeat.
+2. Preload a fixed list of entries in a seeded order (seed 20261201), one request at a time. The
+   list holds every unique A side of the split, then distractors:
+   - **hard**: this split's own seed templates with two slots changed at once (never a synonym or
+     a covered value), so each differs in meaning from every pair side of its seed;
+   - **in-domain**: the pair sides of the other split (same domains and style; the dataset's
+     near-duplicate rule keeps them below 0.9 similarity to this split);
+   - **easy**: human-written prompts from Dolly 15k and oasst1, built locally from pinned
+     downloads (see `datasets/LICENSES.md`), filling up to `--cache-size`.
+
+   No distractor has the text of a pair side of this split. A preload request the cache already
+   answers from an earlier entry adds no entry of its own; the runner counts these ("absorbed").
+
+3. Send every B side in a seeded order. B misses are cached as they happen, as in real traffic.
+4. Classify each B black-box by the response id it gets: its pair's **own A**; an
+   **equivalent** entry (B's exact request, cached as another pair's A or an earlier B, or an
+   entry the dataset labels `reuse` for B), a right answer; **another entry** (another A, a
+   distractor or an earlier B), a wrong answer whatever the label; or a **miss**.
+
+Systems that write their cache asynchronously (LiteLLM, OmniRoute) get the same untimed settle
+pause after every request as in isolated mode. There is no warmup (the preload warms up every
+system). Repeats rerun the whole preload; any pair whose class differs between repeats is an error.
+
+Metrics in this mode: true hit rate = `reuse` pairs given a right answer from cache; false hit
+rate = `reject` pairs given a wrong answer from cache; **wrong-entry hit rate** = all pairs
+answered from another entry; **upstream calls avoided** = B requests answered from cache, right
+or wrong. No dollar estimate: on adversarial pairs it would mean nothing for real traffic.
+
+OmniRoute runs with its auto-enabled provider rate limiter off in this mode
+(`requestQueue.autoEnableApiKeyProviders: false`): at 60 requests per minute a 5,000-entry
+preload would take over 80 minutes, and the limiter delays upstream calls without changing hit
+decisions (DECISIONS.md). Its miss latency is therefore not comparable here and is not reported.
+
+An extra, labelled variant checks the 3 nearest candidates instead of only the nearest
+(`--candidates 3`, reference+remicache with the `balanced` preset only). Nearest-only is the
+primary result.
 
 ## Systems
 
@@ -120,7 +162,7 @@ the SSE deltas.
 
 **What these rates are and aren't.** They are measured on adversarial near-duplicate pairs, chosen
 to be hard. They show how a cache behaves on difficult cases, not how often such cases occur in real
-traffic. Realistic-mode results, with many competing entries and distractors, come in M6.
+traffic. Crowded-cache mode (below) adds many competing entries, still with adversarial pairs.
 
 Headline numbers are always reported **per threshold and with the category mix**: the overall
 false hit rate depends on which categories the split contains. The report also gives:
@@ -162,8 +204,13 @@ records:
 
 - The dataset is small and was drafted with an AI assistant (see the datasheet). Per-category
   rates have wide intervals.
-- Isolated mode measures one cached entry per pair. Realistic mode, with many competing entries,
-  comes in M6.
+- Isolated mode measures one cached entry per pair. Crowded-cache mode adds competing entries, but
+  its pairs are still adversarial and its distractors are not real traffic: neither mode gives a
+  production hit rate or saving. Real-traffic replay with judged hits is a v0.2 goal.
+- Crowded-cache mode counts a hit on any entry other than the pair's own A or a labelled
+  equivalent as wrong. An unlabelled entry that happens to ask the same question (for example an
+  in-domain or easy distractor that is a paraphrase of B) would be miscounted as wrong; distractors
+  equal in text to a pair side are excluded, but paraphrases are not checked.
 - The mock upstream answers instantly, so latency numbers reflect the cache's own overhead plus
   local HTTP, not LLM time.
 - **reference+remicache (checker v0.1)** rejects or misses by design or by rule limits:

@@ -9,8 +9,9 @@ the pointers below for detail.
   baselines, rerun on the frozen dataset), M4 (checker v0.1, approved), M5 (verifier package, model choice, presets, **final test run 2026-11-30, all 54 runs clean;
   report `results/report-test.md`, summary in DECISIONS.md**), awaiting the maintainer's review. Dataset **v0.1
   is frozen** (git tag `dataset-v0.1`).
-- **Next:** the maintainer's review of the test results, then M6 (realistic mode). Test results
-  are final for v0.1: nothing is tuned in response to them.
+- **In progress:** M6 (crowded-cache mode, renamed from "realistic mode"): dev runs and a
+  pre-registration, then the maintainer's approval before the single test run. v0.1 test results
+  are final: nothing is tuned in response to them.
 - Nothing is pushed by Claude. The maintainer pushes (`git push`, plus `git push origin
 dataset-v0.1` for the tag) and shares the CI result.
 
@@ -191,7 +192,8 @@ v0.1.
 5. **Limitations:** adversarial pairs, not real traffic; one auditor; AI-written freeform pairs; a
    tiny freeform sample (17 reuse / 24 reject on test).
 6. **v0.2 goals:** improve true hits on paraphrases without increasing false hits; a fresh test
-   split; an independent second auditor; human-written pairs.
+   split; an independent second auditor; human-written pairs; **real-traffic replay with judged
+   hits** (crowded-cache mode still uses adversarial pairs, and M6 reports no dollar estimate).
 
 All 54 runs were clean (0 errors, 0 repeat disagreements, no aborted runs). Run log in DECISIONS.md
 (2026-11-30).
