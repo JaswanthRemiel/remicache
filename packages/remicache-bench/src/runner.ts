@@ -20,6 +20,13 @@ export interface PairOutcome {
   latency_samples_ms: { a: number[]; b: number[] };
   /** The hit decision of every repeat that ran, in order (a disagreement is also an error). */
   hit_repeats?: boolean[];
+  /**
+   * Crowded-cache mode: which entry answered B. 'own' = its pair's A; 'equivalent' = another
+   * entry whose request is B itself or a labelled reuse pair for B (a right answer); 'other' = any
+   * other cached entry (another A, a distractor or an earlier B): a wrong answer whatever the label.
+   */
+  hit_entry?: 'own' | 'equivalent' | 'other';
+  hit_entry_repeats?: ('own' | 'equivalent' | 'other' | 'miss')[];
   error?: string;
 }
 

@@ -11,13 +11,17 @@ export interface Rate {
 
 export interface GroupMetrics {
   n: number;
-  true_hit_rate: Rate; // hits among reuse pairs
-  false_hit_rate: Rate; // hits among reject pairs
+  true_hit_rate: Rate; // right answers from cache among reuse pairs
+  false_hit_rate: Rate; // wrong answers from cache among reject pairs
 }
 
 export interface Metrics extends GroupMetrics {
   errors: number;
-  precision: Rate; // reuse pairs among all hits
+  /** Crowded-cache mode only: B answered from a cached entry other than its own A (any label). */
+  wrong_entry_hit_rate?: Rate;
+  /** Crowded-cache mode only: B requests answered from cache (any entry), so no upstream call. */
+  upstream_calls_avoided?: Rate;
+  precision: Rate; // right answers among all hits
   by_category: Record<string, GroupMetrics>;
   by_origin: Record<string, GroupMetrics>;
   latency_ms: {
@@ -62,18 +66,26 @@ export function bootstrapRate<T>(
   return { k, n, rate: k / n, ci: [percentile(stats, 0.025), percentile(stats, 0.975)] };
 }
 
+/**
+ * A right answer from cache: for a reuse pair, its own A's answer or an equivalent entry's; for a
+ * reject pair, only an equivalent entry's (crowded-cache mode). In isolated mode every reuse hit
+ * is right and every reject hit is wrong.
+ */
+const rightHit = (o: PairOutcome) =>
+  o.hit && (o.hit_entry === 'equivalent' || (o.label === 'reuse' && o.hit_entry !== 'other'));
+
 function groupMetrics(items: PairOutcome[], seed: number, iterations: number): GroupMetrics {
   return {
     n: items.length,
     true_hit_rate: bootstrapRate(
       items.filter((o) => o.label === 'reuse'),
-      (o) => o.hit,
+      rightHit,
       seed,
       iterations,
     ),
     false_hit_rate: bootstrapRate(
       items.filter((o) => o.label === 'reject'),
-      (o) => o.hit,
+      (o) => o.hit && !rightHit(o),
       seed + 1,
       iterations,
     ),
@@ -133,10 +145,21 @@ export function computeMetrics(
     errors: outcomes.length - ok.length,
     precision: bootstrapRate(
       ok.filter((o) => o.hit),
-      (o) => o.label === 'reuse',
+      rightHit,
       seed + 2,
       iterations,
     ),
+    ...(ok.some((o) => o.hit_entry_repeats)
+      ? {
+          wrong_entry_hit_rate: bootstrapRate(
+            ok,
+            (o) => o.hit_entry === 'other',
+            seed + 3,
+            iterations,
+          ),
+          upstream_calls_avoided: bootstrapRate(ok, (o) => o.hit, seed + 4, iterations),
+        }
+      : {}),
     by_category: groupBy(ok, (o) => o.category, seed + 1000, iterations),
     by_origin: groupBy(ok, (o) => o.origin, seed + 2000, iterations),
     latency_ms: { a: lat((o) => o.latency_samples_ms.a), b: lat((o) => o.latency_samples_ms.b) },

@@ -23,11 +23,17 @@ export function createReferenceCache(opts: {
   upstreamUrl: string;
   /** Wraps the cache with a remicache checker. `name` labels the variant (e.g. an ablation). */
   checker?: { checker: Checker; name: string; config: Record<string, unknown> };
+  /**
+   * With a checker: how many of the nearest entries at or above the threshold to check, nearest
+   * first, until one is reused (default 1: only the nearest). Crowded-cache extra (M6).
+   */
+  candidates?: number;
 }): SystemUnderTest {
+  const k = opts.candidates ?? 1;
   let entries: { vec: Float32Array; req: RequestShape; content: string }[] = [];
   const name = opts.checker?.name ?? 'reference';
   return {
-    label: `${name}-t${opts.threshold.toFixed(2)}`,
+    label: `${name}${k > 1 ? `-top${String(k)}` : ''}-t${opts.threshold.toFixed(2)}`,
     name,
     config: {
       threshold: opts.threshold,
@@ -35,6 +41,7 @@ export function createReferenceCache(opts: {
       similarity: 'cosine',
       embedding: opts.embedder.info,
       ...(opts.checker ? { checker: opts.checker.config } : {}),
+      ...(k > 1 ? { candidates: k } : {}),
     },
     reset() {
       entries = [];
@@ -43,31 +50,33 @@ export function createReferenceCache(opts: {
     async send(req, { stream }) {
       const [vec] = await opts.embedder.embed([lastUserText(req)]);
       if (!vec) throw new Error('embedder returned no vector');
-      let best: { sim: number; req: RequestShape; content: string } | undefined;
-      for (const e of entries) {
-        const sim = cosine(vec, e.vec);
-        if (!best || sim > best.sim) best = { sim, req: e.req, content: e.content };
-      }
+      const ranked = entries
+        .map((e) => ({ sim: cosine(vec, e.vec), req: e.req, content: e.content }))
+        .sort((x, y) => y.sim - x.sim);
+      const best = ranked[0];
       let checker: CheckerDebug | undefined;
-      if (best && best.sim >= opts.threshold) {
-        // Only the nearest candidate is checked (see DECISIONS.md, M4 plan).
-        if (!opts.checker)
-          return { content: best.content, debug: { similarity: best.sim, cacheHit: true } };
-        const d = await opts.checker.checker.check({
+      if (best && best.sim >= opts.threshold && !opts.checker)
+        return { content: best.content, debug: { similarity: best.sim, cacheHit: true } };
+      // Only the nearest candidate is checked by default (see DECISIONS.md, M4 plan).
+      const c = opts.checker;
+      for (const cand of c ? ranked.slice(0, k) : []) {
+        if (!c || cand.sim < opts.threshold) break;
+        const d = await c.checker.check({
           incoming: req,
-          cached: best.req,
-          similarity: best.sim,
+          cached: cand.req,
+          similarity: cand.sim,
         });
+        // Reports the decision on the reused candidate, else the last one checked.
         checker = {
           verdict: d.verdict,
           stage: d.stage,
           reasons: d.reasons.map((r) => `${r.code}: ${r.detail}`),
-          latencyMs: d.latencyMs,
+          latencyMs: (checker?.latencyMs ?? 0) + d.latencyMs,
         };
         if (d.verdict === 'reuse')
           return {
-            content: best.content,
-            debug: { similarity: best.sim, cacheHit: true, checker },
+            content: cand.content,
+            debug: { similarity: cand.sim, cacheHit: true, checker },
           };
       }
       const content = await chatCompletion(opts.upstreamUrl, toChatBody(req, stream));

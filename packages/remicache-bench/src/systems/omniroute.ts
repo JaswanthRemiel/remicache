@@ -17,6 +17,8 @@ export async function startOmniroute(
   upstreamUrl: string,
   embeddingsUrl: string,
   externalDir: string,
+  /** false: turn off the auto-enabled provider rate limiter (crowded-cache mode only). */
+  rateLimiter = true,
 ): Promise<{ system: (threshold: number | null) => SystemUnderTest; stop: () => Promise<void> }> {
   const port = await freePort();
   const dataDir = mkdtempSync(join(tmpdir(), 'omniroute-bench-'));
@@ -72,6 +74,11 @@ export async function startOmniroute(
       name: `${PREFIX}-connection`,
     })) as { connection: { id: string } };
     await api('PATCH', '/api/providers', { ids: [conn.connection.id], isActive: true });
+    if (!rateLimiter) {
+      // The limiter (60 requests/min, 350 ms apart) is auto-enabled for API-key providers; it
+      // delays upstream-bound requests only and doesn't change hit decisions (DECISIONS.md).
+      await api('PATCH', '/api/resilience', { requestQueue: { autoEnableApiKeyProviders: false } });
+    }
   } catch (err) {
     await stop();
     throw err;
@@ -108,6 +115,7 @@ export async function startOmniroute(
                   'bench MiniLM endpoint (Xenova/all-MiniLM-L6-v2), not an OmniRoute default',
               }),
           settle_ms_between_a_and_b: SETTLE_MS,
+          rate_limiter: rateLimiter ? 'on (default)' : 'off (crowded-cache mode)',
           isolation:
             'DELETE /api/cache (exact-match cache) + unique x-omniroute-cache-key per pair (vector cache)',
         },

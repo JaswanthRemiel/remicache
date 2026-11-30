@@ -3,18 +3,30 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { LoadedSplit } from './dataset/load.js';
 import type { Metrics } from './metrics.js';
+import type { CrowdedComposition, PreloadStats } from './crowded.js';
 import type { PairOutcome } from './runner.js';
 
 export const RESULT_SCHEMA = 'remicache-bench/result@2';
+
+export interface Protocol {
+  warmup_pairs: number;
+  repeats: number;
+  /** Crowded-cache mode: what was preloaded, from which files, and how each preload went. */
+  crowded?: {
+    composition: CrowdedComposition;
+    sources: Record<string, { file: string; sha256: string }>;
+    preload: PreloadStats[];
+  };
+}
 
 export interface ResultFile {
   schema: typeof RESULT_SCHEMA;
   run_id: string;
   created_at: string;
   system: { name: string; label: string; config: Record<string, unknown> };
-  mode: 'isolated';
+  mode: 'isolated' | 'crowded';
   stream: boolean;
-  protocol: { warmup_pairs: number; repeats: number };
+  protocol: Protocol;
   dataset: {
     version: string;
     split: 'dev' | 'test';
@@ -73,8 +85,9 @@ function captureEnvironment(): ResultFile['environment'] {
 
 export function buildResult(args: {
   system: { name: string; label: string; config: Record<string, unknown> };
+  mode?: ResultFile['mode'];
   stream: boolean;
-  protocol: { warmup_pairs: number; repeats: number };
+  protocol: Protocol;
   data: LoadedSplit;
   pairsRun: number;
   subset: string;
@@ -86,10 +99,10 @@ export function buildResult(args: {
   const stamp = created.replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
   return {
     schema: RESULT_SCHEMA,
-    run_id: `${stamp}-${args.system.label}-${args.data.split}`,
+    run_id: `${stamp}-${args.system.label}${args.mode === 'crowded' ? '-crowded' : ''}-${args.data.split}`,
     created_at: created,
     system: args.system,
-    mode: 'isolated',
+    mode: args.mode ?? 'isolated',
     stream: args.stream,
     protocol: args.protocol,
     dataset: {

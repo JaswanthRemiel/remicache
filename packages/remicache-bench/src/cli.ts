@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { createHash } from 'node:crypto';
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -32,9 +33,17 @@ import { loadSplit } from './dataset/load.js';
 import { createTransformersEmbedder } from './embedder.js';
 import { computeMetrics } from './metrics.js';
 import { startMockUpstream } from './mock-upstream.js';
-import { categoryBarsSvg, curveSvg, isAblation, latestRuns, renderMarkdown } from './report.js';
-import { buildResult, environment, readResults, writeResult } from './results.js';
-import { runIsolated } from './runner.js';
+import {
+  candidatesOf,
+  categoryBarsSvg,
+  curveSvg,
+  isAblation,
+  latestRuns,
+  renderMarkdown,
+} from './report.js';
+import { composeCache, readDistractors, runCrowded } from './crowded.js';
+import { buildResult, environment, type Protocol, readResults, writeResult } from './results.js';
+import { type PairOutcome, runIsolated } from './runner.js';
 import { startEmbeddingServer } from './embedding-server.js';
 import { startGptcache } from './systems/gptcache.js';
 import { startLitellm } from './systems/litellm.js';
@@ -58,7 +67,13 @@ Commands:
     --adapters DIR          Python adapter dir with venvs (default adapters)
     --external DIR          separately installed apps, e.g. external/omniroute (default external)
     --qdrant URL            Qdrant for LiteLLM's semantic cache (default http://127.0.0.1:6333)
-    --mode isolated         (only isolated so far)
+    --mode isolated|crowded isolated: one pair per empty cache (default). crowded: crowded-cache mode,
+                            one cache preloaded with every A side plus distractors, then every B
+    --cache-size N          crowded: total preloaded entries (default 5000)
+    --hard DIR              crowded: hard distractors (default datasets/crowded/v0.1)
+    --easy FILE             crowded: easy distractors, built locally by dataset:crowded easy
+                            (default datasets/raw/downloads/crowded/easy.jsonl)
+    --candidates N          reference+remicache: check up to N nearest entries (default 1)
     --stream                send streaming requests
     --limit N               run an evenly spaced subset of N pairs (smoke tests)
     --dataset DIR           built dataset dir (default datasets/build/v0.1)
@@ -67,7 +82,9 @@ Commands:
     --warmup N              pairs run and discarded before timing, per system (default 20)
     --repeats N             timed passes over all pairs, for stable latency percentiles (default 3)
   report         Write a Markdown report and SVG charts from result files
-    --in DIR                (default results)  --out FILE (default results/report.md)
+    --in DIR                (default results)  --out FILE (default results/report.md,
+                            or results/report-crowded.md with --mode crowded)
+    --mode isolated|crowded which runs to report (default isolated)
     --split dev|test        only runs on this split (default dev)
     --focus LABEL           run used for the per-category chart (default the 0.85 run, else the first)
   verifier-scores  Score dev pairs with candidate verifier models (M5 model comparison)
@@ -84,6 +101,9 @@ Commands:
 // Default threshold sweeps. GPTCache's scale is its own (hit when cosine >= 2t - 1), so its sweep
 // differs; systems are compared at operating points, not at equal thresholds.
 // null = the system's shipped default config (no semantic threshold to sweep).
+/** Seeds the crowded-cache preload order and the B order. */
+const CROWDED_SEED = 20261201;
+
 const DEFAULT_SWEEPS: Record<string, (number | null)[]> = {
   reference: [0.7, 0.75, 0.8, 0.85, 0.9, 0.95],
   'reference+remicache': [0.7, 0.75, 0.8, 0.85, 0.9, 0.95],
@@ -106,6 +126,8 @@ async function startSystem(
     preset?: string;
     'verifier-mode'?: string;
     bands?: string;
+    mode: string;
+    candidates?: string;
   },
 ): Promise<{ system: (threshold: number | null) => SystemUnderTest; stop: () => Promise<void> }> {
   const needsThreshold = (f: (t: number) => SystemUnderTest) => (t: number | null) => {
@@ -140,7 +162,13 @@ async function startSystem(
     const embedder = await createTransformersEmbedder({ cacheDir: resolve(values['model-cache']) });
     const emb = await startEmbeddingServer(embedder);
     try {
-      const o = await startOmniroute(upstreamUrl, emb.url, resolve(values.external));
+      // Rate limiter off in crowded-cache mode only: it delays upstream calls, not hit decisions.
+      const o = await startOmniroute(
+        upstreamUrl,
+        emb.url,
+        resolve(values.external),
+        values.mode !== 'crowded',
+      );
       return {
         system: o.system,
         stop: async () => {
@@ -168,9 +196,18 @@ async function startSystem(
     await verifier.score('warm-up', 'warm-up'); // keep model load out of the latency numbers
   }
   const checker = name === 'reference+remicache' ? checkerVariant(values, verifier) : undefined;
+  const candidates = Number(values.candidates ?? 1);
+  if (!(Number.isInteger(candidates) && candidates >= 1))
+    throw new Error('--candidates must be a positive integer');
   return {
     system: needsThreshold((threshold) =>
-      createReferenceCache({ threshold, embedder, upstreamUrl, ...(checker ? { checker } : {}) }),
+      createReferenceCache({
+        threshold,
+        embedder,
+        upstreamUrl,
+        ...(checker ? { checker } : {}),
+        ...(candidates > 1 ? { candidates } : {}),
+      }),
     ),
     stop: () => Promise.resolve(),
   };
@@ -277,6 +314,10 @@ async function run(argv: string[]): Promise<void> {
       'verifier-mode': { type: 'string' },
       bands: { type: 'string' },
       mode: { type: 'string', default: 'isolated' },
+      'cache-size': { type: 'string', default: '5000' },
+      hard: { type: 'string', default: 'datasets/crowded/v0.1' },
+      easy: { type: 'string', default: 'datasets/raw/downloads/crowded/easy.jsonl' },
+      candidates: { type: 'string' },
       stream: { type: 'boolean', default: false },
       limit: { type: 'string' },
       dataset: { type: 'string', default: 'datasets/build/v0.1' },
@@ -295,7 +336,9 @@ async function run(argv: string[]): Promise<void> {
     throw new Error(
       'The test split is for the final evaluation only. Pass --final, and log the run in docs/DECISIONS.md.',
     );
-  if (values.mode !== 'isolated') throw new Error('only --mode isolated is implemented');
+  if (values.mode !== 'isolated' && values.mode !== 'crowded')
+    throw new Error('--mode must be isolated or crowded');
+  const crowdedMode = values.mode === 'crowded';
   const systems = values.systems.split(',').map((s) => s.trim());
   for (const s of systems)
     if (!(s in DEFAULT_SWEEPS))
@@ -305,12 +348,23 @@ async function run(argv: string[]): Promise<void> {
   const override = values.thresholds?.split(',').map(Number);
   if (override?.some((t) => !(t >= 0 && t <= 1)))
     throw new Error('--thresholds must be numbers in [0, 1]');
-  for (const flag of ['checker-disable', 'verifier', 'preset', 'verifier-mode', 'bands'] as const)
+  for (const flag of [
+    'checker-disable',
+    'verifier',
+    'preset',
+    'verifier-mode',
+    'bands',
+    'candidates',
+  ] as const)
     if (values[flag] !== undefined && !systems.includes('reference+remicache'))
       throw new Error(`--${flag} only applies to --systems reference+remicache`);
 
   environment(); // record git state before writing any results
-  const protocol = { warmup_pairs: Number(values.warmup), repeats: Number(values.repeats) };
+  // Crowded-cache mode has no warmup: the preload warms every system up.
+  const protocol: Protocol = {
+    warmup_pairs: crowdedMode ? 0 : Number(values.warmup),
+    repeats: Number(values.repeats),
+  };
   if (!(protocol.warmup_pairs >= 0) || !(protocol.repeats >= 1))
     throw new Error('--warmup must be >= 0 and --repeats >= 1');
   const data = loadSplit(resolve(values.dataset), split);
@@ -327,6 +381,35 @@ async function run(argv: string[]): Promise<void> {
     subset = `every ${step.toFixed(2)}th pair (${String(pairs.length)})`;
   }
 
+  let cache: ReturnType<typeof composeCache> | undefined;
+  let sources: Record<string, { file: string; sha256: string }> = {};
+  if (crowdedMode) {
+    if (values.limit !== undefined) throw new Error('--limit is not supported with --mode crowded');
+    const other = loadSplit(resolve(values.dataset), split === 'dev' ? 'test' : 'dev');
+    const hardFile = resolve(values.hard, `hard-${split}.jsonl`);
+    const easyFile = resolve(values.easy);
+    const sha = (f: string) => createHash('sha256').update(readFileSync(f)).digest('hex');
+    sources = {
+      hard: { file: relative(process.cwd(), hardFile), sha256: sha(hardFile) },
+      in_domain: {
+        file: `${other.split}.jsonl (pair sides of the other split)`,
+        sha256: other.fileSha256,
+      },
+      easy: { file: relative(process.cwd(), easyFile), sha256: sha(easyFile) },
+    };
+    cache = composeCache(
+      pairs,
+      {
+        hard: readDistractors(hardFile),
+        inDomain: other.pairs.flatMap((p) => [p.a, p.b]),
+        easy: readDistractors(easyFile),
+      },
+      Number(values['cache-size']),
+      CROWDED_SEED,
+    );
+    console.log(`Crowded cache: ${JSON.stringify(cache.composition.counts)}`);
+  }
+
   const upstream = await startMockUpstream();
   try {
     for (const name of systems) {
@@ -335,22 +418,40 @@ async function run(argv: string[]): Promise<void> {
         for (const threshold of override ?? DEFAULT_SWEEPS[name] ?? []) {
           const system = started.system(threshold);
           const t0 = Date.now();
-          const outcomes = await runIsolated(system, pairs, {
-            stream: values.stream,
-            warmup: protocol.warmup_pairs,
-            repeats: protocol.repeats,
-            onProgress: (d) => {
-              if (d % 100 === 0)
-                process.stdout.write(
-                  `  ${system.label}: ${String(d)}/${String(pairs.length * protocol.repeats)}\r`,
-                );
-            },
-          });
+          let outcomes: PairOutcome[];
+          let runProtocol = protocol;
+          if (cache) {
+            const r = await runCrowded(system, pairs, cache.entries, {
+              stream: values.stream,
+              repeats: protocol.repeats,
+              seed: CROWDED_SEED,
+              onProgress: (m) => {
+                process.stdout.write(`  ${system.label}: ${m}            \r`);
+              },
+            });
+            outcomes = r.outcomes;
+            runProtocol = {
+              ...protocol,
+              crowded: { composition: cache.composition, sources, preload: r.preload },
+            };
+          } else
+            outcomes = await runIsolated(system, pairs, {
+              stream: values.stream,
+              warmup: protocol.warmup_pairs,
+              repeats: protocol.repeats,
+              onProgress: (d) => {
+                if (d % 100 === 0)
+                  process.stdout.write(
+                    `  ${system.label}: ${String(d)}/${String(pairs.length * protocol.repeats)}\r`,
+                  );
+              },
+            });
           const metrics = computeMetrics(outcomes);
           const result = buildResult({
             system: { name: system.name, label: system.label, config: system.config },
+            mode: crowdedMode ? 'crowded' : 'isolated',
             stream: values.stream,
-            protocol,
+            protocol: runProtocol,
             data,
             pairsRun: pairs.length,
             subset,
@@ -359,8 +460,11 @@ async function run(argv: string[]): Promise<void> {
           });
           const file = writeResult(resolve(values.out), result);
           const f = (r: number | null) => (r === null ? '–' : `${(100 * r).toFixed(1)}%`);
+          const crowdedInfo = runProtocol.crowded
+            ? `wrong entry ${f(metrics.wrong_entry_hit_rate?.rate ?? null)}, preload ${runProtocol.crowded.preload.map((p) => `${String(p.seconds)}s`).join('/')}, `
+            : '';
           console.log(
-            `${system.label}: true hit ${f(metrics.true_hit_rate.rate)}, false hit ${f(metrics.false_hit_rate.rate)}, ` +
+            `${system.label}: true hit ${f(metrics.true_hit_rate.rate)}, false hit ${f(metrics.false_hit_rate.rate)}, ${crowdedInfo}` +
               `errors ${String(metrics.errors)}, ${String(Math.round((Date.now() - t0) / 1000))}s -> ${relative(process.cwd(), file)}`,
           );
         }
@@ -378,14 +482,21 @@ function report(argv: string[]): void {
     args: argv,
     options: {
       in: { type: 'string', default: 'results' },
-      out: { type: 'string', default: 'results/report.md' },
+      out: { type: 'string' },
       split: { type: 'string', default: 'dev' },
+      mode: { type: 'string', default: 'isolated' },
       focus: { type: 'string' },
     },
   });
+  const mode = values.mode;
+  if (mode !== 'isolated' && mode !== 'crowded')
+    throw new Error('--mode must be isolated or crowded');
+  const suffix = mode === 'crowded' ? '-crowded' : '';
   // On test, every result file is reported (a rerun never hides an earlier test run); on dev,
   // the latest run per configuration.
-  const all = readResults(resolve(values.in)).filter((r) => r.dataset.split === values.split);
+  const all = readResults(resolve(values.in)).filter(
+    (r) => r.dataset.split === values.split && r.mode === mode,
+  );
   const runs =
     values.split === 'test'
       ? [...all].sort((a, b) =>
@@ -399,12 +510,18 @@ function report(argv: string[]): void {
         )
       : latestRuns(all);
   if (runs.length === 0) throw new Error(`no ${values.split} results in ${values.in}`);
-  const outFile = resolve(values.out);
+  const outFile = resolve(values.out ?? `results/report${suffix}.md`);
   const chartDir = join(outFile, '..', 'charts');
   mkdirSync(chartDir, { recursive: true });
-  const curve = join(chartDir, `threshold-curve-${values.split}.svg`);
-  const mainRuns = runs.filter((r) => !isAblation(r));
-  writeFileSync(curve, curveSvg(mainRuns, `Threshold sweeps, ${values.split} split`));
+  const curve = join(chartDir, `threshold-curve-${values.split}${suffix}.svg`);
+  const mainRuns = runs.filter((r) => !isAblation(r) && candidatesOf(r) === undefined);
+  writeFileSync(
+    curve,
+    curveSvg(
+      mainRuns,
+      `Threshold sweeps, ${values.split} split${mode === 'crowded' ? ', crowded cache' : ''}`,
+    ),
+  );
   const focus =
     mainRuns.find((r) => r.system.label === values.focus) ??
     mainRuns.find((r) => r.system.label.endsWith('t0.85')) ??
@@ -413,7 +530,7 @@ function report(argv: string[]): void {
     curve: relative(join(outFile, '..'), curve),
   };
   if (focus) {
-    const bars = join(chartDir, `false-hits-by-category-${values.split}.svg`);
+    const bars = join(chartDir, `false-hits-by-category-${values.split}${suffix}.svg`);
     writeFileSync(
       bars,
       categoryBarsSvg(focus, `False hit rate by category: ${focus.system.label}, ${values.split}`),
