@@ -72,6 +72,23 @@ The fp32 exports of the distilroberta and DeBERTa models (284–329 MB) and thei
 the comparison: about 427 MB (all candidate files, both architectures, for the ARM-vs-AVX2 score
 check).
 
+## M6 crowded-cache distractors (checked 2026-12-01, before downloading)
+
+Crowded-cache mode preloads distractor prompts next to the A sides. Hard distractors are rendered
+from this dataset's own seed templates (`datasets/crowded/v0.1/`, CC-BY-4.0 like the dataset).
+The easy distractors come from the two corpora below. **Neither corpus, nor anything derived from
+it, is committed.** `node datasets/dist/crowded.js easy` downloads the pinned files into
+`datasets/raw/downloads/crowded/` (gitignored), checks their sha256 and builds
+`easy.jsonl` there.
+
+| Source                                                       | License                        | Verified?                                                  | Committed?                                                                                                                 | Pinned file                                                                    | Notes                                                                                                                                                                                                                                                                                                                     |
+| ------------------------------------------------------------ | ------------------------------ | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dolly 15k (`databricks/databricks-dolly-15k`)                | **CC BY-SA 3.0** (share-alike) | Yes, dataset card and `license` tag at revision `bdd27f4`  | **No**: share-alike conflicts with this dataset's CC-BY-4.0, so the distractors are rebuilt locally from a pinned download | `databricks-dolly-15k.jsonl`, sha256 `2df90833…f794ec` (13 MB)                 | Prompts written by Databricks employees. Some categories carry Wikipedia passages (`context`, also CC BY-SA 3.0); only rows with an empty `context` are used, in categories open_qa, general_qa, brainstorming, creative_writing and classification. The card reports no private personal data to its authors' knowledge. |
+| OpenAssistant Conversations, oasst1 (`OpenAssistant/oasst1`) | Apache-2.0                     | Yes, `LICENSE` file and dataset card at revision `fdf72ae` | **No**: permissive, but handled like Dolly for one simple rule (no third-party prompts in the repo)                        | `2023-04-12_oasst_prompts.messages.jsonl.gz`, sha256 `621ccd86…2076ed` (13 MB) | Prompts written by about 13,500 crowd-sourced volunteers (data up to 2023-04-12), with per-message quality and safety labels. Only English conversation-opening prompts that passed review and have zero `spam`, `pii`, `not_appropriate`, `hate_speech` and `sexual_content` label values are used.                      |
+
+Both are filtered to 15–400 characters and deduplicated (case- and whitespace-insensitive), and
+any prompt whose text equals a pair side of either split is dropped.
+
 ## Systems under test
 
 | Tool                                      | License                                              | Verified?                       | Version candidate (to pin in M3)                       | Notes                                                                                                                                                                                                                                             |
