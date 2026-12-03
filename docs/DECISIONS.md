@@ -444,3 +444,34 @@ Written and committed before any test result exists. `test.jsonl` has not been o
 ## 2026-12-01 (M5 final results accepted)
 
 The maintainer accepted the final test results as they are: nothing in the checker, the thresholds or the dataset changes for v0.1. The write-up was added to `results/report-test.md` (hand-written sections above the unchanged generated report) and to STATUS.md. It covers the headline; one-sided 95% Clopper-Pearson upper bounds for every 0% false hit result; an equal-true-hit comparison labelled exploratory; the aggregate dev → test gap; limitations; and v0.2 goals. Test results were viewed again for it, in aggregate only, with no individual pair opened. Prettier had not changed the generated report: it matches a fresh generation byte for byte.
+
+## 2026-12-03 (M6: crowded-cache mode, implementation and sizing)
+
+Plan approved 2026-12-01 with changes:
+
+- "Realistic mode" is renamed **crowded-cache mode** everywhere (`--mode crowded`, report, docs). Older entries above keep the old name as written.
+- **No dollar cost estimate.** The report gives "upstream calls avoided" with the adversarial-pairs caveat. Real-traffic replay with judged hits is a v0.2 goal (STATUS.md).
+- **Licences:** Dolly 15k is CC BY-SA 3.0, which conflicts with the dataset's CC-BY-4.0, so nothing derived from it is committed. A pinned download and build script (`node datasets/dist/crowded.js easy`) rebuilds the easy distractors locally. oasst1 (Apache-2.0) is permissive but handled the same way. Both are recorded in `datasets/LICENSES.md`.
+- OmniRoute's rate limiter is **off in crowded-cache mode only**, via `requestQueue.autoEnableApiKeyProviders: false`. The probe for this: 130 sequential misses took 123.5 s with the limiter on (p50 350 ms, one 39.5 s stall) and 1.0 s with it off. OmniRoute's miss latency is not compared in this mode.
+- **Top-3 candidates:** a labelled extra for `balanced` only. Nearest-only stays the primary result.
+- **Split:** develop on dev, then one pre-registered final run on test with the frozen v0.1 system.
+
+Deviations found while building, decided by Claude:
+
+- **Hard distractors are few:** 48 for dev and 55 for test, not about 1,000. Most seed templates have one slot, and their one-slot changes are already pair sides. To keep in-domain competition, a third kind was added: **in-domain distractors**, the pair sides of the other split (426 unique texts for dev). They match the dataset's domains and style, and the near-duplicate split rule keeps them below 0.9 similarity to this split. These are our own data, and no labels or outcomes of the other split are used. On dev runs this sends test request texts to the systems as cache entries; nothing is tuned in M6.
+- **"Equivalent" hits:** the same request can be the A side of one pair and the B side of another (a seed's base text). A B answered from an entry whose request is B itself, or from an entry the dataset labels `reuse` for B, got a right answer. It is classified `equivalent` and counted as right. Without this class, the first reference probe miscounted 68 right answers as wrong-entry hits.
+- **Absorbed preload entries:** a preload request the cache already answers from an earlier entry adds no entry of its own. Counts are recorded per run. This is real cache behaviour and is the same procedure for every system.
+- **Settle:** LiteLLM and OmniRoute get their 300 ms untimed settle after every preload and B request, as in isolated mode. Otherwise asynchronous cache writes would make preloads nondeterministic.
+
+**Measured preload speed** (dev, 5,000 entries: 230 A sides, 48 hard, 426 in-domain, 4,296 easy; 1 repeat; this Mac: Apple M5, 10 cores, 16 GB, Node v24.20.0). These sizing runs are in `.cache/crowded-speed/` and are not results:
+
+| system                             | preload | per entry | whole run | absorbed (A sides) |
+| ---------------------------------- | ------: | --------: | --------: | -----------------: |
+| reference+remicache `balanced`, t0 |    33 s |      7 ms |      36 s |           190 (47) |
+| GPTCache, 0.80                     |   967 s |    0.19 s |   1,027 s |           717 (93) |
+| OmniRoute, 0.80                    | 1,641 s |    0.33 s |   1,739 s |            109 (7) |
+| LiteLLM, 0.80                      | 1,687 s |    0.34 s |   1,785 s |          649 (107) |
+
+The first LiteLLM sizing attempt (2026-11-30) died without output while Qdrant went down. It was rerun on 2026-12-03 after the maintainer restarted Qdrant.
+
+**Final size: 2,000 entries, 3 repeats.** The pre-registered set has 10 external configurations (GPTCache 3, LiteLLM 3, OmniRoute 4), costing about 2.9 s per entry per repeat in total plus about 15 minutes of B sides per repeat. With 3 repeats (the same determinism check as before), about 6 hours allows about 2,000 entries: an estimated 5.8 hours. 5,000 entries would fit only with 1 repeat, which drops the repeat-disagreement check. The minimum size is about 700 (dev) to 760 (test) for A sides plus hard and in-domain distractors, so 2,000 leaves room for about 1,200–1,300 easy distractors.

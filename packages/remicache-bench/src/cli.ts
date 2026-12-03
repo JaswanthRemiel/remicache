@@ -58,7 +58,8 @@ Commands:
     --split dev|test        (default dev; test also needs --final)
     --final                 confirm a final evaluation run on test (log it in docs/DECISIONS.md)
     --systems reference,reference+remicache,gptcache,litellm,omniroute   comma-separated (default reference)
-    --thresholds 0.85,...   override every system's default threshold sweep (0 = every nearest entry is a candidate)
+    --thresholds 0.85,...   override every system's default threshold sweep (0 = every nearest entry is a candidate;
+                            "default" = the shipped config, e.g. OmniRoute with its vector cache off)
     --verifier MODEL        reference+remicache with a verifier (a model key, or "default")
     --preset P              strict | balanced | lenient (default balanced, with --verifier)
     --verifier-mode M       gray | all (overrides the preset)
@@ -345,8 +346,11 @@ async function run(argv: string[]): Promise<void> {
       throw new Error(
         `unknown system "${s}" (available: ${Object.keys(DEFAULT_SWEEPS).join(', ')})`,
       );
-  const override = values.thresholds?.split(',').map(Number);
-  if (override?.some((t) => !(t >= 0 && t <= 1)))
+  // "default" = the system's shipped config (OmniRoute: vector cache off).
+  const override = values.thresholds
+    ?.split(',')
+    .map((t) => (t.trim() === 'default' ? null : Number(t)));
+  if (override?.some((t) => t !== null && !(t >= 0 && t <= 1)))
     throw new Error('--thresholds must be numbers in [0, 1]');
   for (const flag of [
     'checker-disable',
