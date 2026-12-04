@@ -168,7 +168,16 @@ export function renderMarkdown(
 
   const names = [...new Set(runs.map((r) => r.system.name))].sort();
   lines.push('## Systems', '');
-  for (const n of names) lines.push(`- **${n}**: ${SYSTEM_NOTES[n] ?? 'no notes'}`);
+  for (const n of names) {
+    let note = SYSTEM_NOTES[n] ?? 'no notes';
+    // The isolated-mode limiter sentence is wrong here: crowded-cache mode turns the limiter off.
+    if (crowded && n === 'omniroute')
+      note = note.replace(
+        / Its default provider rate limiter.*$/s,
+        ' Its default provider rate limiter is off in this mode (see above). Each run uses one cache key per repeat, so all entries of a repeat share one vector cache.',
+      );
+    lines.push(`- **${n}**: ${note}`);
+  }
   lines.push('');
 
   lines.push('## Summary', '');

@@ -1,6 +1,6 @@
 # Project status and handoff
 
-Last updated: 2026-12-01 (M5 final test run done). A fresh session should be able to continue from this file alone, using
+Last updated: 2026-12-05 (M6 dev runs done, final run pre-registered). A fresh session should be able to continue from this file alone, using
 the pointers below for detail.
 
 ## Where things stand
@@ -9,9 +9,7 @@ the pointers below for detail.
   baselines, rerun on the frozen dataset), M4 (checker v0.1, approved), M5 (verifier package, model choice, presets, **final test run 2026-11-30, all 54 runs clean;
   report `results/report-test.md`, summary in DECISIONS.md**), awaiting the maintainer's review. Dataset **v0.1
   is frozen** (git tag `dataset-v0.1`).
-- **In progress:** M6 (crowded-cache mode, renamed from "realistic mode"): dev runs and a
-  pre-registration, then the maintainer's approval before the single test run. v0.1 test results
-  are final: nothing is tuned in response to them.
+- **In progress:** M6 (crowded-cache mode, renamed from "realistic mode"). The dev runs are done: 19 runs with 0 errors and 0 repeat disagreements (`results/report-crowded.md`). The single test run is **pre-registered** (DECISIONS.md, 2026-12-05) and waits for the maintainer's approval. It runs with `.cache/m6-final.sh`, takes about 5.8 h, and needs Qdrant up. v0.1 test results are final: nothing is tuned in response to them.
 - Nothing is pushed by Claude. The maintainer pushes (`git push`, plus `git push origin
 dataset-v0.1` for the tag) and shares the CI result.
 

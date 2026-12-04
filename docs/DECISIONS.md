@@ -475,3 +475,38 @@ Deviations found while building, decided by Claude:
 The first LiteLLM sizing attempt (2026-11-30) died without output while Qdrant went down. It was rerun on 2026-12-03 after the maintainer restarted Qdrant.
 
 **Final size: 2,000 entries, 3 repeats.** The pre-registered set has 10 external configurations (GPTCache 3, LiteLLM 3, OmniRoute 4), costing about 2.9 s per entry per repeat in total plus about 15 minutes of B sides per repeat. With 3 repeats (the same determinism check as before), about 6 hours allows about 2,000 entries: an estimated 5.8 hours. 5,000 entries would fit only with 1 repeat, which drops the repeat-disagreement check. The minimum size is about 700 (dev) to 760 (test) for A sides plus hard and in-domain distractors, so 2,000 leaves room for about 1,200–1,300 easy distractors.
+
+## 2026-12-05 (M6 crowded-cache dev runs done)
+
+- **Dev run:** `.cache/m6-dev.sh`, 2,000 entries, 3 repeats, seed 20261201, started 2026-12-03T15:38Z from df9fb81. 19 result files (17 primary configurations plus the 2 top-3 extras), each with `git_dirty: false`, **0 errors and 0 repeat disagreements**. Report: `results/report-crowded.md`.
+- **LiteLLM aborted once:** the runner died silently about 2026-12-03T19:27Z, right after OmniRoute finished, because Docker (and with it Qdrant) had stopped. It wrote no LiteLLM result file, so nothing was discarded. After the maintainer restarted Docker, LiteLLM alone was rerun on 2026-12-04 from ff0c885 (`.cache/m6-dev-litellm.sh`, same settings). The final runner now checks Qdrant before the LiteLLM step and stops with a logged message if it is down.
+- **Measured run time on dev:** RemiCache configurations and reference about 30 s each; GPTCache about 24 min per threshold; OmniRoute and LiteLLM about 38–39 min per threshold. Whole set about 5.8 h of run time (15:38–19:27Z, then LiteLLM 16:46–18:43Z) (preload per repeat: GPTCache 381–455 s, OmniRoute 644–667 s, LiteLLM 673–680 s; this Mac: Apple M5, 10 cores, 16 GB, Node v24.20.0).
+- **Report fix (text only):** in crowded-cache mode the OmniRoute system note said its rate limiter was "left on", copied from isolated mode. It now says the limiter is off in this mode. The OmniRoute `isolation` config text said "cache key per pair". The key is in fact renewed on every `reset()`, so it is per repeat in crowded-cache mode, as intended. The text now says so for new runs. Dev result files keep the old text, and their results are unaffected.
+- **Dev results** (the dev numbers are not headline results): `balanced` nearest-only has 75.4% true hits, 0.6% false hits and 2.0% wrong-entry hits at threshold 0, and 73.8% / 0.0% / 1.3% at 0.80. The external systems' swept thresholds give 23.8–58.7% true hits with 26.9–80.0% false hits, and OmniRoute's default (vector cache off) gives 46.8% / 0.0%. No system reaches 80% true hits, so the operating-point columns are all "not reached". The top-3 extra raises true hits (81.0% at t0) and false hits (2.3%). Nothing was tuned on these results: the checker, presets, thresholds and dataset are the frozen v0.1.
+
+## 2026-12-05 (M6 crowded-cache final evaluation: pre-registration)
+
+Written and committed before any crowded-cache test result exists. No crowded-cache run has been made on test. The run starts only after the maintainer's explicit approval.
+
+- **System:** the frozen v0.1 checker and `@remicache/verifier` exactly as in the M5 final run (balanced threshold 0.1180, one direction). The bench code is this commit. The only changes since the dev runs are report text and a config description, which don't affect any decision.
+- **Data:** dataset v0.1, `test` split, 329 pairs, `test.jsonl` sha256 `82cad9c4316f88f5f3ba2901de6c7e25715fa2a1f4f6adcf275e33916508d109`.
+- **Cache:** 2,000 entries, preload seed 20261201 (B order seed 20261202). It contains every unique test A side; all hard distractors from `datasets/crowded/v0.1/hard-test.jsonl` (55, sha256 `b366e2ead85c9172f35668678d61c471fc5a35b0bf348f14d9a67f9040235bbe`); all in-domain distractors, which are the **dev pair sides** (`dev.jsonl` sha256 `1efe2512aea21a04c2971d5be0b1051621e576eba0f4aad90358050cf01ed572`); and easy distractors up to 2,000 from the locally built `easy.jsonl` (sha256 `77d5f40dcdd3471d4c09bc32fb97815365a84768787fd485b9f1b8e3b9d05d8e`). The runner records the composition and these hashes in every result file.
+- **Protocol:** identical to dev: `--mode crowded --split test --final --cache-size 2000 --repeats 3`, non-streaming, mock upstream, no warmup, 300 ms untimed settle for LiteLLM and OmniRoute, OmniRoute's rate limiter off. Machine: this Mac (Apple M5, 10 cores, 16 GB), Qdrant v1.20.0 for LiteLLM.
+- **Configurations** (exactly the dev set, 19 runs, nothing added or dropped after seeing results):
+
+  | system                                         | thresholds                                   |
+  | ---------------------------------------------- | -------------------------------------------- |
+  | reference+remicache, guards only               | 0, 0.80                                      |
+  | reference+remicache+verifier **`balanced`**    | 0, 0.80                                      |
+  | reference+remicache+verifier `balanced`, top-3 | 0, 0.80 (labelled extra)                     |
+  | reference                                      | 0.80, 0.90, 0.95                             |
+  | GPTCache 0.1.44                                | 0.80, 0.90, 0.95                             |
+  | OmniRoute 3.8.54                               | default (vector cache off), 0.80, 0.90, 0.95 |
+  | LiteLLM 1.110.3                                | 0.80, 0.90, 0.95                             |
+
+- **Headline:** `reference+remicache+verifier` at `balanced`, **nearest-only**, at thresholds 0 and 0.80. The headline metrics are **true hit rate, false hit rate and wrong-entry hit rate**, with 95% bootstrap intervals, and with a one-sided 95% Clopper-Pearson upper bound for any 0% result. **Upstream calls avoided** is reported with the adversarial-pairs caveat, and with no dollar figure. Each external system is compared through its full threshold row, not through one chosen point. Operating points are reported if reached and "not reached" otherwise, never extrapolated.
+- **Top-3** is reported only in its labelled extra section, against nearest-only. It is not the primary result.
+- **Secondary:** precision, equivalent-entry hits, absorbed preload entries, per-category and templated/freeform splits, and latency (OmniRoute miss latency is not shown in this mode).
+- **Determinism and integrity:** any class disagreement across the 3 repeats counts as an error and is listed. **No test run is discarded.** If a run aborts (for example Qdrant down), its log and cause go here, and the rerun of that system is added next to it, from the same commit and with the same settings.
+- **Order and commits:** `.cache/m6-final.sh` runs the same order as dev, committing each system before the next. It takes about 5.8 h. Qdrant must stay up throughout.
+- **Afterwards:** this file logs when the test results were viewed. Nothing is changed in response to them; any change is a new version, evaluated on new data.

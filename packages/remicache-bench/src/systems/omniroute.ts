@@ -117,7 +117,7 @@ export async function startOmniroute(
           settle_ms_between_a_and_b: SETTLE_MS,
           rate_limiter: rateLimiter ? 'on (default)' : 'off (crowded-cache mode)',
           isolation:
-            'DELETE /api/cache (exact-match cache) + unique x-omniroute-cache-key per pair (vector cache)',
+            'DELETE /api/cache (exact-match cache) + unique x-omniroute-cache-key per reset (vector cache): per pair in isolated mode, per repeat in crowded-cache mode',
         },
         baseUrl: `${base}/v1`,
         settleMs: SETTLE_MS,
