@@ -35,8 +35,8 @@ user: …`), not the last user message alone. The shared prefix raises similarit
 | omniroute-t0.80 | 23.8% (16.7%–31.7%) | 45.1% (37.7%–53.1%) | 32.1% (25.9%–38.9%) | 0 | 22.4 / 31.7 ms (n=193) | – (limiter off) |
 | omniroute-t0.90 | 25.4% (18.3%–33.3%) | 34.9% (27.4%–42.3%) | 39.4% (32.4%–46.5%) | 0 | 23.1 / 34.9 ms (n=170) | – (limiter off) |
 | omniroute-t0.95 | 29.4% (21.4%–37.3%) | 26.9% (20.0%–33.7%) | 50.6% (42.9%–58.4%) | 0 | 22.3 / 37.3 ms (n=154) | – (limiter off) |
-| reference+remicache+verifier-balanced-t0.00 | 75.4% (67.5%–82.5%) | 0.6% (0.0%–1.7%) | 96.3% (93.3%–98.8%) | 0 | 11.6 / 14.6 ms (n=163) | 5.1 / 13.2 ms (n=138) |
-| reference+remicache+verifier-balanced-t0.80 | 73.8% (65.9%–81.0%) | 0.0% (0.0%–0.0%) | 97.5% (95.0%–99.4%) | 0 | 11.7 / 15.5 ms (n=159) | 5.1 / 14.2 ms (n=142) |
+| reference+remicache+verifier-balanced-t0.00 | 75.4% (67.5%–82.5%) | 0.6% (0.0%–1.7%) | 96.3% (93.3%–98.8%) | 0 | 11.9 / 16.4 ms (n=163) | 5.4 / 14.0 ms (n=138) |
+| reference+remicache+verifier-balanced-t0.80 | 73.8% (65.9%–81.0%) | 0.0% (0.0%–0.0%) | 97.5% (95.0%–99.4%) | 0 | 13.0 / 22.9 ms (n=159) | 5.8 / 16.4 ms (n=142) |
 | reference+remicache-t0.00 | 73.0% (65.1%–80.2%) | 6.3% (2.9%–10.3%) | 88.2% (83.5%–92.9%) | 0 | 3.2 / 4.1 ms (n=170) | 4.7 / 6.0 ms (n=131) |
 | reference+remicache-t0.80 | 73.0% (65.1%–81.0%) | 4.0% (1.1%–7.4%) | 91.5% (87.3%–95.8%) | 0 | 3.3 / 4.1 ms (n=165) | 4.8 / 5.6 ms (n=136) |
 | reference-t0.80 | 55.6% (46.8%–63.5%) | 75.4% (69.1%–81.7%) | 36.8% (30.9%–42.5%) | 0 | 2.9 / 3.4 ms (n=285) | 4.4 / 4.7 ms (n=16) |
@@ -63,8 +63,8 @@ Sources: hard `datasets/crowded/v0.1/hard-dev.jsonl` (sha256 6c74cef88325); in_d
 | omniroute-t0.80 | 41.2% (35.5%–46.9%) | 58 | 64.1% (58.5%–69.8%) | 666.7 / 661.1 / 660.6 | 92 (26) / 92 (26) / 92 (26) |
 | omniroute-t0.90 | 31.9% (26.2%–37.5%) | 61 | 56.5% (50.8%–62.1%) | 661.6 / 662.6 / 660.5 | 61 (19) / 61 (19) / 61 (19) |
 | omniroute-t0.95 | 22.9% (18.3%–27.9%) | 74 | 51.2% (45.8%–56.8%) | 661.9 / 663.6 / 661.5 | 43 (15) / 43 (15) / 43 (15) |
-| reference+remicache+verifier-balanced-t0.00 | 2.0% (0.7%–3.7%) | 99 | 54.2% (48.2%–59.8%) | 11.1 / 11.1 / 11.2 | 123 (47) / 123 (47) / 123 (47) |
-| reference+remicache+verifier-balanced-t0.80 | 1.3% (0.3%–2.7%) | 100 | 52.8% (46.8%–58.5%) | 9.8 / 9.7 / 9.6 | 116 (46) / 116 (46) / 116 (46) |
+| reference+remicache+verifier-balanced-t0.00 | 2.0% (0.7%–3.7%) | 99 | 54.2% (48.2%–59.8%) | 10.8 / 10.8 / 11.1 | 123 (47) / 123 (47) / 123 (47) |
+| reference+remicache+verifier-balanced-t0.80 | 1.3% (0.3%–2.7%) | 100 | 52.8% (46.8%–58.5%) | 9.8 / 10.7 / 10.2 | 116 (46) / 116 (46) / 116 (46) |
 | reference+remicache-t0.00 | 4.7% (2.3%–7.0%) | 92 | 56.5% (50.8%–62.1%) | 8.1 / 8.2 / 8.2 | 234 (56) / 234 (56) / 234 (56) |
 | reference+remicache-t0.80 | 3.3% (1.3%–5.3%) | 96 | 54.8% (48.8%–60.5%) | 8 / 8.1 / 8 | 141 (52) / 141 (52) / 141 (52) |
 | reference-t0.80 | 35.5% (30.6%–40.9%) | 58 | 94.7% (92.0%–97.0%) | 7.7 / 7.8 / 7.6 | 403 (117) / 403 (117) / 403 (117) |
@@ -213,7 +213,7 @@ reference+remicache with the M5 verifier, by preset and by mode/band overrides (
 | variant | verifier threshold | FH @ TH 80% | FH @ TH 85% | FH @ TH 90% | alone TH | alone FH | templated FH | freeform FH | verifier calls | verifier rejections (reject / reuse) | latency p50 / p99 ms | p99 with verifier ms |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | reference+remicache | – | not reached | not reached | not reached | 73.0% | 6.3% | 5.5% | 18.2% | 0.0% | 0 / 0 | 0.11 / 0.50 | – |
-| reference+remicache+verifier-balanced | 0.118 | not reached | not reached | not reached | 75.4% | 0.6% | 0.6% | 0.0% | 56.1% | 4 / 2 | 6.99 / 10.43 | 10.98 |
+| reference+remicache+verifier-balanced | 0.118 | not reached | not reached | not reached | 75.4% | 0.6% | 0.6% | 0.0% | 56.1% | 4 / 2 | 6.87 / 10.86 | 11.21 |
 
 ## Checker latency
 
@@ -221,8 +221,8 @@ Time inside `check()` per decision, guards only (no verifier), for the pairs who
 
 | run | p50 ms | p99 ms | decisions |
 | --- | ---: | ---: | ---: |
-| reference+remicache+verifier-balanced-t0.00 | 6.992 | 10.431 | 301 |
-| reference+remicache+verifier-balanced-t0.80 | 7.209 | 11.180 | 285 |
+| reference+remicache+verifier-balanced-t0.00 | 6.875 | 10.863 | 301 |
+| reference+remicache+verifier-balanced-t0.80 | 7.781 | 15.310 | 285 |
 | reference+remicache-t0.00 | 0.108 | 0.505 | 301 |
 | reference+remicache-t0.80 | 0.104 | 0.527 | 285 |
 
@@ -249,8 +249,8 @@ None: every pair in every run decided the same way in every repeat, with no erro
 | 20261203T181045Z-omniroute-t0.80-crowded-dev | 1c5dd1625e | false | v24.20.0 | `{"version":"3.8.54","threshold":0.8,"vector_cache":"on","embedding":"bench MiniLM endpoint (Xenova/all-MiniLM-L6-v2), not an OmniRoute default","settle_ms_between_a_and_b":300,"rate_limiter":"off (crowded-cache mode)","isolation":"DELETE /api/cache (exact-match cache) + unique x-omniroute-cache-key per pair (vector cache)"}` |
 | 20261203T184845Z-omniroute-t0.90-crowded-dev | 1c5dd1625e | false | v24.20.0 | `{"version":"3.8.54","threshold":0.9,"vector_cache":"on","embedding":"bench MiniLM endpoint (Xenova/all-MiniLM-L6-v2), not an OmniRoute default","settle_ms_between_a_and_b":300,"rate_limiter":"off (crowded-cache mode)","isolation":"DELETE /api/cache (exact-match cache) + unique x-omniroute-cache-key per pair (vector cache)"}` |
 | 20261203T192647Z-omniroute-t0.95-crowded-dev | 1c5dd1625e | false | v24.20.0 | `{"version":"3.8.54","threshold":0.95,"vector_cache":"on","embedding":"bench MiniLM endpoint (Xenova/all-MiniLM-L6-v2), not an OmniRoute default","settle_ms_between_a_and_b":300,"rate_limiter":"off (crowded-cache mode)","isolation":"DELETE /api/cache (exact-match cache) + unique x-omniroute-cache-key per pair (vector cache)"}` |
-| 20261203T153958Z-reference+remicache+verifier-balanced-t0.00-crowded-dev | 756d5d8def | false | v24.20.0 | `{"threshold":0,"key":"last user message","similarity":"cosine","embedding":{"model":"Xenova/all-MiniLM-L6-v2","revision":"751bff37182d3f1213fa05d7196b954e230abad9","dtype":"fp32","pooling":"mean","normalize":"true"},"checker":{"disabled":[],"options":{"context":true,"typoTolerance":true,"guards":{"numbers":true,"units":true,"negation":true,"quantifiers":true,"comparatives":true,"direction":true,"temporal":true,"targetFormat":true,"entities":true},"preset":"balanced"},"report":"main","verifier":"cross-encoder/nli-deberta-v3-xsmall@a150876 (model_qint8_arm64, one direction)","verifier_threshold":0.118,"verifier_mode":"all","bands":{}}}` |
-| 20261203T154035Z-reference+remicache+verifier-balanced-t0.80-crowded-dev | 756d5d8def | false | v24.20.0 | `{"threshold":0.8,"key":"last user message","similarity":"cosine","embedding":{"model":"Xenova/all-MiniLM-L6-v2","revision":"751bff37182d3f1213fa05d7196b954e230abad9","dtype":"fp32","pooling":"mean","normalize":"true"},"checker":{"disabled":[],"options":{"context":true,"typoTolerance":true,"guards":{"numbers":true,"units":true,"negation":true,"quantifiers":true,"comparatives":true,"direction":true,"temporal":true,"targetFormat":true,"entities":true},"preset":"balanced"},"report":"main","verifier":"cross-encoder/nli-deberta-v3-xsmall@a150876 (model_qint8_arm64, one direction)","verifier_threshold":0.118,"verifier_mode":"all","bands":{}}}` |
+| 20261205T064954Z-reference+remicache+verifier-balanced-t0.00-crowded-dev | c277204e4c | false | v24.20.0 | `{"threshold":0,"key":"last user message","similarity":"cosine","embedding":{"model":"Xenova/all-MiniLM-L6-v2","revision":"751bff37182d3f1213fa05d7196b954e230abad9","dtype":"fp32","pooling":"mean","normalize":"true"},"checker":{"disabled":[],"options":{"context":true,"typoTolerance":true,"guards":{"numbers":true,"units":true,"negation":true,"quantifiers":true,"comparatives":true,"direction":true,"temporal":true,"targetFormat":true,"entities":true},"preset":"balanced"},"report":"main","verifier":"cross-encoder/nli-deberta-v3-xsmall@a150876 (model_qint8_arm64, one direction)","verifier_threshold":0.118,"verifier_mode":"all","bands":{}}}` |
+| 20261205T065034Z-reference+remicache+verifier-balanced-t0.80-crowded-dev | c277204e4c | false | v24.20.0 | `{"threshold":0.8,"key":"last user message","similarity":"cosine","embedding":{"model":"Xenova/all-MiniLM-L6-v2","revision":"751bff37182d3f1213fa05d7196b954e230abad9","dtype":"fp32","pooling":"mean","normalize":"true"},"checker":{"disabled":[],"options":{"context":true,"typoTolerance":true,"guards":{"numbers":true,"units":true,"negation":true,"quantifiers":true,"comparatives":true,"direction":true,"temporal":true,"targetFormat":true,"entities":true},"preset":"balanced"},"report":"main","verifier":"cross-encoder/nli-deberta-v3-xsmall@a150876 (model_qint8_arm64, one direction)","verifier_threshold":0.118,"verifier_mode":"all","bands":{}}}` |
 | 20261203T153848Z-reference+remicache-t0.00-crowded-dev | df9fb811a8 | false | v24.20.0 | `{"threshold":0,"key":"last user message","similarity":"cosine","embedding":{"model":"Xenova/all-MiniLM-L6-v2","revision":"751bff37182d3f1213fa05d7196b954e230abad9","dtype":"fp32","pooling":"mean","normalize":"true"},"checker":{"disabled":[],"options":{"context":true,"typoTolerance":true,"guards":{"numbers":true,"units":true,"negation":true,"quantifiers":true,"comparatives":true,"direction":true,"temporal":true,"targetFormat":true,"entities":true}},"report":"main"}}` |
 | 20261203T153916Z-reference+remicache-t0.80-crowded-dev | df9fb811a8 | false | v24.20.0 | `{"threshold":0.8,"key":"last user message","similarity":"cosine","embedding":{"model":"Xenova/all-MiniLM-L6-v2","revision":"751bff37182d3f1213fa05d7196b954e230abad9","dtype":"fp32","pooling":"mean","normalize":"true"},"checker":{"disabled":[],"options":{"context":true,"typoTolerance":true,"guards":{"numbers":true,"units":true,"negation":true,"quantifiers":true,"comparatives":true,"direction":true,"temporal":true,"targetFormat":true,"entities":true}},"report":"main"}}` |
 | 20261203T154231Z-reference-t0.80-crowded-dev | 10d59cede2 | false | v24.20.0 | `{"threshold":0.8,"key":"last user message","similarity":"cosine","embedding":{"model":"Xenova/all-MiniLM-L6-v2","revision":"751bff37182d3f1213fa05d7196b954e230abad9","dtype":"fp32","pooling":"mean","normalize":"true"}}` |

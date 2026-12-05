@@ -488,6 +488,8 @@ The first LiteLLM sizing attempt (2026-11-30) died without output while Qdrant w
 
 Written and committed before any crowded-cache test result exists. No crowded-cache run has been made on test. The run starts only after the maintainer's explicit approval.
 
+**Amended on 2026-12-05 (next entry): new bench commit, and a classification method for wrong-entry hits. Where the two differ, the amendment applies.**
+
 - **System:** the frozen v0.1 checker and `@remicache/verifier` exactly as in the M5 final run (balanced threshold 0.1180, one direction). The bench code is this commit. The only changes since the dev runs are report text and a config description, which don't affect any decision.
 - **Data:** dataset v0.1, `test` split, 329 pairs, `test.jsonl` sha256 `82cad9c4316f88f5f3ba2901de6c7e25715fa2a1f4f6adcf275e33916508d109`.
 - **Cache:** 2,000 entries, preload seed 20261201 (B order seed 20261202). It contains every unique test A side; all hard distractors from `datasets/crowded/v0.1/hard-test.jsonl` (55, sha256 `b366e2ead85c9172f35668678d61c471fc5a35b0bf348f14d9a67f9040235bbe`); all in-domain distractors, which are the **dev pair sides** (`dev.jsonl` sha256 `1efe2512aea21a04c2971d5be0b1051621e576eba0f4aad90358050cf01ed572`); and easy distractors up to 2,000 from the locally built `easy.jsonl` (sha256 `77d5f40dcdd3471d4c09bc32fb97815365a84768787fd485b9f1b8e3b9d05d8e`). The runner records the composition and these hashes in every result file.
@@ -510,3 +512,56 @@ Written and committed before any crowded-cache test result exists. No crowded-ca
 - **Determinism and integrity:** any class disagreement across the 3 repeats counts as an error and is listed. **No test run is discarded.** If a run aborts (for example Qdrant down), its log and cause go here, and the rerun of that system is added next to it, from the same commit and with the same settings.
 - **Order and commits:** `.cache/m6-final.sh` runs the same order as dev, committing each system before the next. It takes about 5.8 h. Qdrant must stay up throughout.
 - **Afterwards:** this file logs when the test results were viewed. Nothing is changed in response to them; any change is a new version, evaluated on new data.
+
+## 2026-12-05 (M6: three dev checks requested before the test run)
+
+The maintainer asked for three checks on dev before approving the test run. Nothing in the checker, presets, thresholds or dataset changed.
+
+**1. OmniRoute (dev result files plus OmniRoute 3.8.54 source, `open-sse/services/cache/semanticCacheManager.ts` and `open-sse/handlers/chatCore/semanticCache.ts`). No adapter bug was found, and OmniRoute was not rerun.**
+
+- **(a) Why the default config gets 46.8% true hits and 40.9% upstream calls avoided.** With the vector cache off, only OmniRoute's exact-match layer runs. It hashes the model, the messages, `temperature` and `top_p` (missing values count as 0 and 1), plus the adapter's cache key. Its 123 hits break down as follows:
+  - 120 are `equivalent`: B's exact request was already cached. In 108 of them it was preloaded as another pair's A side. The dataset reuses a seed's base text as the A side of one pair and the B side of another, and **109 of the 301 dev B requests have an exact copy among the preloaded A sides**. The other 12 repeated an earlier B.
+  - 3 are `own`: `params` reuse pairs whose only difference is an explicit `top_p: 1`, which OmniRoute treats as identical to no `top_p`. That is correct.
+  - There are 0 wrong answers.
+
+  So these are exact repeats of identical requests, right answers that any exact cache would also give. They are a property of the dataset in crowded-cache mode, not a sign that reworded requests were matched. The report write-up will state the share of B requests that have an exact copy in the cache.
+
+- **(b) Why turning the vector cache on lowers true hits to 24–29%.** `lookup()` tries the exact hash first and the vector search second. A request answered from the cache is not stored. So when a preloaded request is absorbed (answered from an earlier, similar entry), its exact copy never enters the cache. When the identical B arrives later, the exact layer misses and the vector search serves the nearest entry, which is often a different request. At 0.80, 92 preload requests were absorbed, 26 of them A sides. 59 B requests whose exact copy had been preloaded got a wrong-entry hit, and 52 reuse pairs in total were served the wrong entry. Every system shows the same absorption effect (absorbed counts are in the report), so it is the same procedure for all of them.
+- **Adapter checked:** the `x-omniroute-cache-key` is renewed on each `reset()`. That is once per repeat in crowded-cache mode, so all entries of a repeat share one vector cache. `DELETE /api/cache` runs on every reset. Request bodies are sent as built (only the model gets the provider prefix). Every OmniRoute run had identical absorbed counts in all 3 repeats and no class disagreements.
+
+**2. Wrong-entry hits and false hits of `balanced`, nearest-only, on dev.** `balanced` was rerun on dev at c277204 so that each hit records its serving entry (`hit_source`, new). The rates are identical to the first run (75.4/0.6/2.0% and 73.8/0.0/1.3%). All 6 wrong-entry hits at threshold 0 were served from A sides of other dev pairs:
+
+| pair (label)                                          | B                                                   | served entry                           | class                                    |
+| ----------------------------------------------------- | --------------------------------------------------- | -------------------------------------- | ---------------------------------------- |
+| comparative-reject-91c6439f4c (reject, **false hit**) | sort strings in Python in ascending order           | sort strings from Z to A               | genuinely wrong (label-linked reject)    |
+| comparative-reuse-560a305737 (reuse)                  | … in reverse alphabetical order                     | … from Z to A                          | arguably equivalent (label-linked reuse) |
+| comparative-reuse-75ddf74fa4 (reuse)                  | peak price of Bitcoin in 2021                       | Bitcoin's peak price in 2021           | arguably equivalent (label-linked reuse) |
+| number-reuse-77ed3f1508 (reuse)                       | budget for 50 thousand rupees                       | budget for ₹50k                        | arguably equivalent (label-linked reuse) |
+| params-reuse-3dc217c8ee (reuse)                       | 1.5-ton inverter AC or non-inverter AC (`top_p: 1`) | non-inverter AC or 1.5-ton inverter AC | arguably equivalent (label-linked reuse) |
+| unit-reuse-a9aae48482 (reuse)                         | weigh 60 kilograms                                  | weigh sixty kg                         | arguably equivalent (label-linked reuse) |
+
+**Counts:**
+
+- Threshold 0: 6 wrong-entry hits. 1 is genuinely wrong (the only false hit) and 5 are arguably equivalent.
+- Threshold 0.80: 4 wrong-entry hits, all arguably equivalent (the last four above), and 0 false hits.
+
+The automatic label-linked rule (below) and a manual reading agree on all 6. On dev no reject pair falls inside a reuse group, so the rule is consistent; the largest group has 6 requests. Nothing in the checker changed.
+
+**3. Dry run of `.cache/m6-final.sh`.** The script now takes overrides for a dry run (`SPLIT_ARGS`, `SIZE`, `REPEATS`, `EXTRA`, `OUT`, `COMMIT`); with none set it runs the pre-registered test run.
+
+- **Run:** dev, `--limit 20`, cache 600 (19 A sides, 48 hard, 426 in-domain, 107 easy), 1 repeat, output to a scratch directory, no commits.
+- **Result:** all 19 configurations ran in order with 0 errors and the script exited 0 (2026-12-05T06:52–07:23Z, at 54465e8). The Qdrant check passed before LiteLLM. Pointed at a closed port, it printed `QDRANT DOWN … stopping` and exited 1.
+- **Change:** to make the subset possible, `--limit` (smoke tests) is now allowed in crowded-cache mode. The cache is then composed from the subset's A sides. The test run doesn't use `--limit`.
+
+## 2026-12-05 (M6 crowded-cache final evaluation: pre-registration amended)
+
+This amends the pre-registration above. It was written before any crowded-cache test result exists.
+
+- **Bench code:** this entry's commit. Since the first pre-registration it adds `hit_source` to crowded-cache outcomes (c277204) and allows `--limit` in crowded-cache mode (54465e8). Neither changes any hit decision or metric, as the identical `balanced` dev rerun shows.
+- **Wrong-entry hit classification**, applied to the test run's wrong-entry hits in the same way as on dev:
+  1. **Label-linked (automatic).** Group the test split's requests by its `reuse` labels: union every reuse pair's A and B, comparing canonical requests. If a wrong-entry hit's serving entry (`hit_source`) is in B's group, it is **arguably equivalent (label-linked reuse)**. If a `reject` pair joins the two groups, it is **genuinely wrong (label-linked reject)**. Otherwise it is **unlinked**. Before classifying, check that no reject pair falls inside a reuse group; any that does is reported as a label conflict and its hits are classified by hand.
+  2. **Unlinked hits of the headline configuration** (`balanced`, nearest-only, thresholds 0 and 0.80) and of the top-3 extra are judged by hand, one at a time. A hit is arguably equivalent only if any correct answer to the served request is also a correct answer to B: the same task, the same values and entities, and the same output format. Otherwise it is genuinely wrong, and **when unsure it is genuinely wrong**. Each one is listed with B and the served request. An in-domain serving entry is a dev pair side, so its text may be shown.
+  3. For the external systems and reference, only the automatic counts are reported (label-linked reuse / label-linked reject / unlinked), because there are hundreds of hits.
+  4. The measured false hit and wrong-entry hit rates stay the headline. The classification is reported next to them and does not change them.
+- **Also reported:** the share of test B requests with an exact copy among the preloaded entries, as context for every system's true hit rate.
+- **Everything else is unchanged:** the 19 configurations, 2,000 entries, 3 repeats, seed 20261201, distractor files and hashes, headline, integrity and no-discard rules, and order. The run is `.cache/m6-final.sh` with no overrides.
