@@ -388,7 +388,7 @@ async function run(argv: string[]): Promise<void> {
   let cache: ReturnType<typeof composeCache> | undefined;
   let sources: Record<string, { file: string; sha256: string }> = {};
   if (crowdedMode) {
-    if (values.limit !== undefined) throw new Error('--limit is not supported with --mode crowded');
+    // With --limit (smoke tests only) the cache holds the subset's A sides plus the distractors.
     const other = loadSplit(resolve(values.dataset), split === 'dev' ? 'test' : 'dev');
     const hardFile = resolve(values.hard, `hard-${split}.jsonl`);
     const easyFile = resolve(values.easy);
