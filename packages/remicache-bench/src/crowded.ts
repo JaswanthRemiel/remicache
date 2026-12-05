@@ -94,6 +94,7 @@ export interface PreloadStats {
 }
 
 type Hit = 'own' | 'equivalent' | 'other' | 'miss';
+type Source = NonNullable<PairOutcome['hit_source']>;
 
 /**
  * Per repeat: clear the cache, preload every entry (untimed settle after each, as the system
@@ -131,13 +132,14 @@ export async function runCrowded(
     latA: [] as number[],
     latB: [] as number[],
     checker: [] as CheckerDebug[],
+    source: undefined as Source | undefined,
   }));
   const errors = new Map<number, string>();
   for (let r = 0; r < opts.repeats; r++) {
     await system.reset();
     const t0 = performance.now();
-    // Response id -> the request that produced it (fresh upstream answers only).
-    const known = new Map<string, string>();
+    // Response id -> the request that produced it and where it came from (fresh answers only).
+    const known = new Map<string, { key: string; source: Source }>();
     const ownId = new Map<string, { id: string; fresh: boolean; ms: number }>();
     let absorbed = 0;
     let absorbedA = 0;
@@ -152,7 +154,8 @@ export async function runCrowded(
         absorbed++;
         if (e.kind === 'a') absorbedA++;
       }
-      if (fresh) known.set(id, canonicalJson(e.request));
+      if (fresh)
+        known.set(id, { key: canonicalJson(e.request), source: { kind: e.kind, index: i } });
       if (e.kind === 'a') ownId.set(canonicalJson(e.request), { id, fresh, ms });
       await settle();
       if ((i + 1) % 250 === 0)
@@ -173,7 +176,8 @@ export async function runCrowded(
         const ms = performance.now() - t;
         const id = responseId(out.content);
         if (id === undefined) throw new Error('response without a [resp:] id');
-        const source = known.get(id);
+        const served = known.get(id);
+        const source = served?.key;
         const b = canonicalJson(p.b);
         const hit: Hit =
           own.fresh && id === own.id
@@ -183,7 +187,10 @@ export async function runCrowded(
               : source === b || reusable.has(`${source}\n${b}`)
                 ? 'equivalent'
                 : 'other';
-        if (source === undefined) known.set(id, b);
+        if (served === undefined) known.set(id, { key: b, source: { kind: 'b', pair: p.id } });
+        // shortcut: the source of the first repeat only; repeats already must agree on the class.
+        if (r === 0 && served && (hit === 'equivalent' || hit === 'other') && res[i])
+          res[i].source = served.source;
         res[i]?.hits.push(hit);
         res[i]?.latA.push(own.ms);
         res[i]?.latB.push(ms);
@@ -198,7 +205,7 @@ export async function runCrowded(
   }
   const median = (v: number[]) => [...v].sort((x, y) => x - y)[Math.floor(v.length / 2)] ?? 0;
   const outcomes = pairs.map((p, i): PairOutcome => {
-    const x = res[i] ?? { hits: [], latA: [], latB: [], checker: [] };
+    const x = res[i] ?? { hits: [], latA: [], latB: [], checker: [], source: undefined };
     const base = {
       id: p.id,
       label: p.label,
@@ -225,6 +232,7 @@ export async function runCrowded(
       ...base,
       hit: h !== 'miss',
       ...(h !== 'miss' ? { hit_entry: h } : {}),
+      ...(x.source ? { hit_source: x.source } : {}),
       ...(c
         ? {
             checker: {

@@ -27,6 +27,9 @@ export interface PairOutcome {
    */
   hit_entry?: 'own' | 'equivalent' | 'other';
   hit_entry_repeats?: ('own' | 'equivalent' | 'other' | 'miss')[];
+  /** Crowded-cache mode, first repeat: the entry that served an 'equivalent' or 'other' hit. */
+  hit_source?:
+    { kind: 'a' | 'hard' | 'in_domain' | 'easy'; index: number } | { kind: 'b'; pair: string };
   error?: string;
 }
 

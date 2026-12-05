@@ -57,6 +57,8 @@ describe('crowded-cache mode', () => {
       [true, 'other', undefined],
       [false, undefined, undefined],
     ]);
+    expect(outcomes[1]?.hit_source).toEqual({ kind: 'hard', index: 3 });
+    expect(outcomes[0]?.hit_source).toBeUndefined();
     expect(preload.map((p) => [p.absorbed, p.absorbed_a])).toEqual([
       [0, 0],
       [0, 0],
@@ -82,7 +84,11 @@ describe('crowded-cache mode', () => {
       [entry('a', 'capital of france'), entry('a', 'capital of spain')],
       { stream: false, repeats: 1, seed: 1 },
     );
-    expect(outcomes[1]).toMatchObject({ hit: true, hit_entry: 'equivalent' });
+    expect(outcomes[1]).toMatchObject({
+      hit: true,
+      hit_entry: 'equivalent',
+      hit_source: { kind: 'a', index: 0 },
+    });
     const m = computeMetrics(outcomes, { iterations: 10, seed: 1 });
     expect(m.false_hit_rate).toMatchObject({ k: 0, n: 2 });
     expect(m.precision).toMatchObject({ k: 1, n: 1 });
