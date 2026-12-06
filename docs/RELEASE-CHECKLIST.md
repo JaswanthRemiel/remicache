@@ -1,0 +1,29 @@
+# Pre-release checklist (v0.1)
+
+What was checked before release, how, and the result. Rerun the scans on the final commit before
+publishing.
+
+## Done
+
+| check                                            | how                                                                                                                                                          | result (2026-12-06)                                                                                                                                                               |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No secrets in git history                        | `gitleaks git . --redact` (gitleaks 8.30.1, Homebrew), all branches                                                                                          | No leaks found. Rerun on the release commit.                                                                                                                                      |
+| No secret-like files ever committed              | every path in `git log --all --name-only`, matched against `.env`, `secret`, `credential`, `private`, `notes.md`, `.pem`, `.key`, `id_rsa`, `settings.local` | None                                                                                                                                                                              |
+| SPEC.md and private notes never committed        | the same path list                                                                                                                                           | SPEC.md never appears; no private notes                                                                                                                                           |
+| Ignore rules                                     | `.gitignore`                                                                                                                                                 | SPEC.md, `.cache/`, `external/`, `datasets/raw/downloads/`, adapter `.venv/` and (new) `.env`, `.env.*` are ignored                                                               |
+| No local paths or machine names in tracked files | `git grep /Users/…`; result-file `environment` fields                                                                                                        | No local paths. Result files record only commit, dirty flag, Node, platform, arch and package versions.                                                                           |
+| Author identity                                  | the maintainer checked the commit author name and email                                                                                                      | Already public; no history rewrite needed                                                                                                                                         |
+| README numbers                                   | every figure checked against `results/report-test.md` and `results/report-crowded-test.md` (and DECISIONS.md for x86 latency)                                | Consistent                                                                                                                                                                        |
+| Docs consistent with the final reports           | METHODOLOGY status line and limitations, STATUS.md, DATASHEET.md, LICENSES.md                                                                                | METHODOLOGY updated (status line points to the final reports; the crowded-cache limitation refers to the pre-registered classification). DATASHEET and LICENSES needed no change. |
+| Package rename                                   | `git grep @remicache/verifier`                                                                                                                               | Only in saved `results/*.json` run records, which are left unchanged on purpose (DECISIONS.md, M7)                                                                                |
+| Licences                                         | `LICENSE` (MIT), `datasets/LICENSES.md`                                                                                                                      | Present. Each package gets its own LICENSE file in the packaging step.                                                                                                            |
+
+## Before publishing
+
+- [ ] Rerun gitleaks on the release commit.
+- [ ] Packages (`remicache`, `remicache-verifier`, `remicache-bench`) at 0.1.0: tarball contents
+      checked, dry-run publish clean, clean-folder installs tested.
+- [ ] The maintainer's review of the 7 hand-judged crowded-cache wrong-entry hits recorded in
+      `results/report-crowded-test.md`.
+- [ ] The maintainer approves the real publish (from the maintainer's npm account).
+- [ ] The maintainer decides on repo visibility. This checklist doesn't change it.

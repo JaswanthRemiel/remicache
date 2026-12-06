@@ -1,7 +1,8 @@
 # Methodology
 
 Status: covers the dataset, isolated mode (M2), external baselines (M3), the checker (M4), the
-verifier (M5) and crowded-cache mode (M6).
+verifier (M5) and crowded-cache mode (M6). Final results: `results/report-test.md` (isolated mode)
+and `results/report-crowded-test.md` (crowded-cache mode).
 
 ## Dataset
 
@@ -200,7 +201,7 @@ records:
   freeform dev pairs only as aggregates, so they stay a check on whether the guards generalize
   beyond the seed phrasing. Every dev-driven change is logged in `docs/DECISIONS.md`.
 
-## Known limitations (so far)
+## Known limitations
 
 - The dataset is small and was drafted with an AI assistant (see the datasheet). Per-category
   rates have wide intervals.
@@ -210,7 +211,9 @@ records:
 - Crowded-cache mode counts a hit on any entry other than the pair's own A or a labelled
   equivalent as wrong. An unlabelled entry that happens to ask the same question (for example an
   in-domain or easy distractor that is a paraphrase of B) would be miscounted as wrong; distractors
-  equal in text to a pair side are excluded, but paraphrases are not checked.
+  equal in text to a pair side are excluded, but paraphrases are not checked. For the final test run, a
+  pre-registered classification sorts every wrong-entry hit into genuinely wrong or arguably equivalent
+  (`results/report-crowded-test.md`, section 2).
 - The mock upstream answers instantly, so latency numbers reflect the cache's own overhead plus
   local HTTP, not LLM time.
 - **reference+remicache (checker v0.1)** rejects or misses by design or by rule limits:

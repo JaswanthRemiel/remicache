@@ -1,6 +1,6 @@
 # Project status and handoff
 
-Last updated: 2026-12-06 (M6 crowded-cache final test run done). A fresh session should be able to continue from this file alone, using
+Last updated: 2026-12-06 (M7 in progress). A fresh session should be able to continue from this file alone, using
 the pointers below for detail.
 
 ## Where things stand
@@ -9,7 +9,8 @@ the pointers below for detail.
   baselines, rerun on the frozen dataset), M4 (checker v0.1, approved), M5 (verifier package, model choice, presets, **final test run 2026-11-30, all 54 runs clean;
   report `results/report-test.md`, summary in DECISIONS.md**), awaiting the maintainer's review. Dataset **v0.1
   is frozen** (git tag `dataset-v0.1`).
-- **Done, awaiting review:** M6 (crowded-cache mode). Final test run 2026-12-05/06, exactly as pre-registered in f30f124: 19 runs, 0 errors, 0 repeat disagreements. One abort (Mac reboot during GPTCache, no partial output); GPTCache, OmniRoute and LiteLLM were then run from the same code. Write-up in `results/report-crowded-test.md`, log in DECISIONS.md. Headline: `balanced` nearest-only gets 64.4% true / 0.0% false / 2.1% wrong-entry hits at t0 (2 genuinely wrong answers to reuse requests) and 63.7 / 0.0 / 1.8% at t0.80 (none genuinely wrong). Next: M7 (README), with no dev numbers as headlines.
+- **Done, awaiting review:** M6 (crowded-cache mode). Final test run 2026-12-05/06, exactly as pre-registered in f30f124: 19 runs, 0 errors, 0 repeat disagreements. One abort (Mac reboot during GPTCache, no partial output); GPTCache, OmniRoute and LiteLLM were then run from the same code. Write-up in `results/report-crowded-test.md`, log in DECISIONS.md. Headline: `balanced` nearest-only gets 64.4% true / 0.0% false / 2.1% wrong-entry hits at t0 (2 genuinely wrong answers to reuse requests) and 63.7 / 0.0 / 1.8% at t0.80 (none genuinely wrong). Accepted 2026-12-06; the maintainer's review of the 7 hand-judged hits is pending.
+- **In progress:** M7 (release). Done so far: package rename to `remicache-verifier` (unscoped), README, charts with the verifier series, pre-release checklist (`docs/RELEASE-CHECKLIST.md`). Next: packaging and dry-run publish, then blog and outreach drafts. Nothing is published until the maintainer approves.
 - Nothing is pushed by Claude. The maintainer pushes (`git push`, plus `git push origin
 dataset-v0.1` for the tag) and shares the CI result.
 
