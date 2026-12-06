@@ -1,8 +1,8 @@
 import { RootProvider } from 'fumadocs-ui/provider/next';
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Inter, JetBrains_Mono } from 'next/font/google';
 import localFont from 'next/font/local';
-import { siteUrl } from '@/lib/shared';
+import { appName, siteUrl } from '@/lib/shared';
 import './global.css';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
@@ -20,7 +20,13 @@ export const metadata: Metadata = {
   title: { default: 'RemiCache: similar is not the same', template: '%s | RemiCache' },
   description:
     'A small, local checker that sits inside any semantic cache and decides whether reusing a cached LLM answer is actually safe.',
+  // icons and the default social image come from app/icon.svg, favicon.ico, apple-icon.png,
+  // opengraph-image.png and twitter-image.png (Next.js file conventions)
+  openGraph: { type: 'website', siteName: appName, url: siteUrl, locale: 'en_US' },
+  twitter: { card: 'summary_large_image' },
 };
+
+export const viewport: Viewport = { themeColor: '#120a05', colorScheme: 'dark' };
 
 export default function Layout({ children }: LayoutProps<'/'>) {
   return (
