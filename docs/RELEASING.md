@@ -62,7 +62,9 @@ Do this before pushing any `v*` tag.
 Repo **Settings → Environments → New environment**, name it `npm-release`, then:
 
 - **Required reviewers:** add yourself (the maintainer). The publish job waits for your approval.
-- **Deployment branches and tags:** allow only tags matching `v*.*.*`.
+- **Deployment branches and tags:** choose "Selected branches and tags", add a rule of type
+  **Tag** with the pattern `v*.*.*`, and add no branch rules. Only release tags can then deploy
+  to this environment.
 
 Create it before the first tag push. If the workflow runs first, GitHub creates the environment
 on its own, without protection rules.
@@ -108,6 +110,8 @@ gh release edit v0.1.0 --notes-file docs/release-notes-v0.1.0.md   # optional: t
 3. Commit, push to `main` and wait for CI to pass.
 4. Tag and push the tag: `git tag vX.Y.Z && git push origin vX.Y.Z`.
 5. The `verify` job runs with read-only permissions:
+   - checks that the tagged commit is on `main` (an ancestor of `origin/main`), so push `main`
+     before the tag;
    - checks that the tag matches all three versions and that CHANGELOG.md has the section;
    - runs a frozen install, lint, typecheck, test and build;
    - packs the three tarballs;
@@ -121,7 +125,7 @@ skipped.
 
 ## Why the workflow publishes with `npm`, not `pnpm`
 
-npm's trusted-publishing docs cover the npm CLI (11.5.1 or later). They don't mention pnpm. So
+npm's trusted-publishing docs cover the npm CLI (11.5.1 or later; if the runner's npm is older, the workflow installs exactly npm 11.19.0). They don't mention pnpm. So
 the workflow packs with `pnpm pack`, which resolves `workspace:` versions, checks the tarballs,
 and publishes those same files with `npm publish <tarball>`. The bytes that were checked are the
 bytes that get published. npm adds provenance automatically, but only when the repo and the

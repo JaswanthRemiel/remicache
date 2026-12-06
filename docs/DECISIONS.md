@@ -633,3 +633,10 @@ M7 plan approved by the maintainer with these decisions:
   - Every action is pinned to a full commit SHA.
 - **Deviation from "publish with pnpm":** npm's docs cover OIDC publishing only for the npm CLI. So the workflow packs with `pnpm pack`, which resolves workspace versions, and publishes the checked tarballs with `npm publish <tarball>`. The manual v0.1.0 publish uses `pnpm publish`.
 - **Checked locally:** the YAML parses; the tag guard accepts v0.1.0 and rejects v0.1.1; the CHANGELOG extraction gives the 0.1.0 section; the npm version check upgrades for 10.9.2 and 11.5.0 and passes 11.5.1 and later; the tarball checks pass on freshly packed 0.1.0 tarballs. **The workflow has not been run.**
+
+## 2026-12-06 (M7: release workflow changes after review)
+
+- **Tagged commit must be on `main`:** the `verify` job now fails unless the tagged commit is an ancestor of `origin/main`. `origin/main` is fetched by the checkout itself (`fetch-depth: 0`), because with `persist-credentials: false` a later `git fetch` would have no credentials while the repo is private.
+- **npm pinned:** if the runner's npm is older than 11.5.1, the workflow installs exactly `npm@11.19.0` (exists on the registry, and is the version used locally), not `npm@11`.
+- The publish job's checkout already had `persist-credentials: false`. RELEASING.md now spells out the environment's tag-only deployment rule (`v*.*.*`, no branch rules).
+- **Checked locally:** the YAML parses and every action is still pinned to a SHA. In a scratch clone, the ancestor check passes `origin/main`, an annotated tag on it and an older commit on it, and fails a commit off `main`. The tag guard, the tarball checks, lint, typecheck and tests (321) pass. The workflow has not been run.
