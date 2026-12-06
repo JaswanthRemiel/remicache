@@ -1,0 +1,83 @@
+---
+title: API reference
+description: createChecker, check, and the types remicache exports.
+---
+
+## `createChecker(options?)`
+
+Returns a `Checker` with one method, `check(input): Promise<Decision>`.
+
+```ts
+import { createChecker } from 'remicache';
+
+const checker = createChecker({
+  preset: 'balanced', // 'strict' | 'balanced' | 'lenient'; only affects the verifier
+  verifier, // optional, e.g. from remicache-verifier
+  policy: { allowMissingTemperature: false },
+});
+```
+
+| option              | type                                    | default                    | what it does                                                                     |
+| ------------------- | --------------------------------------- | -------------------------- | -------------------------------------------------------------------------------- |
+| `preset`            | `'strict' \| 'balanced' \| 'lenient'`   | none                       | verifier mode, bands and threshold; never relaxes policy, context or guards      |
+| `verifier`          | `Verifier`                              | none                       | runs after the guards; can only turn a reuse into a reject                       |
+| `verifierMode`      | `'gray' \| 'all'`                       | from the preset            | `'all'`: every guard-passed pair; `'gray'`: only between the bands               |
+| `bands`             | `{ low?: number; high?: number }`       | from the preset            | below `low`: reject; at or above `high` (gray mode): reuse without the verifier  |
+| `verifierThreshold` | `number`                                | the verifier's, per preset | score at or above which the questions count as the same                          |
+| `policy`            | `PolicyOptions`                         | all `false`                | see below                                                                        |
+| `context`           | `boolean`                               | `true`                     | the context guard (model, system prompt, tools, params, earlier turns)           |
+| `guards`            | `Partial<Record<GuardName, boolean>>`   | all on                     | turn individual structural guards off                                            |
+| `typoTolerance`     | `boolean`                               | `true`                     | tolerate 1-edit misspellings of unknown words of 5+ letters (never numbers)      |
+| `latencyBudgetMs`   | `number`                                | 50, or 100 with a verifier | a check that takes longer is rejected                                            |
+
+### `PolicyOptions`
+
+| option                    | default | what it does                                                       |
+| ------------------------- | ------- | ------------------------------------------------------------------ |
+| `allowMissingTemperature` | `false` | reuse answers to requests that don't set a temperature             |
+| `allowNonZeroTemperature` | `false` | reuse answers to requests with temperature above 0                 |
+| `allowToolCalls`          | `false` | reuse cached responses that involved tool calls                    |
+| `neverCacheRoutes`        | none    | routes whose answers are never reused (matched against `meta.route`) |
+
+## `check(input)`
+
+```ts
+interface CheckInput {
+  incoming: RequestShape; // the new request
+  cached: RequestShape; // the request whose answer is cached
+  similarity?: number; // the similarity your cache computed (used by the bands)
+  meta?: {
+    route?: string; // for policy.neverCacheRoutes
+    cachedResponseHadToolCalls?: boolean;
+  };
+}
+
+interface RequestShape {
+  messages: { role: 'system' | 'user' | 'assistant' | 'tool'; content: string }[];
+  model?: string;
+  system?: string;
+  tools?: unknown;
+  params?: { temperature?: number; [k: string]: unknown };
+}
+```
+
+It resolves to a [`Decision`](/docs/concepts/how-it-works#the-decision). Reason codes are listed
+in [guards and reason codes](/docs/concepts/guards#all-reason-codes).
+
+## `Verifier`
+
+```ts
+interface Verifier {
+  name: string; // stable description of the model and file
+  score(cached: string, incoming: string): Promise<number>; // [0, 1], higher = same question
+  thresholds: Record<'strict' | 'balanced' | 'lenient', number>;
+}
+```
+
+`remicache-verifier` exports `createCrossEncoderVerifier(options?)`, which resolves to a
+`Verifier`. Pass `cacheDir` to choose where the model is stored.
+
+## Other exports
+
+`PRESETS`, `PRESET_NAMES`, `GUARD_NAMES`, `DEFAULT_LATENCY_BUDGET_MS` (50) and
+`DEFAULT_LATENCY_BUDGET_WITH_VERIFIER_MS` (100), plus the types above.

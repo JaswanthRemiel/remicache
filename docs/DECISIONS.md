@@ -652,3 +652,34 @@ M7 plan approved by the maintainer with these decisions:
 - **First run (v0.1.1 tag):** `verify` passed; `publish` failed at the first package before anything was published. npm read `pack/remicache-0.1.1.tgz` as the GitHub shorthand `pack/remicache-0.1.1.tgz` and tried `git ls-remote ssh://git@github.com/pack/...`.
 - **Fix:** publish `./pack/<file>.tgz`. Reproduced locally with `npm publish --dry-run` (the old path gives the same git error; the `./` path publishes as remicache 0.1.1 in dry-run). The OIDC exchange itself is still untested, because the run failed before reaching it.
 - Nothing is on npm at 0.1.1 and no GitHub release was created. The CHANGELOG's 0.1.1 entry now mentions the fix.
+
+## 2026-12-06 (website in web-app/)
+
+- **What:** the RemiCache website (landing page and docs) for remicache.remiel.in, in `web-app/`, modelled on remimem.remiel.in.
+- **Maintainer's choices:**
+  - the same stack as remimem: Next.js and Fumadocs on Cloudflare Workers via OpenNext (confirmed from remimem's response headers and CSS);
+  - landing page plus docs;
+  - its own theme, Janus, god of doorways: three gates (policy, context, structure) and a bolt (the verifier, which can only lock);
+  - remimem's fonts and layout, with its own accent;
+  - domain remicache.remiel.in;
+  - Cloudflare Workers Builds with build watch paths.
+- **Look:** dark only, like remimem. Fonts are Inter, JetBrains Mono and Geist Pixel Square. The palette is tinted bronze, after the Roman coins that showed Janus. Contrast checked: white on the brand colour 6.5:1, body text 17:1, muted text 9:1. Text on bronze is never below 85% white, because 75% white gave 4.4:1.
+- **Content rules:**
+  - every number comes from the README and the `results/` reports;
+  - every example pair and verdict was produced by `remicache` 0.1.1 with default options;
+  - the 46–64% comparison is labelled exploratory.
+- **Single sources:** `web-app/scripts/sync-content.mjs` builds the changelog page from `CHANGELOG.md` and copies the two test-split charts with their dark palette applied. Both outputs are gitignored.
+- **Isolation, so the site doesn't trigger unrelated work:**
+  - `web-app/` has its own lockfile and `pnpm-workspace.yaml`, outside the packages workspace;
+  - the root eslint and prettier configs ignore it;
+  - `ci.yml` has `paths-ignore: ['web-app/**']` for both push and pull_request;
+  - Cloudflare should watch only `web-app/*`, `CHANGELOG.md` and `results/charts/*`, with non-production branch builds off (setup in `web-app/README.md`);
+  - the release workflow (tags only) and the npm tarballs (`files` lists) are unaffected.
+- **Checked:**
+  - `next build` passes and prerenders all pages;
+  - `types:check` passes;
+  - the OpenNext build works, and on local workerd every page, `/api/search`, `/llms.txt`, the OG images and the 404 page respond correctly;
+  - the staged files have no gitleaks findings;
+  - root lint, typecheck and tests pass.
+  - **Not done:** a visual check. Headless Brave wouldn't produce screenshots here.
+- **Install size:** about 0.9 GB on disk in `web-app/node_modules` (gitignored): Next.js, its SWC binary, workerd and wrangler.

@@ -1,0 +1,35 @@
+---
+title: Limitations
+description: What the v0.1 numbers do and don't show.
+---
+
+- **Adversarial pairs, not real traffic.** Every pair is a deliberately hard near-duplicate. The
+  rates show behaviour on hard cases, not how often such cases occur in production. They are not
+  production hit rates or savings.
+- **Data provenance.** Every pair in v0.1 was written by an AI assistant (Claude): all templated
+  pairs and all 58 freeform drafts. Most freeform labels were also AI-reviewed: only 9 of the 58
+  freeform pairs were reviewed by the author. The author then ran **two blind audit rounds**
+  against the labels: **84.7%** agreement on 300 pairs (95% CI 80.2–88.3%) and **83.0%** on 100
+  pairs (74.5–89.1%). Most disagreements were `reject` pairs the auditor would have reused. One
+  auditor only, with no independent second audit. See the
+  [datasheet](https://github.com/JaswanthRemiel/remicache/blob/main/datasets/DATASHEET.md).
+- **Small freeform sample.** Test has 17 freeform `reuse` and 24 freeform `reject` pairs, so the
+  freeform 0% false hit result is bounded only at 11.7%.
+- **Rules, not a language model.** By design the checker rejects any system prompt difference and
+  earlier turns that differ. The guards reject synonyms they don't know ("peak" vs "highest") and
+  miss swapped everyday nouns ("cats" vs "dogs").
+- **Wrong-entry answers in a crowded cache.** In crowded-cache mode at threshold 0, 2 genuinely
+  wrong answers were served to `reuse` requests; the false hit rate doesn't count them. See
+  [crowded-cache mode](/docs/benchmark/crowded-cache).
+- **The test split has now been seen.** v0.2 needs a fresh test split, an independent second
+  auditor and human-written pairs.
+- Latency was measured on one Mac and three GitHub-hosted x86 runner types only.
+
+## Licences
+
+- Code: MIT.
+- Dataset files the project authors: CC-BY-4.0.
+- The verifier model is Apache-2.0 and isn't bundled. The crowded-cache everyday distractors come
+  from Dolly 15k (CC BY-SA 3.0) and oasst1 (Apache-2.0), so they are rebuilt locally from pinned
+  downloads, not shipped. Details in
+  [LICENSES.md](https://github.com/JaswanthRemiel/remicache/blob/main/datasets/LICENSES.md).

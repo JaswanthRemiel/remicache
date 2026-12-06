@@ -1,0 +1,90 @@
+---
+title: Quickstart
+description: Guard your cache's near matches in a few lines.
+---
+
+Requires Node 22 or later.
+
+<Steps>
+<Step>
+
+### Install
+
+```sh
+npm install remicache
+```
+
+</Step>
+<Step>
+
+### Create a checker
+
+```ts
+import { createChecker } from 'remicache';
+
+const checker = createChecker(); // guards only; add a verifier below
+```
+
+</Step>
+<Step>
+
+### Ask before you reuse
+
+When your cache finds a near match, pass both requests to `check()`:
+
+```ts
+const req = (content: string) => ({
+  messages: [{ role: 'user' as const, content }],
+  model: 'gpt-4o-mini',
+  params: { temperature: 0 },
+});
+
+const decision = await checker.check({
+  incoming: req('Convert 50 USD to INR'),
+  cached: req('Convert 5 USD to INR'),
+  similarity: 0.97, // optional: the similarity your cache computed
+});
+// { verdict: 'reject', stage: 'guards', reasons: [{ code: 'NUMBER_MISMATCH', detail: '50 vs 5' }], ... }
+```
+
+Serve the cached answer only when `decision.verdict === 'reuse'`. Otherwise call the model, as on
+a cache miss.
+
+</Step>
+<Step>
+
+### Optional: add the verifier
+
+```sh
+npm install remicache remicache-verifier
+```
+
+```ts
+import { createChecker } from 'remicache';
+import { createCrossEncoderVerifier } from 'remicache-verifier';
+
+const verifier = await createCrossEncoderVerifier(); // downloads the pinned model on first use
+const checker = createChecker({ preset: 'balanced', verifier });
+```
+
+The verifier runs after the guards and can only turn a `reuse` into a `reject`. See
+[the verifier](/docs/concepts/verifier).
+
+</Step>
+</Steps>
+
+## Where it goes in your cache
+
+```ts
+const hit = await cache.nearest(request); // your cache's lookup
+if (hit) {
+  const decision = await checker.check({ incoming: request, cached: hit.request, similarity: hit.score });
+  if (decision.verdict === 'reuse') return hit.response;
+}
+const response = await callModel(request);
+await cache.store(request, response);
+return response;
+```
+
+`cache.nearest`, `cache.store` and `callModel` stand for your own code. RemiCache only needs the
+two requests: their messages, model, system prompt, tools and parameters.

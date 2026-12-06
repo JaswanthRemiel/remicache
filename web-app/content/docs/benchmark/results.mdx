@@ -1,0 +1,78 @@
+---
+title: Results (v0.1)
+description: The pre-registered test result, the target it missed, and an exploratory comparison.
+---
+
+<Callout title="Where the numbers come from">
+  Every number below comes from a saved run in the repo's
+  [`results/`](https://github.com/JaswanthRemiel/remicache/tree/main/results) folder. The method is
+  in [METHODOLOGY.md](https://github.com/JaswanthRemiel/remicache/blob/main/docs/METHODOLOGY.md),
+  and every decision and every viewing of test results is logged in
+  [DECISIONS.md](https://github.com/JaswanthRemiel/remicache/blob/main/docs/DECISIONS.md). Machine:
+  Apple M5, 10 cores, 16 GB, macOS, Node v24.20.0.
+</Callout>
+
+Results are on the frozen dataset v0.1 `test` split: **329 deliberately hard pairs**, 135 that
+should be reused and 194 that must not be. The final run happened once, as pre-registered, after
+all development on the `dev` split.
+
+- A **true hit** is a `reuse` pair answered from cache.
+- A **false hit** is a `reject` pair answered from cache: a wrong answer served to the user.
+
+## Pre-registered result: the 80% target was not reached
+
+The headline configuration is the reference cache wrapped with RemiCache and the verifier at the
+**`balanced`** preset. **It did not reach the pre-registered 80%, 85% or 90% true-hit operating
+points on test**, so its false hit rate at those points is "not reached". Its best result:
+
+| `balanced`, threshold 0 (every nearest entry goes to the checker) | test                                       |
+| ----------------------------------------------------------------- | ------------------------------------------ |
+| true hit rate                                                     | **66.7%** (90/135), 95% CI 59.3–74.8%      |
+| false hit rate                                                    | **0.0%** (0/194), 95% upper bound **1.5%** |
+| false hit rate, freeform pairs only                               | 0.0% (0/24), 95% upper bound 11.7%         |
+
+The upper bounds are one-sided 95% Clopper-Pearson bounds. On dev the same configuration reached
+82.5% true hits. Every lost true hit on test was a **rejection** (the request goes to the model,
+as on a cache miss), never a wrong answer: the structural guards, developed on dev, reject
+rewordings they haven't seen.
+
+The other systems reach 80% true hits only at much higher false hit rates (overall,
+interpolated): reference cache 63.0%, GPTCache 0.1.44 77.3%, LiteLLM 1.110.3 58.1%, OmniRoute
+3.8.54 60.0%.
+
+<img
+  src="/charts/threshold-curve-test.svg"
+  alt="Threshold sweeps on the test split: false hit rate against true hit rate for each system. RemiCache balanced stays at 0% false hits up to 66.7% true hits; the other systems reach similar true hit rates only at much higher false hit rates."
+  className="rounded-lg"
+/>
+
+## Exploratory comparison
+
+<Callout type="warn" title="Not pre-registered">
+  This comparison was chosen after the test results were seen, so read it as descriptive.
+</Callout>
+
+For each system it takes the swept threshold whose true hit rate is closest to `balanced`'s 66.7%.
+
+| system (threshold)       | true hits      | false hits                     |
+| ------------------------ | -------------- | ------------------------------ |
+| RemiCache `balanced` (0) | 66.7% (90/135) | 0.0% (0/194), upper bound 1.5% |
+| LiteLLM (0.95)           | 67.4% (91/135) | 46.4% (90/194)                 |
+| GPTCache (0.95)          | 67.4% (91/135) | 64.4% (125/194)                |
+| OmniRoute (0.95)         | 71.9% (97/135) | 50.0% (97/194)                 |
+| reference (0.95)         | 60.0% (81/135) | 50.0% (97/194)                 |
+
+Each tool ran in its documented setup. Their threshold-only design is a choice, not a bug: they
+don't claim to tell a changed number from a paraphrase. Source:
+[results/report-test.md](https://github.com/JaswanthRemiel/remicache/blob/main/results/report-test.md),
+section 3.
+
+## The dev-to-test drop
+
+On dev, `balanced` reached 82.5% true hits; on test, 66.7%. The drop came almost entirely from the
+structural guards, in paraphrase, temporal, output-format, unit and negation phrasings. The rules
+were written while looking at dev, and they reject rewordings they haven't seen. That is the
+overfitting a held-out test split is meant to expose. The next version will be judged on a fresh
+test split.
+
+See also: [crowded-cache mode](/docs/benchmark/crowded-cache) and [limitations](/docs/limitations).

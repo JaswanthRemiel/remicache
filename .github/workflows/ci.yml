@@ -1,9 +1,13 @@
 name: CI
 
+# The website (web-app/) has its own toolchain and is built by Cloudflare, so changes there alone
+# don't run the package checks.
 on:
   push:
     branches: [main]
+    paths-ignore: ['web-app/**']
   pull_request:
+    paths-ignore: ['web-app/**']
 
 permissions:
   contents: read

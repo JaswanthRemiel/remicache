@@ -10,6 +10,7 @@ export default tseslint.config(
       'results/**',
       '**/.venv/**',
       'external/**',
+      'web-app/**', // the website has its own toolchain (web-app/package.json)
     ],
   },
   ...tseslint.configs.strictTypeChecked,

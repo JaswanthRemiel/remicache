@@ -1,0 +1,37 @@
+---
+title: Crowded-cache mode
+description: One cache with 2,000 similar entries, so a request can be answered from the wrong entry.
+---
+
+The main results put each pair in its own empty cache. Crowded-cache mode preloads one cache with
+**2,000 entries** (every test A side plus hard, in-domain and everyday distractors), then sends
+every B side. So a request can also be answered from the **wrong entry**.
+
+<Callout type="warn" title="Still adversarial">
+  These are still adversarial pairs, not representative traffic, so the rates are not production
+  hit rates or savings.
+</Callout>
+
+| `balanced`, nearest-only | true hits      | false hits               | wrong-entry hits | genuinely wrong answers | upstream calls avoided |
+| ------------------------ | -------------- | ------------------------ | ---------------- | ----------------------- | ---------------------- |
+| threshold 0              | 64.4% (87/135) | 0.0% (0/194), bound 1.5% | 2.1% (7/329)     | **2**                   | 47.7%                  |
+| threshold 0.80           | 63.7% (86/135) | 0.0% (0/194), bound 1.5% | 1.8% (6/329)     | 0                       | 47.1%                  |
+
+The wrong-entry hits were classified with a pre-registered rule, and the maintainer reviewed every
+hand-judged one. At threshold 0, **2 of the 7 are genuinely wrong**: "reverse a string in python?"
+and "python reverse string??" were served the cached answer for sorting strings in reverse
+alphabetical order. Both are `reuse` pairs, so the 0.0% false hit rate doesn't count them. The
+other 5 (for example "38.0 °C" served "38 degrees Celsius") are arguably equivalent.
+
+104 of the 329 B requests (31.6%) have an exact copy in the cache, which lifts every system's true
+hit rate. At their swept thresholds, the other systems get 18.5–62.2% true hits with 18.6–73.2%
+false hits.
+
+<img
+  src="/charts/threshold-curve-test-crowded.svg"
+  alt="Threshold sweeps on the test split in crowded-cache mode: false hit rate against true hit rate for each system."
+  className="rounded-lg"
+/>
+
+Source:
+[results/report-crowded-test.md](https://github.com/JaswanthRemiel/remicache/blob/main/results/report-crowded-test.md).

@@ -1,0 +1,53 @@
+---
+title: Introduction
+description: A small, local checker that decides whether reusing a cached LLM answer is safe.
+---
+
+Semantic caches match prompts by embedding similarity, so "Convert 5 USD to INR" and "Convert 50
+USD to INR" can look like the same question and get the same cached answer. **RemiCache** is a
+small, local checker that sits **inside** any semantic cache. When the cache finds a near match,
+RemiCache decides whether reusing that answer is actually safe.
+
+It is **not a cache**. It doesn't store, embed or search anything. You keep your cache; RemiCache
+answers one question per near match: _reuse_ or _reject_.
+
+## What you get
+
+<Cards>
+  <Card title="Quickstart" href="/docs/quickstart">
+    Install `remicache` and guard your first cache lookup.
+  </Card>
+  <Card title="How it works" href="/docs/concepts/how-it-works">
+    Policy gate, context guard, structural guards and the optional verifier.
+  </Card>
+  <Card title="Results" href="/docs/benchmark/results">
+    The pre-registered v0.1 test result, including the target it missed.
+  </Card>
+  <Card title="Limitations" href="/docs/limitations">
+    What the numbers do and don't show.
+  </Card>
+</Cards>
+
+## The three packages
+
+| package              | what it is                                                                      | dependencies                            |
+| -------------------- | ------------------------------------------------------------------------------- | --------------------------------------- |
+| `remicache`          | the checker: policy gate, context guard, structural guards                      | none                                    |
+| `remicache-verifier` | optional cross-encoder verifier (`cross-encoder/nli-deberta-v3-xsmall`, int8)   | Transformers.js; 87.4 MB model download |
+| `remicache-bench`    | RemiCache Bench, a reproducible benchmark of false hits and true hits in caches | the two above, Transformers.js, zod     |
+
+## Principles
+
+- **Fail closed.** When in doubt, reject: a rejected reuse costs one model call, a wrong reuse
+  serves a wrong answer.
+- **Each stage can only reject.** Nothing later in the pipeline can overturn a rejection.
+- **Explain every rejection.** Each `reject` carries machine-readable reason codes.
+- **Local and small.** `remicache` has no runtime dependencies and makes no network calls.
+- **Report what was measured.** The headline result was pre-registered and run once on a held-out
+  test split, and it is reported even though it missed its target.
+
+<Callout title="Temperature">
+  Requests without a temperature are never reused by default. Provider defaults are usually above 0,
+  so RemiCache rejects reuse when the new request sets no `temperature` (`TEMPERATURE_MISSING`) or a
+  non-zero one. Opt in with `policy.allowMissingTemperature` or `policy.allowNonZeroTemperature`.
+</Callout>

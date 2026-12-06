@@ -1,0 +1,55 @@
+---
+title: Guards and reason codes
+description: The nine structural guards and every reason code a check can return.
+---
+
+The guards compare the two **final user messages** after normalising case, punctuation, number
+words ("five" and "5"), common shorthand and one-letter typos in longer words. Each guard looks for
+one kind of difference that changes the answer but barely moves an embedding.
+
+Every example below is a real verdict from `remicache` 0.1.1 with default options.
+
+| guard          | reason code            | rejected example (cached → incoming)                             |
+| -------------- | ---------------------- | ---------------------------------------------------------------- |
+| `numbers`      | `NUMBER_MISMATCH`      | Convert 5 USD to INR → Convert 50 USD to INR                     |
+| `units`        | `UNIT_MISMATCH`        | run 5 km → run 5 miles                                           |
+| `negation`     | `NEGATION_MISMATCH`    | coffee with sugar → coffee without sugar                         |
+| `quantifiers`  | `QUANTIFIER_MISMATCH`  | hotels with at least 4 stars → hotels with at most 4 stars       |
+| `comparatives` | `COMPARATIVE_MISMATCH` | the best phone under 20k → the worst phone under 20k             |
+| `direction`    | `DIRECTION_MISMATCH`   | flights from Mumbai to Goa → flights from Goa to Mumbai          |
+| `temporal`     | `TEMPORAL_MISMATCH`    | weather in Pune tomorrow → weather in Pune today                 |
+| `targetFormat` | `TARGET_MISMATCH`      | translate this to French → translate this to Spanish             |
+| `entities`     | `ENTITY_MISMATCH`      | Apple stock price → Amazon stock price                           |
+
+The negation guard also returns `OPPOSITE_MISMATCH` for swapped opposites. And rewordings that
+mean the same thing pass: "What is the capital of France?" and "what is the capital of france"
+are reused, and so are "Convert 5 USD to INR" and "convert five usd into inr".
+
+Turn individual guards off with `guards`, for example `createChecker({ guards: { entities: false } })`.
+All are on by default.
+
+## All reason codes
+
+| stage        | code                     | meaning                                                                    |
+| ------------ | ------------------------ | -------------------------------------------------------------------------- |
+| `policy`     | `TEMPERATURE_MISSING`    | the incoming request sets no temperature                                   |
+| `policy`     | `TEMPERATURE_NONZERO`    | the incoming request's temperature is above 0                              |
+| `policy`     | `TEMPERATURE_INVALID`    | the temperature isn't a valid number                                       |
+| `policy`     | `TOOL_CALLS`             | the cached response contained tool calls (`meta.cachedResponseHadToolCalls`) |
+| `policy`     | `NEVER_CACHE_ROUTE`      | `meta.route` is in `policy.neverCacheRoutes`                               |
+| `context`    | `MODEL_MISMATCH`         | different models                                                           |
+| `context`    | `SYSTEM_PROMPT_MISMATCH` | different system prompts                                                   |
+| `context`    | `TOOLS_MISMATCH`         | different tool definitions                                                 |
+| `context`    | `PARAMS_MISMATCH`        | different parameters                                                       |
+| `context`    | `NO_FINAL_USER_MESSAGE`  | a request doesn't end with a user message                                  |
+| `context`    | `HISTORY_MISMATCH`       | different earlier turns                                                    |
+| `guards`     | see the table above      | plus `OPPOSITE_MISMATCH` from the negation guard                           |
+| `similarity` | `BELOW_LOW_BAND`         | similarity below the low band (verifier configurations only)               |
+| `verifier`   | `VERIFIER_DIFFERENT`     | the verifier's score is below the threshold                                |
+| `error`      | `LATENCY_BUDGET`         | the check ran past its latency budget                                      |
+| `error`      | `INTERNAL_ERROR`         | an exception during the check                                              |
+
+## What the guards miss
+
+The guards are rules, not a language model. They reject synonyms they don't know ("peak" vs
+"highest") and miss swapped everyday nouns ("cats" vs "dogs"). See [limitations](/docs/limitations).

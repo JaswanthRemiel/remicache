@@ -1,0 +1,61 @@
+---
+title: The verifier
+description: An optional local cross-encoder that takes a second look after the guards.
+---
+
+`remicache-verifier` adds a small cross-encoder that scores whether the two final user messages
+ask the same thing ("same question" means entailment, cached → incoming). It runs after the
+guards and **can only turn a `reuse` into a `reject`**, never the reverse.
+
+```sh
+npm install remicache remicache-verifier
+```
+
+```ts
+import { createChecker } from 'remicache';
+import { createCrossEncoderVerifier } from 'remicache-verifier';
+
+const verifier = await createCrossEncoderVerifier({ cacheDir: '.cache/models' });
+const checker = createChecker({ preset: 'balanced', verifier });
+```
+
+- **Model:** `cross-encoder/nli-deberta-v3-xsmall` (Apache-2.0), pinned revision `a150876`, int8
+  ONNX, 87.4 MB. Downloaded from Hugging Face on first use and cached; not bundled.
+- **Runs on CPU** through Transformers.js. On x86 CPUs with AVX-512 VNNI it uses the VNNI file,
+  elsewhere AVX2; on ARM, the ARM file.
+
+## Presets
+
+Presets change only how the verifier is used. They never relax the policy gate, the context guard
+or the structural guards. All were tuned on dev; the numbers are from the v0.1 test split,
+threshold 0.
+
+| preset         | verifier                                     | test true hits | test false hits   |
+| -------------- | -------------------------------------------- | -------------- | ----------------- |
+| (no verifier)  | none: guards only                            | 71.9%          | 7.7% (15/194)     |
+| `strict`       | on every guard-passed pair, threshold 0.7408 | 64.4%          | 0.0% (bound 1.5%) |
+| **`balanced`** | on every guard-passed pair, threshold 0.1180 | 66.7%          | 0.0% (bound 1.5%) |
+| `lenient`      | only below similarity 0.95, threshold 0.0074 | 71.1%          | 4.6%              |
+
+Explicit options (`verifierMode`, `bands`, `verifierThreshold`) override the preset. A preset
+without a verifier runs the guards only and adds a `NO_VERIFIER` warning to each decision.
+
+## Latency
+
+Time inside `check()` per decision; your cache's own embedding and search time is extra.
+
+| what                                         | machine                                        | p50     | p99      |
+| -------------------------------------------- | ---------------------------------------------- | ------- | -------- |
+| checker, guards only (test run)              | Apple M5, 10 cores, 16 GB                      | 0.15 ms | 0.47 ms  |
+| checker with `balanced` verifier (test run)  | Apple M5, 10 cores, 16 GB                      | 0.17 ms | 11.27 ms |
+| verifier call, AVX-512 VNNI file             | GitHub x86 runner, Intel Xeon 6975P-C, 2 cores | 13.1 ms | 17.2 ms  |
+| verifier call, AVX-512 VNNI file             | GitHub x86 runner, AMD EPYC 9V45, 2 cores      | 9.7 ms  | 22.7 ms  |
+| verifier call, AVX2 file (CPUs without VNNI) | GitHub x86 runner, Intel Xeon 6975P-C, 2 cores | 18.2 ms | 28.2 ms  |
+
+The target was p99 ≤ 25 ms per verifier call on x86. It was met on the two runners whose CPUs
+have AVX-512 VNNI, and missed with the AVX2 file used on other x86 CPUs.
+
+## Bring your own
+
+Any object with `name`, `score(cached, incoming)` returning a promise of a number in [0, 1], and
+per-preset `thresholds` works as a verifier. See the [API reference](/docs/reference/api#verifier).

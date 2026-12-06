@@ -1,0 +1,49 @@
+---
+title: How it works
+description: The stages a check runs through, and what a decision contains.
+---
+
+A check takes the **incoming** request, the **cached** request whose answer your cache wants to
+reuse, and optionally the similarity your cache computed. It runs these stages in order and stops
+at the first rejection:
+
+| stage        | what it checks                                                                                                                       | example reason codes                                                     |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| `policy`     | the incoming request's temperature, whether the cached response used tool calls, never-cache routes                                  | `TEMPERATURE_MISSING`, `TEMPERATURE_NONZERO`, `TOOL_CALLS`               |
+| `context`    | same model, system prompt, tools, parameters and earlier turns; both requests end with a user message                                | `MODEL_MISMATCH`, `SYSTEM_PROMPT_MISMATCH`, `HISTORY_MISMATCH`           |
+| `guards`     | nine [structural guards](/docs/concepts/guards) on the two final user messages                                                       | `NUMBER_MISMATCH`, `NEGATION_MISMATCH`, `DIRECTION_MISMATCH`             |
+| `similarity` | with a verifier only: the similarity bands of the chosen preset or options                                                           | `BELOW_LOW_BAND`                                                         |
+| `verifier`   | with a verifier only: a [cross-encoder](/docs/concepts/verifier) scores whether the two final messages ask the same thing            | `VERIFIER_DIFFERENT`                                                     |
+| `error`      | the check ran past its latency budget (50 ms, or 100 ms with a verifier), or something threw                                         | `LATENCY_BUDGET`, `INTERNAL_ERROR`                                       |
+
+Without a verifier, a pair that passes the guards is reused. Nothing after the guards can undo a
+guard's rejection: the similarity bands and the verifier can only turn a `reuse` into a `reject`.
+The one exception is the `lenient` preset's high band, which reuses a guard-passed pair at
+similarity 0.95 or above without calling the verifier.
+
+## The decision
+
+```ts
+interface Decision {
+  verdict: 'reuse' | 'reject';
+  stage: 'policy' | 'context' | 'guards' | 'similarity' | 'verifier' | 'error';
+  reasons: { code: string; detail: string }[]; // empty when the verdict is reuse
+  similarity?: number; // passed through from the input
+  verifier?: { name: string; score: number }; // set when the verifier ran
+  warnings?: string[]; // e.g. a preset was chosen but no verifier configured
+  latencyMs: number;
+}
+```
+
+`stage` is the stage that rejected, or the last stage that ran when the verdict is `reuse`.
+
+## Failing closed
+
+- A request with **no temperature** is rejected by default, because provider defaults are usually
+  above 0. So is a **non-zero** temperature.
+- A **different system prompt** or **different earlier turns** always reject. The checker doesn't
+  try to judge whether the difference matters.
+- A check that runs past its **latency budget** is rejected rather than allowed through.
+- An **exception** anywhere in the check becomes a rejection with `INTERNAL_ERROR`.
+
+A rejection costs one model call, as on a cache miss. A wrong reuse serves a wrong answer.

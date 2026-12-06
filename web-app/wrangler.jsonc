@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "remicache-web",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS",
+  },
+  "services": [
+    // self-reference, required by OpenNext; the service name must match "name"
+    { "binding": "WORKER_SELF_REFERENCE", "service": "remicache-web" },
+  ],
+  "routes": [{ "pattern": "remicache.remiel.in", "custom_domain": true }],
+  "observability": { "enabled": false },
+}

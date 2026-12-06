@@ -1,0 +1,45 @@
+---
+title: Run the benchmark
+description: RemiCache Bench measures false hits and true hits in semantic caches.
+---
+
+`remicache-bench` is a reproducible benchmark of **false hits** (a cached answer served for a
+request that needed a different one) and **true hits** in semantic caches for LLM apps.
+
+```sh
+npx remicache-bench --help
+npx remicache-bench run --split dev --systems reference,reference+remicache --limit 40
+npx remicache-bench report --split dev
+```
+
+- **Dataset:** the frozen RemiCache dataset v0.1 (dev and test, 630 adversarial pairs) and the
+  crowded-cache hard distractors are bundled with the package (CC-BY-4.0).
+- **Systems:** `reference` (a naive embedding cache) and `reference+remicache` run from the
+  package alone; the embedding model downloads on first use. GPTCache, LiteLLM and OmniRoute need
+  their separately installed sidecars from a clone of the repo.
+- **Verifier runs:** add `--verifier default --preset balanced`.
+- **Crowded-cache mode:** add `--mode crowded --cache-size 2000 --repeats 3`. The everyday
+  distractors are rebuilt locally from pinned downloads (`pnpm dataset:crowded easy` in a clone),
+  because their licences don't allow redistribution here.
+- **Results** are written as JSON, one file per configuration, with the commit, environment and
+  every pair's outcome. `report` rebuilds the Markdown report and charts from them.
+
+<Callout type="warn" title="The test split">
+  Running the test split needs `--final`. The v0.1 test runs are done and logged, so please don't
+  tune on test.
+</Callout>
+
+## From a clone
+
+```sh
+corepack enable
+pnpm install
+pnpm lint && pnpm typecheck && pnpm test
+pnpm dataset:validate
+pnpm bench run --split dev --systems reference,reference+remicache
+pnpm bench report --split dev
+```
+
+External systems are installed separately, never vendored: GPTCache 0.1.44 (Python venv),
+LiteLLM 1.110.3 (Python 3.12 venv and Qdrant v1.20.0) and OmniRoute 3.8.54. See the
+[README](https://github.com/JaswanthRemiel/remicache#reproduce).
