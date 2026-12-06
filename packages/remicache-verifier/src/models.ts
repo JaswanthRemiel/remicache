@@ -108,13 +108,13 @@ export function fileKeyFor(
 ): FileKey {
   if (arch === 'arm64') return 'arm64';
   if (arch === 'x64') return spec.preferVnni && spec.files.x64Vnni && hasVnni ? 'x64Vnni' : 'x64';
-  throw new Error(`@remicache/verifier: no model file for CPU architecture "${arch}"`);
+  throw new Error(`remicache-verifier: no model file for CPU architecture "${arch}"`);
 }
 
 /** The ONNX file stem for this CPU (or for an explicit file key). */
 export function modelFile(spec: ModelSpec, arch: string = process.arch, key?: FileKey): string {
   const k = key ?? fileKeyFor(spec, arch);
   const f = spec.files[k];
-  if (f === undefined) throw new Error(`@remicache/verifier: ${spec.id} has no "${k}" file`);
+  if (f === undefined) throw new Error(`remicache-verifier: ${spec.id} has no "${k}" file`);
   return f;
 }

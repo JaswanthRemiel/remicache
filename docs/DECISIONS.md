@@ -239,7 +239,7 @@ One or two lines of reasoning per non-obvious choice. Newest at the bottom.
 
 ## 2026-11-29 (M5 plan)
 
-- **Verifier packaging:** a separate optional package, `@remicache/verifier` (`packages/remicache-verifier`), holds Transformers.js. `remicache` only defines the `Verifier` interface (`name`, `score(cached, incoming)` in [0, 1], per-preset `thresholds`) and stays dependency-free.
+- **Verifier packaging:** a separate optional package, `remicache-verifier` (`packages/remicache-verifier`), holds Transformers.js. `remicache` only defines the `Verifier` interface (`name`, `score(cached, incoming)` in [0, 1], per-preset `thresholds`) and stays dependency-free.
 - **The verifier can never overrule a guard's rejection.** It runs after the policy gate, the context guard and the structural guards, and can only turn a would-be reuse into a reject.
 - **Pipeline after the guards:** similarity bands, then the verifier. Gray mode: similarity ≥ `high` → reuse, < `low` → reject, in between → verifier. All mode: the verifier runs on every pair that passes the guards; the low band still rejects; the high band is ignored. No similarity passed → the verifier runs. A verifier error or timeout is a reject (fail closed).
 - **Latency:** verifier p99 ≤ 25 ms per call on CPU, on both the Mac and the x86 CI runner, with the hardware recorded next to every latency number. Default checker budget 100 ms with a verifier (50 ms without).
@@ -316,7 +316,7 @@ Dev only; all from `results/report.md` ("Verifier modes"). 70 runs: the grid fro
 
 Maintainer decision: option 1 (smaller models) with option 2 (one direction) as a variant, option 3 (hardware-class budget) as the fallback. Acceptance: p99 ≤ 25 ms per call on the x86 CI runner and AUC within about 0.03 of DeBERTa's 0.910 on all 301 dev pairs; pick the best candidate that meets both.
 
-- **Candidates** (licences and training data checked before downloading; `datasets/LICENSES.md`): `cross-encoder/nli-MiniLM2-L6-H768` and `cross-encoder/nli-distilroberta-base` (both Apache-2.0, SNLI + MultiNLI, int8 ARM and AVX2 files). **Excluded:** `MoritzLaurer/xtremedistil-l6-h256-mnli-fever-anli-ling-binary` and `MoritzLaurer/MiniLM-L6-mnli-binary` state no licence and ship no ONNX file; three `agentlans/*-nli` models don't state their training data and ship no ONNX file; `Pankaj8922/bert-small-nli` ships no ONNX file (`@remicache/verifier` downloads models from the Hub at run time, so it needs a published ONNX export).
+- **Candidates** (licences and training data checked before downloading; `datasets/LICENSES.md`): `cross-encoder/nli-MiniLM2-L6-H768` and `cross-encoder/nli-distilroberta-base` (both Apache-2.0, SNLI + MultiNLI, int8 ARM and AVX2 files). **Excluded:** `MoritzLaurer/xtremedistil-l6-h256-mnli-fever-anli-ling-binary` and `MoritzLaurer/MiniLM-L6-mnli-binary` state no licence and ship no ONNX file; three `agentlans/*-nli` models don't state their training data and ship no ONNX file; `Pankaj8922/bert-small-nli` ships no ONNX file (`remicache-verifier` downloads models from the Hub at run time, so it needs a published ONNX export).
 - **One direction** is now an option for NLI models (`symmetric: false`: entailment of cached → incoming only). Both directions stays the default. `bench verifier-scores` now times one direction and both directions for every model, and the DeBERTa score files were regenerated with true one-direction scores (the earlier files, from `aacacc6`, scored both directions only).
 - **Mac results** (Apple M5, 10 cores, 16 GB, macOS, Node v24.20.0; `results/verification/m5-verifier-report.md`), ARM file:
 
@@ -333,7 +333,7 @@ Maintainer decision: option 1 (smaller models) with option 2 (one direction) as 
 
 - **Only DeBERTa meets the AUC bar** (≥ about 0.88): both directions 0.912, one direction 0.918. MiniLM2 (0.865) and distilroberta (0.837) don't. One direction costs DeBERTa on freeform pairs (AUC 0.894 vs 0.924; FH @ TH 90% 45.5% vs 36.4%; n = 6 / 11). Whether one direction meets 25 ms on x86 is decided by the CI run (all three candidates, both modes, one step).
 - **Two more levers in the same CI run** (maintainer request):
-  - **ONNX Runtime intra-op threads:** `@remicache/verifier` takes `intraOpNumThreads`; CI times DeBERTa at default, 1 and 2 threads, each in one and both directions.
+  - **ONNX Runtime intra-op threads:** `remicache-verifier` takes `intraOpNumThreads`; CI times DeBERTa at default, 1 and 2 threads, each in one and both directions.
   - **AVX-512 VNNI file:** DeBERTa's repo publishes `onnx/model_qint8_avx512_vnni.onnx` (87.4 MB, same licence and commit). CI times it next to the AVX2 file, prints whether the runner CPU reports `avx512_vnni` (read from `/proc/cpuinfo`), and the CI report compares the two files' dev scores on the runner. On the Mac the VNNI file's dev scores are identical to the ARM file's (max absolute difference 0.0000; 0 decision flips on guard-passed pairs at the balanced threshold). The package can select it (`preferVnni`, used only on x64 CPUs that report `avx512_vnni`); it stays off until CI shows it faster with the same scores.
 - **Report thresholds:** the comparison report now shows, per row, the threshold recomputed by the rule from that file ("rule threshold", which the row's rates use) next to the registry value the package and bench use ("registry (in use)"). Until a final choice, the registry keeps DeBERTa's round-1 values and neutral 0.5 for other candidates.
 
@@ -423,7 +423,7 @@ Written and committed before any test result exists. `test.jsonl` has not been o
   | reference+remicache+verifier, **`balanced`** | 0, 0.70–0.95 as above                                                             |
   | reference+remicache+verifier, `lenient`      | 0, 0.70–0.95 as above                                                             |
 
-  Checker and verifier exactly as committed: `@remicache/verifier` `nli-deberta-xsmall`, one direction, thresholds strict 0.7408 / balanced 0.1180 / lenient 0.0074; presets as in `packages/remicache/src/presets.ts`. No ablations and no mode/band grid on test.
+  Checker and verifier exactly as committed: `remicache-verifier` `nli-deberta-xsmall`, one direction, thresholds strict 0.7408 / balanced 0.1180 / lenient 0.0074; presets as in `packages/remicache/src/presets.ts`. No ablations and no mode/band grid on test.
 
 - **Headline configuration:** `reference+remicache+verifier` at the **`balanced`** preset.
 - **Headline metrics:** false hit rate at 80%, 85% and 90% true hits (interpolated over each system's threshold sweep), **overall and wording-only**, plus **templated vs freeform** true and false hit rates. Everything else in the report (per category, latency, context/params, other presets) is secondary. "Not reached" is reported as such, not extrapolated.
@@ -490,7 +490,7 @@ Written and committed before any crowded-cache test result exists. No crowded-ca
 
 **Amended on 2026-12-05 (next entry): new bench commit, and a classification method for wrong-entry hits. Where the two differ, the amendment applies.**
 
-- **System:** the frozen v0.1 checker and `@remicache/verifier` exactly as in the M5 final run (balanced threshold 0.1180, one direction). The bench code is this commit. The only changes since the dev runs are report text and a config description, which don't affect any decision.
+- **System:** the frozen v0.1 checker and `remicache-verifier` exactly as in the M5 final run (balanced threshold 0.1180, one direction). The bench code is this commit. The only changes since the dev runs are report text and a config description, which don't affect any decision.
 - **Data:** dataset v0.1, `test` split, 329 pairs, `test.jsonl` sha256 `82cad9c4316f88f5f3ba2901de6c7e25715fa2a1f4f6adcf275e33916508d109`.
 - **Cache:** 2,000 entries, preload seed 20261201 (B order seed 20261202). It contains every unique test A side; all hard distractors from `datasets/crowded/v0.1/hard-test.jsonl` (55, sha256 `b366e2ead85c9172f35668678d61c471fc5a35b0bf348f14d9a67f9040235bbe`); all in-domain distractors, which are the **dev pair sides** (`dev.jsonl` sha256 `1efe2512aea21a04c2971d5be0b1051621e576eba0f4aad90358050cf01ed572`); and easy distractors up to 2,000 from the locally built `easy.jsonl` (sha256 `77d5f40dcdd3471d4c09bc32fb97815365a84768787fd485b9f1b8e3b9d05d8e`). The runner records the composition and these hashes in every result file.
 - **Protocol:** identical to dev: `--mode crowded --split test --final --cache-size 2000 --repeats 3`, non-streaming, mock upstream, no warmup, 300 ms untimed settle for LiteLLM and OmniRoute, OmniRoute's rate limiter off. Machine: this Mac (Apple M5, 10 cores, 16 GB), Qdrant v1.20.0 for LiteLLM.
@@ -579,3 +579,12 @@ This amends the pre-registration above. It was written before any crowded-cache 
   - Threshold 0.80: 63.7% (86/135), 0.0% (0/194, upper bound 1.5%), 1.8% (6/329), all 6 arguably equivalent.
   - Upstream calls avoided: 47.7% and 47.1%. Exact-copy share: 104 of 329 test B requests.
   - Nothing is changed in response to these results.
+
+## 2026-12-06 (M7: release plan, package names)
+
+M7 plan approved by the maintainer with these decisions:
+
+- **Unscoped package names:** `@remicache/verifier` is renamed **`remicache-verifier`**. All three packages (`remicache`, `remicache-bench`, `remicache-verifier`) will be published unscoped from the maintainer's existing npm account, which also owns `remimem`. No npm org is created. The rename is applied everywhere: package.json files, imports, docs, reports, this file and LICENSES.md. CI didn't reference the name. **Saved result files (`results/*.json`) keep the old name in their recorded config**, because they are run records. Reports regenerated from them now print the new name (checked: identical to the renamed reports apart from the name).
+- **Version** 0.1.0 for all three packages.
+- **Secrets scan** with gitleaks (Homebrew) approved.
+- Nothing is published until the maintainer approves. Repo visibility and any history rewrite are the maintainer's decisions.

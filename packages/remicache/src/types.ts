@@ -65,7 +65,7 @@ export const PRESET_NAMES: readonly Preset[] = ['strict', 'balanced', 'lenient']
 
 /**
  * A gray-zone verifier: compares the two final user messages directly. Implementations live
- * outside this package (e.g. @remicache/verifier), so remicache stays dependency-free.
+ * outside this package (e.g. remicache-verifier), so remicache stays dependency-free.
  */
 export interface Verifier {
   /** Stable description, e.g. "cross-encoder/quora-distilroberta-base@f62e7a4 (qint8_arm64)". */

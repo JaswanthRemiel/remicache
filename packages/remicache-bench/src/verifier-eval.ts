@@ -2,7 +2,7 @@
 // models on all pairs (threshold-free ROC AUC + false hits at fixed true-hit levels) and set
 // per-preset thresholds on the pairs that pass the M4 guards.
 import { cpus, platform, release, totalmem } from 'node:os';
-import { cpuHasAvx512Vnni } from '@remicache/verifier';
+import { cpuHasAvx512Vnni } from 'remicache-verifier';
 import type { Pair } from './dataset/schema.js';
 import { lastUserText } from './systems/reference.js';
 

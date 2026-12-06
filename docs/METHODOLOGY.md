@@ -131,7 +131,7 @@ primary result.
   - The word lists (names, units, shorthand, opposites) are written from general knowledge, not
     from the dataset. Changes driven by dev results are logged in `docs/DECISIONS.md`.
 
-- **reference+remicache+verifier** (M5): the same, with the optional `@remicache/verifier`
+- **reference+remicache+verifier** (M5): the same, with the optional `remicache-verifier`
   package. After the guards (so it can never undo a guard's rejection), a local cross-encoder
   compares the two final user messages and can turn a reuse into a reject. Model:
   `cross-encoder/nli-deberta-v3-xsmall` (int8 ONNX, CPU; "same question" = the cached question

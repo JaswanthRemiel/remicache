@@ -42,7 +42,7 @@ export function forbiddenImports(file: string, code: string): string[] {
   return bad;
 }
 
-describe('@remicache/verifier package isolation', () => {
+describe('remicache-verifier package isolation', () => {
   it('imports nothing outside its own src/ except declared dependencies and node builtins', () => {
     // This file is skipped: its fixture strings below are deliberately forbidden imports.
     const files = readdirSync(srcDir, { recursive: true, encoding: 'utf8' }).filter(

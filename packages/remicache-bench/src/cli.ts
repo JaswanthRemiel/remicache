@@ -20,7 +20,7 @@ import {
   MODELS,
   type ModelKey,
   type ModelSpec,
-} from '@remicache/verifier';
+} from 'remicache-verifier';
 import {
   falseHitAtTrueHit,
   hardware,
