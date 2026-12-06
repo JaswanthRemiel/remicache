@@ -13,6 +13,11 @@ only the version number changes.
 
 - The repo's release checklist and status file now record that 0.1.0 is published on npm.
 
+### Release workflow
+
+- Publish local tarballs as `./pack/<file>.tgz`. Without the `./`, npm read `pack/<file>.tgz` as
+  a GitHub repository and the first v0.1.1 run failed before publishing anything.
+
 ## [0.1.0] - 2026-12-06
 
 First release.

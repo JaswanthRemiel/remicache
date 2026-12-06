@@ -646,3 +646,9 @@ M7 plan approved by the maintainer with these decisions:
 - v0.1.0 is on npm for all three packages (published by the maintainer, tag `v0.1.0` at b80060f).
 - **v0.1.1:** all three packages bumped to 0.1.1, with a CHANGELOG entry. Nothing changed in the packages' code, bundled data or READMEs since 0.1.0, so the entry says so; the only fix is repo docs (the checklist and STATUS now record the 0.1.0 publish).
 - **Checks:** frozen install (lockfile unchanged), lint, typecheck, tests (321), build. The workflow's tag guard passes for v0.1.1, the CHANGELOG extraction gives the 0.1.1 section, and the tarball checks pass on 0.1.1 tarballs (workspace versions resolve to 0.1.1, `remicache` has zero dependencies). No tag or push by Claude.
+
+## 2026-12-06 (release workflow: first run failed, fixed)
+
+- **First run (v0.1.1 tag):** `verify` passed; `publish` failed at the first package before anything was published. npm read `pack/remicache-0.1.1.tgz` as the GitHub shorthand `pack/remicache-0.1.1.tgz` and tried `git ls-remote ssh://git@github.com/pack/...`.
+- **Fix:** publish `./pack/<file>.tgz`. Reproduced locally with `npm publish --dry-run` (the old path gives the same git error; the `./` path publishes as remicache 0.1.1 in dry-run). The OIDC exchange itself is still untested, because the run failed before reaching it.
+- Nothing is on npm at 0.1.1 and no GitHub release was created. The CHANGELOG's 0.1.1 entry now mentions the fix.

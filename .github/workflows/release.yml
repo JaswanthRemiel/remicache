@@ -145,7 +145,8 @@ jobs:
             if npm view "$p@$V" version >/dev/null 2>&1; then
               echo "$p@$V is already on npm: skipped"
             else
-              npm publish "pack/$p-$V.tgz" --access public
+              # "./" is required: npm reads "pack/x.tgz" as the GitHub repo pack/x.tgz
+              npm publish "./pack/$p-$V.tgz" --access public
             fi
           done
 
