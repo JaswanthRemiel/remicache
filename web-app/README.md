@@ -35,7 +35,7 @@ In the Cloudflare dashboard: **Workers & Pages → Create → Import a repositor
 
 | setting                 | value                                                         |
 | ----------------------- | ------------------------------------------------------------- |
-| Project (Worker) name   | `remicache-web` (must match `name` in `wrangler.jsonc`)       |
+| Project (Worker) name   | `remicache` (must match `name` and the self-reference `service` in `wrangler.jsonc`) |
 | Root directory / path   | `web-app`                                                     |
 | Build command           | `pnpm exec opennextjs-cloudflare build`                       |
 | Deploy command          | `pnpm exec opennextjs-cloudflare deploy`                      |
