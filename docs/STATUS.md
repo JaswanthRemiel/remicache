@@ -1,6 +1,6 @@
 # Project status and handoff
 
-Last updated: 2026-12-05 (M6 dev runs done, final run pre-registered). A fresh session should be able to continue from this file alone, using
+Last updated: 2026-12-06 (M6 crowded-cache final test run done). A fresh session should be able to continue from this file alone, using
 the pointers below for detail.
 
 ## Where things stand
@@ -9,7 +9,7 @@ the pointers below for detail.
   baselines, rerun on the frozen dataset), M4 (checker v0.1, approved), M5 (verifier package, model choice, presets, **final test run 2026-11-30, all 54 runs clean;
   report `results/report-test.md`, summary in DECISIONS.md**), awaiting the maintainer's review. Dataset **v0.1
   is frozen** (git tag `dataset-v0.1`).
-- **In progress:** M6 (crowded-cache mode, renamed from "realistic mode"). The dev runs are done: 19 runs with 0 errors and 0 repeat disagreements (`results/report-crowded.md`). The single test run is **pre-registered** (DECISIONS.md, 2026-12-05, amended the same day after three dev checks: OmniRoute explained with no bug, `balanced` wrong-entry hits classified, script dry-run) and waits for the maintainer's approval. It runs with `.cache/m6-final.sh`, takes about 5.8 h, and needs Qdrant up. v0.1 test results are final: nothing is tuned in response to them.
+- **Done, awaiting review:** M6 (crowded-cache mode). Final test run 2026-12-05/06, exactly as pre-registered in f30f124: 19 runs, 0 errors, 0 repeat disagreements. One abort (Mac reboot during GPTCache, no partial output); GPTCache, OmniRoute and LiteLLM were then run from the same code. Write-up in `results/report-crowded-test.md`, log in DECISIONS.md. Headline: `balanced` nearest-only gets 64.4% true / 0.0% false / 2.1% wrong-entry hits at t0 (2 genuinely wrong answers to reuse requests) and 63.7 / 0.0 / 1.8% at t0.80 (none genuinely wrong). Next: M7 (README), with no dev numbers as headlines.
 - Nothing is pushed by Claude. The maintainer pushes (`git push`, plus `git push origin
 dataset-v0.1` for the tag) and shares the CI result.
 

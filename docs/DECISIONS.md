@@ -565,3 +565,17 @@ This amends the pre-registration above. It was written before any crowded-cache 
   4. The measured false hit and wrong-entry hit rates stay the headline. The classification is reported next to them and does not change them.
 - **Also reported:** the share of test B requests with an exact copy among the preloaded entries, as context for every system's true hit rate.
 - **Everything else is unchanged:** the 19 configurations, 2,000 entries, 3 repeats, seed 20261201, distractor files and hashes, headline, integrity and no-discard rules, and order. The run is `.cache/m6-final.sh` with no overrides.
+
+## 2026-12-06 (M6 crowded-cache final evaluation: run, abort, results viewed)
+
+- **Approval:** the maintainer explicitly approved the run on 2026-12-05 ("run .cache/m6-final.sh with no overrides, exactly as pre-registered in f30f124").
+- **Run:** `.cache/m6-final.sh` started 2026-12-05T08:47Z from f30f124. Guards only (2db98cd), `balanced` (5037c81), top-3 extra (4b001d9) and reference (6cf34ee) finished and were committed.
+- **Abort:** the GPTCache step started at 08:55:14Z. The Mac rebooted at 15:52 IST (10:22Z), which killed the runner before any GPTCache result file was written. Nothing partial was produced, so nothing was discarded. The log line is in `.cache/m6-final.log`.
+- **Resumed run:** after the reboot, GPTCache, OmniRoute and LiteLLM ran exactly as pre-registered (`.cache/m6-final-resume.sh`, the same script without the four finished steps, wrapped in `caffeinate -i` to block idle sleep). It started 2026-12-06T07:21Z from 6cf34ee, whose code is the same as f30f124 (only result commits in between), and finished at 13:07Z. Commits: GPTCache ae8860c, OmniRoute 2fdb4a1, LiteLLM 72ecf82.
+- **Integrity:** 19 test result files, each with `git_dirty: false`, 329 of 329 pairs, the frozen `test.jsonl` hash, the pre-registered composition (253 A, 55 hard, 382 in-domain, 1,310 easy) and distractor hashes, **0 errors and 0 repeat disagreements**.
+- **Test results viewed** by Claude on 2026-12-06: the log lines, the generated report and the pre-registered wrong-entry classification. The classification opened the individual wrong-entry hits of `balanced` and the top-3 extra, with their B requests and served entries, as the pre-registration requires. Written up in `results/report-crowded-test.md`, hand-written sections 1–4 above the generated report.
+- **Headline (`balanced`, nearest-only):**
+  - Threshold 0: 64.4% true hits (87/135), 0.0% false hits (0/194, upper bound 1.5%), 2.1% wrong-entry hits (7/329). Of the 7, **2 are genuinely wrong**: two `reuse` B requests asking to reverse a string were served the "sort strings in reverse alphabetical order" answer, so the false hit rate doesn't count them.
+  - Threshold 0.80: 63.7% (86/135), 0.0% (0/194, upper bound 1.5%), 1.8% (6/329), all 6 arguably equivalent.
+  - Upstream calls avoided: 47.7% and 47.1%. Exact-copy share: 104 of 329 test B requests.
+  - Nothing is changed in response to these results.
