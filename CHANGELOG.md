@@ -4,6 +4,15 @@ All notable changes to `remicache`, `remicache-verifier` and `remicache-bench`. 
 share one version number. Each `## [x.y.z]` section is used as the GitHub release notes for tag
 `vx.y.z`.
 
+## [0.1.1] - 2026-12-06
+
+Patch release. No changes to the packages' code, bundled dataset or package READMEs since 0.1.0;
+only the version number changes.
+
+### Docs
+
+- The repo's release checklist and status file now record that 0.1.0 is published on npm.
+
 ## [0.1.0] - 2026-12-06
 
 First release.

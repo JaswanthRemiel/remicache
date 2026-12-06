@@ -640,3 +640,9 @@ M7 plan approved by the maintainer with these decisions:
 - **npm pinned:** if the runner's npm is older than 11.5.1, the workflow installs exactly `npm@11.19.0` (exists on the registry, and is the version used locally), not `npm@11`.
 - The publish job's checkout already had `persist-credentials: false`. RELEASING.md now spells out the environment's tag-only deployment rule (`v*.*.*`, no branch rules).
 - **Checked locally:** the YAML parses and every action is still pinned to a SHA. In a scratch clone, the ancestor check passes `origin/main`, an annotated tag on it and an older commit on it, and fails a commit off `main`. The tag guard, the tarball checks, lint, typecheck and tests (321) pass. The workflow has not been run.
+
+## 2026-12-06 (v0.1.1 prepared)
+
+- v0.1.0 is on npm for all three packages (published by the maintainer, tag `v0.1.0` at b80060f).
+- **v0.1.1:** all three packages bumped to 0.1.1, with a CHANGELOG entry. Nothing changed in the packages' code, bundled data or READMEs since 0.1.0, so the entry says so; the only fix is repo docs (the checklist and STATUS now record the 0.1.0 publish).
+- **Checks:** frozen install (lockfile unchanged), lint, typecheck, tests (321), build. The workflow's tag guard passes for v0.1.1, the CHANGELOG extraction gives the 0.1.1 section, and the tarball checks pass on 0.1.1 tarballs (workspace versions resolve to 0.1.1, `remicache` has zero dependencies). No tag or push by Claude.

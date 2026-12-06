@@ -28,9 +28,10 @@ publishing.
       this result changes only this checklist.
 - [x] Packages (`remicache`, `remicache-verifier`, `remicache-bench`) at 0.1.0: tarball contents
       checked, dry-run publish clean, clean-folder installs tested (DECISIONS.md, 2026-12-06).
-- [ ] Publish in order `remicache`, `remicache-verifier`, `remicache-bench` (from a clean tree,
+- [x] Publish in order `remicache`, `remicache-verifier`, `remicache-bench` (from a clean tree,
       `pnpm publish` in each package, logged in as the maintainer; exact commands in
-      `docs/RELEASING.md`).
+      `docs/RELEASING.md`). Done by the maintainer: all three at 0.1.0 on npm (checked with
+      `npm view`, 2026-12-06).
 - [ ] One-time setup after v0.1.0: the `npm-release` environment with the maintainer as required
       reviewer, then a Trusted Publisher on npm for each package (`docs/RELEASING.md`).
 - [x] The maintainer's review of the 7 hand-judged crowded-cache wrong-entry hits recorded in
@@ -40,5 +41,5 @@ publishing.
       bundled dataset) next to the MIT `LICENSE`; both are in the tarball.
 - [x] `CHANGELOG.md`, release notes (`docs/release-notes-v0.1.0.md`), release workflow
       (`.github/workflows/release.yml`) and `docs/RELEASING.md` added. The workflow has not run.
-- [ ] The maintainer approves the real publish (from the maintainer's npm account).
+- [x] The maintainer approves the real publish (from the maintainer's npm account).
 - [ ] The maintainer decides on repo visibility. This checklist doesn't change it.
