@@ -2,6 +2,8 @@
 
 **Know when it's safe to reuse an LLM answer.**
 
+https://github.com/user-attachments/assets/ca6d317c-5c5b-4c3d-840d-5884f648a937
+
 Semantic caches match prompts by embedding similarity, so "Convert 5 USD to INR" and "Convert 50
 USD to INR" can look like the same question and get the same cached answer. RemiCache is a small,
 local checker that sits **inside** any semantic cache. When the cache finds a near match, RemiCache
