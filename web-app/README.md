@@ -51,4 +51,10 @@ In the Cloudflare dashboard: **Workers & Pages → Create → Import a repositor
   DNS record on the first deploy, as long as the `remiel.in` zone is on the same account.
 - No secrets or environment variables are needed. The site makes no runtime calls.
 
-Manual deploy from your machine instead: `corepack pnpm run deploy` (needs `wrangler login`; plain `pnpm deploy` is a different, built-in pnpm command).
+Manual deploy from your machine instead: `corepack pnpm run deploy`. It needs `wrangler login`, and
+`pnpm` on your PATH (run `corepack enable` once), because OpenNext's deploy step calls
+`pnpm exec wrangler`. Plain `pnpm deploy` is a different, built-in pnpm command.
+
+`dev`, `build` and `preview` work without `pnpm` on the PATH: the build runs through
+`buildCommand: 'npm run build'` in `open-next.config.ts`, and `preview` calls `wrangler dev`
+directly.
