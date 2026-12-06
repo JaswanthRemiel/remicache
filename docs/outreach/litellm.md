@@ -28,4 +28,4 @@ We used only the MIT-licensed cache, nothing under `enterprise/`.
 
 These pairs are adversarial by design, so none of this is a production error rate.
 
-Method, data and every result file: [repo link]. Corrections to the setup are welcome.
+Method, data and every result file: https://github.com/JaswanthRemiel/remicache. Corrections to the setup are welcome.

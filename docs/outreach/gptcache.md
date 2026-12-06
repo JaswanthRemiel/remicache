@@ -31,4 +31,4 @@ These pairs are adversarial by design, so none of this is a production error rat
 system prompt and parameters in the cache key (or documenting that they're excluded) would remove a
 whole class of these cases.
 
-Method, data and every result file: [repo link]. Happy to rerun with a configuration you'd recommend.
+Method, data and every result file: https://github.com/JaswanthRemiel/remicache. Happy to rerun with a configuration you'd recommend.

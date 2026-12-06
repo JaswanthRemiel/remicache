@@ -647,7 +647,10 @@ export function curveSvg(runs: ResultFile[], title: string): string {
         text: chartName(f.label),
         px: x(end.fx),
         py: y(end.ty) + 4,
-        maxPx: Math.max(...pts.map((p) => x(p.fx))),
+        // skip only this series' points near the label's height (they would sit under the text)
+        maxPx: Math.max(
+          ...pts.filter((p) => Math.abs(y(p.ty) - y(end.ty)) < 12).map((p) => x(p.fx)),
+        ),
       });
   });
   // End labels go left of the end point (that side of a curve's low-threshold end is empty),

@@ -1,0 +1,150 @@
+# Release: publish remicache, remicache-verifier and remicache-bench to npm with trusted publishing
+# (OIDC, no NPM_TOKEN), then create the GitHub release. See docs/RELEASING.md.
+name: release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Tag matches the version of all three packages, and CHANGELOG.md has a section for it
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          V="${TAG#v}"
+          for p in remicache remicache-verifier remicache-bench; do
+            pv=$(node -p "require('./packages/$p/package.json').version")
+            if [ "$pv" != "$V" ]; then
+              echo "::error::tag $TAG does not match packages/$p/package.json version $pv"
+              exit 1
+            fi
+          done
+          grep -qF "## [$V]" CHANGELOG.md || { echo "::error::CHANGELOG.md has no '## [$V]' section"; exit 1; }
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+
+      - name: Pack (pnpm resolves workspace versions)
+        run: |
+          mkdir -p "$RUNNER_TEMP/pack"
+          for p in remicache remicache-verifier remicache-bench; do
+            (cd "packages/$p" && pnpm pack --pack-destination "$RUNNER_TEMP/pack")
+          done
+          ls -l "$RUNNER_TEMP/pack"
+
+      - name: Check the tarballs
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          V="${TAG#v}"
+          cd "$RUNNER_TEMP/pack"
+          for p in remicache remicache-verifier remicache-bench; do
+            t="$p-$V.tgz"
+            [ -f "$t" ] || { echo "::error::missing $t"; exit 1; }
+            if tar -tzf "$t" | grep -E '\.test\.|(^|/)\.cache(/|$)'; then
+              echo "::error::$t contains test files or .cache"
+              exit 1
+            fi
+            tar -xzOf "$t" package/package.json > "$p.json"
+            if grep -q '"workspace:' "$p.json"; then
+              echo "::error::$t has unresolved workspace: versions"
+              exit 1
+            fi
+          done
+          node -e '
+            const p = require("./remicache.json");
+            const n = ["dependencies", "peerDependencies", "optionalDependencies"]
+              .reduce((a, k) => a + Object.keys(p[k] ?? {}).length, 0);
+            if (n !== 0) { console.error("::error::remicache must have zero dependencies, has " + n); process.exit(1); }
+            console.log("remicache: zero dependencies");
+          '
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tarballs
+          path: ${{ runner.temp }}/pack/*.tgz
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: npm-release
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: 'https://registry.npmjs.org'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tarballs
+          path: pack
+
+      - name: npm CLI supports trusted publishing (>= 11.5.1)
+        run: |
+          if ! node -e '
+            const [a, b, c] = process.argv[1].split(".").map(Number);
+            process.exit(a > 11 || (a === 11 && (b > 5 || (b === 5 && c >= 1))) ? 0 : 1);
+          ' "$(npm -v)"; then
+            npm install -g npm@11
+          fi
+          npm -v
+
+      # The verified tarballs are published with the npm CLI, whose OIDC trusted publishing is
+      # documented (provenance is added automatically when the repo is public). Already-published
+      # versions are skipped, so a rerun after a partial failure is safe.
+      - name: Publish in dependency order
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          V="${TAG#v}"
+          for p in remicache remicache-verifier remicache-bench; do
+            if npm view "$p@$V" version >/dev/null 2>&1; then
+              echo "$p@$V is already on npm: skipped"
+            else
+              npm publish "pack/$p-$V.tgz" --access public
+            fi
+          done
+
+      - name: Create the GitHub release from CHANGELOG.md
+        env:
+          TAG: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="${TAG#v}"
+          awk -v h="## [$V]" 'index($0, h) == 1 { f = 1; next } f && /^## \[/ { exit } f' CHANGELOG.md > notes.md
+          [ -s notes.md ] || { echo "::error::empty CHANGELOG.md section for $V"; exit 1; }
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "release $TAG already exists: left unchanged"
+          else
+            gh release create "$TAG" --title "$TAG" --notes-file notes.md --verify-tag
+          fi

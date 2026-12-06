@@ -23,4 +23,4 @@ remicache-bench report --split dev
 Method, results and limitations: the [project README](https://github.com/JaswanthRemiel/remicache#readme) and
 [docs/METHODOLOGY.md](https://github.com/JaswanthRemiel/remicache/blob/main/docs/METHODOLOGY.md).
 
-Node 22+. Code MIT; bundled dataset CC-BY-4.0.
+Node 22+. Code MIT (`LICENSE`); bundled dataset CC BY 4.0, with attribution in `DATA-LICENSE.md`.

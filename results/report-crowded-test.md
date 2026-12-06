@@ -33,7 +33,7 @@ OmniRoute's default config (vector cache off, exact match only) gives 36.3 / 0.0
 A wrong-entry hit is a B answered with another entry's cached response. The classification method was pre-registered in f30f124:
 
 1. **Automatic step.** Requests are grouped through the test split's `reuse` labels. A hit is **label-linked reuse** (arguably equivalent) when the served entry is in B's group. It is **label-linked reject** (genuinely wrong) when a reject pair joins the two groups. Otherwise it is **unlinked**. No reject pair falls inside a reuse group, so there are no label conflicts.
-2. **By hand.** Unlinked hits of `balanced` and of the top-3 extra are judged one at a time. A hit counts as arguably equivalent only if any correct answer to the served request also answers B; when unsure, it counts as genuinely wrong.
+2. **By hand.** Unlinked hits of `balanced` and of the top-3 extra are judged one at a time. A hit counts as arguably equivalent only if any correct answer to the served request also answers B; when unsure, it counts as genuinely wrong. The maintainer reviewed these judgements and agreed with all of them (section 4).
 
 | run | wrong-entry hits | label-linked reuse | label-linked reject | unlinked, judged by hand | **genuinely wrong** |
 | --- | ---: | ---: | ---: | --- | ---: |
@@ -73,7 +73,7 @@ True hits drop by about 10 points, as in the isolated-mode final run (82.5 → 6
 - **OmniRoute's lower true hit rate with the vector cache on (18.5–23.0% versus 36.3% with it off) is inferred, not verified per request.** OmniRoute 3.8.54's source checks the exact hash first and the vector cache second, and doesn't store a request it answered from cache. So a preloaded request answered from an earlier similar entry leaves no exact copy, and an identical B later gets the vector cache's nearest entry. The aggregate counts (absorbed preload entries, wrong-entry hits on B requests with a preloaded exact copy) fit this explanation, but it was not traced request by request. The adapter was checked: one cache key per repeat, and the cache is cleared on every reset.
 - **The false hit rate only counts `reject` pairs.** Wrong answers given to `reuse` B requests show up only in the wrong-entry hit rate and its classification; see section 2.
 - The in-domain distractors on test are the dev pair sides. The distractor mix and the 2,000-entry size are design choices fixed on dev, not a model of real traffic.
-- The genuine-wrong / arguably-equivalent judgement in section 2 is one reader's (Claude's), following the pre-registered rule. The listed pairs let anyone check it.
+- The genuine-wrong / arguably-equivalent judgements in section 2 were made by Claude, following the pre-registered rule. **On 2026-12-06 the maintainer reviewed all 7 hand-judged hits independently and agreed with every judgement** (the 2 genuinely wrong at threshold 0, and the arguably equivalent ones at 0.80 and in the top-3 extra). The listed pairs let anyone check them.
 - OmniRoute ran with its provider rate limiter off in this mode, so its miss latency is not shown.
 
 ---

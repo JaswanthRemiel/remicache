@@ -618,3 +618,18 @@ M7 plan approved by the maintainer with these decisions:
   - `remicache-verifier`: model downloaded to a fresh folder (105 MB on disk), loaded in 11.3 s; a paraphrase is reused at the verifier stage with the same score as in the repo.
   - `remicache-bench`: `--help`; a 20-pair dev run of reference and reference+remicache from the bundled data; `report`; a test run without `--final` is refused.
 - **Dry-run publish:** `pnpm publish --dry-run` and `npm publish <tarball> --dry-run` are clean. The only warning is "not logged in". The names were still free on 2026-12-06. Publish order: `remicache`, then `remicache-verifier`, then `remicache-bench`, because each depends on the ones before. **Nothing is published.**
+
+## 2026-12-06 (M7: release prep and release workflow)
+
+- **Maintainer review:** the maintainer checked the 7 hand-judged crowded-cache wrong-entry hits and agreed with all of them. Recorded in `results/report-crowded-test.md`. Blog and outreach drafts approved; outreach is not filed.
+- **Charts in light mode:** rendered and checked. An end label could sit on its own line where the series came back to the label's height further left. Placement now avoids only the points near the label's height. Dev and test charts regenerated; the test reports' hand-written sections are untouched.
+- **Dataset licence in the bench package:** `packages/remicache-bench/DATA-LICENSE.md` gives the CC BY 4.0 notice and attribution for the bundled dataset files, which are unmodified. It is in the tarball next to the MIT `LICENSE`.
+- **Outreach drafts** link to https://github.com/JaswanthRemiel/remicache. They are to be sent only once the repo is public.
+- **CHANGELOG.md** with a 0.1.0 entry, and longer release notes in `docs/release-notes-v0.1.0.md`.
+- **Release workflow** (`.github/workflows/release.yml`), following npm's trusted-publishing docs (checked 2026-12-06): npm CLI 11.5.1 or later, `id-token: write`, GitHub-hosted runners, and provenance added automatically for a public repo and package.
+  - It runs on `v*.*.*` tags.
+  - A read-only `verify` job checks that the tag matches all three versions and has a CHANGELOG section. It then runs a frozen install, lint, typecheck, test, build and pack, and checks the tarballs: no tests, no `.cache`, no `workspace:` versions, and zero dependencies for `remicache`.
+  - The `publish` job runs in the `npm-release` environment with `contents: write` and `id-token: write` only. It publishes in order, skips versions already on npm, and creates the GitHub release from the CHANGELOG section.
+  - Every action is pinned to a full commit SHA.
+- **Deviation from "publish with pnpm":** npm's docs cover OIDC publishing only for the npm CLI. So the workflow packs with `pnpm pack`, which resolves workspace versions, and publishes the checked tarballs with `npm publish <tarball>`. The manual v0.1.0 publish uses `pnpm publish`.
+- **Checked locally:** the YAML parses; the tag guard accepts v0.1.0 and rejects v0.1.1; the CHANGELOG extraction gives the 0.1.0 section; the npm version check upgrades for 10.9.2 and 11.5.0 and passes 11.5.1 and later; the tarball checks pass on freshly packed 0.1.0 tarballs. **The workflow has not been run.**
