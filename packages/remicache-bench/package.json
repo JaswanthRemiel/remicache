@@ -1,8 +1,25 @@
 {
   "name": "remicache-bench",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Benchmark for false hits and true hits in semantic caches for LLM apps.",
-  "license": "MIT",
+  "license": "(MIT AND CC-BY-4.0)",
+  "keywords": [
+    "llm",
+    "semantic-cache",
+    "benchmark",
+    "false-hits",
+    "evaluation",
+    "remicache"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JaswanthRemiel/remicache.git",
+    "directory": "packages/remicache-bench"
+  },
+  "homepage": "https://github.com/JaswanthRemiel/remicache#readme",
+  "bugs": {
+    "url": "https://github.com/JaswanthRemiel/remicache/issues"
+  },
   "type": "module",
   "engines": {
     "node": ">=22"
@@ -15,10 +32,14 @@
   },
   "files": [
     "dist",
-    "!dist/**/*.test.*"
+    "data",
+    "!dist/**/*.test.*",
+    "!dist/.tsbuildinfo",
+    "!dist/**/*.map"
   ],
   "scripts": {
-    "build": "tsc -b"
+    "build": "tsc -b",
+    "prepack": "node -e \"const f=require('fs');f.rmSync('data',{recursive:true,force:true});f.cpSync('../../datasets/build/v0.1','data/build/v0.1',{recursive:true});f.cpSync('../../datasets/crowded/v0.1','data/crowded/v0.1',{recursive:true})\""
   },
   "dependencies": {
     "@huggingface/transformers": "4.3.2",

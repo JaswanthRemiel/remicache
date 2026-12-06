@@ -598,3 +598,23 @@ M7 plan approved by the maintainer with these decisions:
 - **Chart-only display names:** "RemiCache guards" and "RemiCache balanced", because the legend column is narrow. Labels placed to the right of a series now start after its rightmost point.
 - **Charts regenerated** for dev and test, isolated and crowded-cache mode. The test reports' hand-written sections are untouched: the generated report went to a temporary path.
 - **Checked by eye:** rendered and inspected in dark mode; light mode was not rendered.
+
+## 2026-12-06 (M7: packaging and dry-run publish)
+
+- **Version 0.1.0** for `remicache`, `remicache-verifier` and `remicache-bench`. Each package now has its own README (absolute GitHub links, so they work on npm), a LICENSE copy, keywords and repository fields. `.tsbuildinfo` and source maps are excluded: the maps pointed at `src/` files that aren't shipped.
+- **`remicache-bench` bundles the frozen dataset.** `prepack` copies `datasets/build/v0.1` and `datasets/crowded/v0.1` (the hard distractors) into the package's `data/`, which is gitignored. The CLI falls back to the bundled copy when `datasets/…` doesn't exist in the current folder, so an npm install can run without a clone. Inside a clone nothing changes. Licence field: `(MIT AND CC-BY-4.0)`. The easy distractors (Dolly 15k, oasst1) are never bundled. External systems still need a clone.
+- **Tarballs** (`pnpm pack`, which resolves `workspace:` versions to 0.1.0):
+
+  | package            | files |   packed | unpacked |
+  | ------------------ | ----: | -------: | -------: |
+  | remicache          |    49 | 207.3 kB | 695.0 kB |
+  | remicache-verifier |     9 |   5.9 kB |  17.2 kB |
+  | remicache-bench    |    56 |  87.8 kB | 587.5 kB |
+
+  `remicache` has no dependencies. None of the packages contains test files, `.cache` or private files.
+
+- **Clean-folder installs** from the tarballs, each in an empty folder:
+  - `remicache`: number change rejected, polite rewording reused, missing temperature rejected.
+  - `remicache-verifier`: model downloaded to a fresh folder (105 MB on disk), loaded in 11.3 s; a paraphrase is reused at the verifier stage with the same score as in the repo.
+  - `remicache-bench`: `--help`; a 20-pair dev run of reference and reference+remicache from the bundled data; `report`; a test run without `--final` is refused.
+- **Dry-run publish:** `pnpm publish --dry-run` and `npm publish <tarball> --dry-run` are clean. The only warning is "not logged in". The names were still free on 2026-12-06. Publish order: `remicache`, then `remicache-verifier`, then `remicache-bench`, because each depends on the ones before. **Nothing is published.**

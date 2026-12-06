@@ -21,8 +21,10 @@ publishing.
 ## Before publishing
 
 - [ ] Rerun gitleaks on the release commit.
-- [ ] Packages (`remicache`, `remicache-verifier`, `remicache-bench`) at 0.1.0: tarball contents
-      checked, dry-run publish clean, clean-folder installs tested.
+- [x] Packages (`remicache`, `remicache-verifier`, `remicache-bench`) at 0.1.0: tarball contents
+      checked, dry-run publish clean, clean-folder installs tested (DECISIONS.md, 2026-12-06).
+- [ ] Publish in order `remicache`, `remicache-verifier`, `remicache-bench` (from a clean tree,
+      `pnpm publish` in each package, logged in as the maintainer).
 - [ ] The maintainer's review of the 7 hand-judged crowded-cache wrong-entry hits recorded in
       `results/report-crowded-test.md`.
 - [ ] The maintainer approves the real publish (from the maintainer's npm account).

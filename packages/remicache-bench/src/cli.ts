@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 import { createHash } from 'node:crypto';
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import {
   type Bands,
@@ -104,6 +105,15 @@ Commands:
 // null = the system's shipped default config (no semantic threshold to sweep).
 /** Seeds the crowded-cache preload order and the B order. */
 const CROWDED_SEED = 20261201;
+/**
+ * Repo paths like datasets/build/v0.1, or the copy bundled into the npm package (data/, made by
+ * prepack) when the path doesn't exist in the current folder (an install outside a repo clone).
+ */
+function dataPath(p: string): string {
+  if (existsSync(resolve(p)) || !p.startsWith('datasets/')) return resolve(p);
+  const bundled = fileURLToPath(new URL(`../data/${p.slice('datasets/'.length)}`, import.meta.url));
+  return existsSync(bundled) ? bundled : resolve(p);
+}
 
 const DEFAULT_SWEEPS: Record<string, (number | null)[]> = {
   reference: [0.7, 0.75, 0.8, 0.85, 0.9, 0.95],
@@ -371,7 +381,7 @@ async function run(argv: string[]): Promise<void> {
   };
   if (!(protocol.warmup_pairs >= 0) || !(protocol.repeats >= 1))
     throw new Error('--warmup must be >= 0 and --repeats >= 1');
-  const data = loadSplit(resolve(values.dataset), split);
+  const data = loadSplit(dataPath(values.dataset), split);
   let pairs = data.pairs;
   let subset = 'all';
   if (values.limit !== undefined) {
@@ -389,8 +399,8 @@ async function run(argv: string[]): Promise<void> {
   let sources: Record<string, { file: string; sha256: string }> = {};
   if (crowdedMode) {
     // With --limit (smoke tests only) the cache holds the subset's A sides plus the distractors.
-    const other = loadSplit(resolve(values.dataset), split === 'dev' ? 'test' : 'dev');
-    const hardFile = resolve(values.hard, `hard-${split}.jsonl`);
+    const other = loadSplit(dataPath(values.dataset), split === 'dev' ? 'test' : 'dev');
+    const hardFile = join(dataPath(values.hard), `hard-${split}.jsonl`);
     const easyFile = resolve(values.easy);
     const sha = (f: string) => createHash('sha256').update(readFileSync(f)).digest('hex');
     sources = {
@@ -561,7 +571,7 @@ async function verifierScores(argv: string[]): Promise<void> {
   });
   const keys = (values.models?.split(',') ?? Object.keys(MODELS)).map((k) => k.trim());
   for (const k of keys) if (!(k in MODELS)) throw new Error(`unknown model "${k}"`);
-  const data = loadSplit(resolve(values.dataset), 'dev'); // dev only: test stays closed
+  const data = loadSplit(dataPath(values.dataset), 'dev'); // dev only: test stays closed
   const out = resolve(values.out);
   mkdirSync(out, { recursive: true });
   const fileKeys = values['file-arch'].split(',').map((a) => a.trim());
