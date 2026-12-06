@@ -20,7 +20,12 @@ publishing.
 
 ## Before publishing
 
-- [ ] Rerun gitleaks on the release commit.
+- [x] Rerun gitleaks on the release commit (2026-12-06, gitleaks 8.30.1, at c9fdab7):
+      `gitleaks git . --redact`, all branches, 81 commits: **no leaks found**. A scan of the whole
+      folder (`gitleaks dir .`) also flagged 2 files that are gitignored and never committed: a
+      local OmniRoute probe `.env` under `external/`, and a false positive inside the verifier's
+      ONNX model under `.cache/`. Neither is in git or in a tarball. The commit that records
+      this result changes only this checklist.
 - [x] Packages (`remicache`, `remicache-verifier`, `remicache-bench`) at 0.1.0: tarball contents
       checked, dry-run publish clean, clean-folder installs tested (DECISIONS.md, 2026-12-06).
 - [ ] Publish in order `remicache`, `remicache-verifier`, `remicache-bench` (from a clean tree,
