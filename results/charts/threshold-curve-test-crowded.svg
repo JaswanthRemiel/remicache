@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400" role="img" aria-label="Threshold sweeps, test split, crowded cache">
 <style>
-  .bg{fill:#fcfcfb}.t1{fill:#0b0b0b}.t2{fill:#52514e}.grid{stroke:#e4e3df}.guide{stroke:#b5b4ae;stroke-dasharray:4 4}
-  .s1{fill:#2a78d6;stroke:#2a78d6}.s2{fill:#eb6834;stroke:#eb6834}.s3{fill:#1baf7a;stroke:#1baf7a}.s4{fill:#eda100;stroke:#eda100}.s5{fill:#e87ba4;stroke:#e87ba4}
-  .line{fill:none !important;stroke-width:2}.ring{stroke:#fcfcfb;stroke-width:2}.ci{stroke:#52514e;stroke-width:1.5}
+  .bg{fill:#ffffff}.t1{fill:#191919}.t2{fill:#666666}.grid{stroke:#e7e7e7}.guide{stroke:#c2c2c2;stroke-dasharray:4 4}
+  .s1{fill:#257de0;stroke:#257de0}.s2{fill:#f47230;stroke:#f47230}.s3{fill:#00b894;stroke:#00b894}.s4{fill:#f2a600;stroke:#f2a600}.s5{fill:#ee7fac;stroke:#ee7fac}.s6{fill:#008a17;stroke:#008a17}
+  .line{fill:none !important;stroke-width:2}.ring{stroke:#ffffff;stroke-width:2}.ci{stroke:#666666;stroke-width:1.5}
   @media (prefers-color-scheme: dark){
-    .bg{fill:#1a1a19}.t1{fill:#f0efec}.t2{fill:#c3c2b7}.grid{stroke:#33332f}.guide{stroke:#5c5b56}
-    .s1{fill:#3987e5;stroke:#3987e5}.s2{fill:#d95926;stroke:#d95926}.s3{fill:#199e70;stroke:#199e70}.s4{fill:#c98500;stroke:#c98500}.s5{fill:#d55181;stroke:#d55181}
-    .ring{stroke:#1a1a19}.ci{stroke:#c3c2b7}
+    .bg{fill:#191919}.t1{fill:#efefef}.t2{fill:#9c9c9c}.grid{stroke:#303030}.guide{stroke:#474747}
+    .s1{fill:#338ced;stroke:#338ced}.s2{fill:#e76624;stroke:#e76624}.s3{fill:#00a888;stroke:#00a888}.s4{fill:#d28e05;stroke:#d28e05}.s5{fill:#e24d8b;stroke:#e24d8b}.s6{fill:#0aac23;stroke:#0aac23}
+    .ring{stroke:#191919}.ci{stroke:#9c9c9c}
   }
   text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:12px}
 </style>
@@ -52,6 +52,9 @@
 <g><title>omniroute-t0.80: true hit 18.5%, false hit 32.5%</title><circle class="s5 ring" cx="196.9" cy="294.2" r="5"/></g>
 <g><title>omniroute-t0.90: true hit 20.0%, false hit 27.3%</title><circle class="s5 ring" cx="174.6" cy="289.6" r="5"/></g>
 <g><title>omniroute-t0.95: true hit 23.0%, false hit 18.6%</title><circle class="s5 ring" cx="136.5" cy="280.4" r="5"/></g>
+<polyline class="line s6" fill="none" points="56.0,150.9 56.0,153.2"/>
+<g><title>reference+remicache+verifier-balanced-t0.00: true hit 64.4%, false hit 0.0%</title><circle class="s6 ring" cx="56.0" cy="150.9" r="5"/></g>
+<g><title>reference+remicache+verifier-balanced-t0.80: true hit 63.7%, false hit 0.0%</title><circle class="s6 ring" cx="56.0" cy="153.2" r="5"/></g>
 <polyline class="line s2" fill="none" points="87.3,144.0 82.8,144.0"/>
 <g><title>reference+remicache-t0.00: true hit 66.7%, false hit 7.2%</title><circle class="s2 ring" cx="87.3" cy="144.0" r="5"/></g>
 <g><title>reference+remicache-t0.80: true hit 66.7%, false hit 6.2%</title><circle class="s2 ring" cx="82.8" cy="144.0" r="5"/></g>
@@ -59,7 +62,8 @@
 <g><title>reference-t0.80: true hit 59.3%, false hit 72.7%</title><circle class="s1 ring" cx="371.4" cy="167.1" r="5"/></g>
 <g><title>reference-t0.90: true hit 59.3%, false hit 59.8%</title><circle class="s1 ring" cx="315.5" cy="167.1" r="5"/></g>
 <g><title>reference-t0.95: true hit 54.8%, false hit 49.5%</title><circle class="s1 ring" cx="270.8" cy="181.0" r="5"/></g>
-<text class="t1" x="91.8" y="148.0">reference+remicache</text>
+<text class="t1" x="96.3" y="148.0">RemiCache guards</text>
+<text class="t1" x="65.0" y="162.0">RemiCache balanced</text>
 <text class="t1" x="261.8" y="185.0" text-anchor="end">reference</text>
 <text class="t1" x="261.8" y="199.0" text-anchor="end">litellm</text>
 <text class="t1" x="241.6" y="217.3" text-anchor="end">gptcache</text>
@@ -70,8 +74,10 @@
 <text class="t1" x="512" y="214">litellm</text>
 <rect class="s5" x="496" y="223" width="10" height="10" rx="2"/>
 <text class="t1" x="512" y="232">omniroute</text>
-<rect class="s2" x="496" y="241" width="10" height="10" rx="2"/>
-<text class="t1" x="512" y="250">reference+remicache</text>
-<rect class="s1" x="496" y="259" width="10" height="10" rx="2"/>
-<text class="t1" x="512" y="268">reference</text>
+<rect class="s6" x="496" y="241" width="10" height="10" rx="2"/>
+<text class="t1" x="512" y="250">RemiCache balanced</text>
+<rect class="s2" x="496" y="259" width="10" height="10" rx="2"/>
+<text class="t1" x="512" y="268">RemiCache guards</text>
+<rect class="s1" x="496" y="277" width="10" height="10" rx="2"/>
+<text class="t1" x="512" y="286">reference</text>
 </svg>

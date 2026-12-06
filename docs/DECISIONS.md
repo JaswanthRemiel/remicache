@@ -588,3 +588,13 @@ M7 plan approved by the maintainer with these decisions:
 - **Version** 0.1.0 for all three packages.
 - **Secrets scan** with gitleaks (Homebrew) approved.
 - Nothing is published until the maintainer approves. Repo visibility and any history rewrite are the maintainer's decisions.
+
+## 2026-12-06 (M7: README charts)
+
+- The threshold-curve charts now show **RemiCache `balanced` (with the verifier)** as a sixth series, beside RemiCache guards only, reference, GPTCache, LiteLLM and OmniRoute (vector cache on). The strict and lenient presets and OmniRoute's default config remain in the tables only.
+- **Colours:** the dataviz reference palette, slots 1–6 (blue, orange, aqua, yellow, magenta, green), with the reference surfaces and inks. These replace an older revision of the same palette's first 5 slots. Checked with the skill's `validate_palette.js` on adjacent pairs, which applies to line charts:
+  - **light** (surface #ffffff): all checks pass. Worst CVD ΔE is 11.8, worst normal-vision ΔE 20.5. Four slots are below 3:1 contrast, so the relief rule applies: every series has a direct label and a legend, and the reports carry the full tables.
+  - **dark** (surface #191919): all checks pass, including contrast. Worst CVD ΔE is 10.1, worst normal-vision ΔE 21.1.
+- **Chart-only display names:** "RemiCache guards" and "RemiCache balanced", because the legend column is narrow. Labels placed to the right of a series now start after its rightmost point.
+- **Charts regenerated** for dev and test, isolated and crowded-cache mode. The test reports' hand-written sections are untouched: the generated report went to a temporary path.
+- **Checked by eye:** rendered and inspected in dark mode; light mode was not rendered.

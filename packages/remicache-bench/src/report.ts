@@ -514,24 +514,38 @@ function checkerLatencySection(runs: ResultFile[]): string[] {
   ];
 }
 
-// Charts: static SVG for the README. Colors from the dataviz reference palette (series 1 blue),
-// with a dark-mode variant; <title> elements give native hover tooltips.
+// Charts: static SVG for the README. Colors: the dataviz reference palette, slots 1-6 (blue,
+// orange, aqua, yellow, magenta, green), validated on adjacent pairs in light and dark mode with
+// its validate_palette.js (docs/DECISIONS.md, M7); <title> elements give native hover tooltips.
 const STYLE = `<style>
-  .bg{fill:#fcfcfb}.t1{fill:#0b0b0b}.t2{fill:#52514e}.grid{stroke:#e4e3df}.guide{stroke:#b5b4ae;stroke-dasharray:4 4}
-  .s1{fill:#2a78d6;stroke:#2a78d6}.s2{fill:#eb6834;stroke:#eb6834}.s3{fill:#1baf7a;stroke:#1baf7a}.s4{fill:#eda100;stroke:#eda100}.s5{fill:#e87ba4;stroke:#e87ba4}
-  .line{fill:none !important;stroke-width:2}.ring{stroke:#fcfcfb;stroke-width:2}.ci{stroke:#52514e;stroke-width:1.5}
+  .bg{fill:#ffffff}.t1{fill:#191919}.t2{fill:#666666}.grid{stroke:#e7e7e7}.guide{stroke:#c2c2c2;stroke-dasharray:4 4}
+  .s1{fill:#257de0;stroke:#257de0}.s2{fill:#f47230;stroke:#f47230}.s3{fill:#00b894;stroke:#00b894}.s4{fill:#f2a600;stroke:#f2a600}.s5{fill:#ee7fac;stroke:#ee7fac}.s6{fill:#008a17;stroke:#008a17}
+  .line{fill:none !important;stroke-width:2}.ring{stroke:#ffffff;stroke-width:2}.ci{stroke:#666666;stroke-width:1.5}
   @media (prefers-color-scheme: dark){
-    .bg{fill:#1a1a19}.t1{fill:#f0efec}.t2{fill:#c3c2b7}.grid{stroke:#33332f}.guide{stroke:#5c5b56}
-    .s1{fill:#3987e5;stroke:#3987e5}.s2{fill:#d95926;stroke:#d95926}.s3{fill:#199e70;stroke:#199e70}.s4{fill:#c98500;stroke:#c98500}.s5{fill:#d55181;stroke:#d55181}
-    .ring{stroke:#1a1a19}.ci{stroke:#c3c2b7}
+    .bg{fill:#191919}.t1{fill:#efefef}.t2{fill:#9c9c9c}.grid{stroke:#303030}.guide{stroke:#474747}
+    .s1{fill:#338ced;stroke:#338ced}.s2{fill:#e76624;stroke:#e76624}.s3{fill:#00a888;stroke:#00a888}.s4{fill:#d28e05;stroke:#d28e05}.s5{fill:#e24d8b;stroke:#e24d8b}.s6{fill:#0aac23;stroke:#0aac23}
+    .ring{stroke:#191919}.ci{stroke:#9c9c9c}
   }
   text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:12px}
 </style>`;
-const MAX_SERIES = 5; // palette slots validated adjacent-pair in both modes (dataviz reference palette)
+const MAX_SERIES = 6; // palette slots validated adjacent-pair in both modes (dataviz reference palette)
 // Color follows the system, not its sort position, so adding a system doesn't repaint the others.
 // omniroute-default (one point near the origin: exact-match cache only) gave its slot to the
 // checker in M4; it stays in every table.
-const SLOT_ORDER = ['reference', 'reference+remicache', 'gptcache', 'litellm', 'omniroute'];
+const SLOT_ORDER = [
+  'reference',
+  'reference+remicache',
+  'gptcache',
+  'litellm',
+  'omniroute',
+  'reference+remicache+verifier-balanced',
+];
+// Chart-only display names (the legend column is narrow); tables keep the run labels.
+const CHART_NAMES: Record<string, string> = {
+  'reference+remicache': 'RemiCache guards',
+  'reference+remicache+verifier-balanced': 'RemiCache balanced',
+};
+const chartName = (label: string) => CHART_NAMES[label] ?? label;
 
 /**
  * True hit rate (y) vs false hit rate (x): one series per system family, one point per swept
@@ -559,7 +573,7 @@ export function curveSvg(runs: ResultFile[], title: string): string {
     e.pts.push({ r, fx, ty, th: Number(r.system.config.threshold) });
     families.set(f.key, e);
   }
-  // shortcut: series past the 5th are dropped from the chart (still in the tables); facet if more systems are added.
+  // shortcut: series past the 6th are dropped from the chart (still in the tables); facet if more systems are added.
   const slotOf = (label: string) => {
     const i = SLOT_ORDER.indexOf(label);
     return i === -1
@@ -605,7 +619,7 @@ export function curveSvg(runs: ResultFile[], title: string): string {
   out.push(
     `<text class="t2" transform="translate(16 ${String((T + H - B) / 2)}) rotate(-90)" text-anchor="middle">True hit rate (reuse pairs served) — higher is better</text>`,
   );
-  const endLabels: { text: string; px: number; py: number }[] = [];
+  const endLabels: { text: string; px: number; py: number; maxPx: number }[] = [];
   series.forEach((f) => {
     const cls = `s${String(f.slot + 1)}`;
     const pts = [...f.pts].sort((a, b) => a.th - b.th);
@@ -628,7 +642,13 @@ export function curveSvg(runs: ResultFile[], title: string): string {
     // Several series: direct-label each at its highest-threshold end (the ends spread out
     // there; at low thresholds every system converges near 100%/100%), plus a legend.
     const end = pts.at(-1);
-    if (!single && end) endLabels.push({ text: f.label, px: x(end.fx), py: y(end.ty) + 4 });
+    if (!single && end)
+      endLabels.push({
+        text: chartName(f.label),
+        px: x(end.fx),
+        py: y(end.ty) + 4,
+        maxPx: Math.max(...pts.map((p) => x(p.fx))),
+      });
   });
   // End labels go left of the end point (that side of a curve's low-threshold end is empty),
   // or right of it near the y-axis; then labels closer than 14px vertically are pushed apart.
@@ -638,7 +658,7 @@ export function curveSvg(runs: ResultFile[], title: string): string {
     if (prev && l.py - prev.py < 14) l.py = prev.py + 14;
     const left = l.px - 9 - 7 * l.text.length > L;
     out.push(
-      `<text class="t1" x="${(left ? l.px - 9 : l.px + 9).toFixed(1)}" y="${l.py.toFixed(1)}"${left ? ' text-anchor="end"' : ''}>${esc(l.text)}</text>`,
+      `<text class="t1" x="${(left ? l.px - 9 : l.maxPx + 9).toFixed(1)}" y="${l.py.toFixed(1)}"${left ? ' text-anchor="end"' : ''}>${esc(l.text)}</text>`,
     );
   });
   if (!single)
@@ -648,7 +668,7 @@ export function curveSvg(runs: ResultFile[], title: string): string {
         `<rect class="s${String(f.slot + 1)}" x="${String(W - R + 6)}" y="${String(ly - 9)}" width="10" height="10" rx="2"/>`,
       );
       out.push(
-        `<text class="t1" x="${String(W - R + 22)}" y="${String(ly)}">${esc(f.label)}</text>`,
+        `<text class="t1" x="${String(W - R + 22)}" y="${String(ly)}">${esc(chartName(f.label))}</text>`,
       );
     });
   out.push('</svg>');
